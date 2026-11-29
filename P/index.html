@@ -977,7 +977,7 @@ let results=LS.get("results",[]);
   }catch(e){dbState="local";softRender()}
 })();
 function savePlan(){LS.set("plan",planDone);if(DB){DB.doc("estado/plan").set({done:planDone,ts:Date.now()}).catch(()=>{})}}
-function saveResult(r){tagResult(r);try{r.ev=evOfKey(r.key)}catch(e){}try{r.ayuda=(ayudaNow()||{}).v||""}catch(e){}
+function saveResult(r){try{if(state&&typeof state==="object"){state.awayN=0;state.awayS=0}}catch(e){}tagResult(r);try{r.ev=evOfKey(r.key)}catch(e){}try{r.ayuda=(ayudaNow()||{}).v||""}catch(e){}
   try{const k=r.key||"";if(!DIAG[k]&&!k.startsWith("sim-")){const n=k==="mcd"?(r.ok?5:2):k==="tablas"?(r.cuenta?5:2):k.startsWith("oral-")?(r.ok||0)*2:k.startsWith("mapa-")||k.startsWith("deck-")?Math.min(10,r.ok||0):(r.ok||0)*2;if(typeof addXP==="function")addXP(n)}}catch(e){}
   setTimeout(()=>{const dd=PLAN.find(p=>p.d===todayStr());const m=(r.cuenta===false&&!(dd&&dd.cont))?null:autoMark(r.key);logEvent(Object.assign({evento:"resultado"},r,{bloque_completado:m||""}))},0);
   r.id=r.id||("r"+Date.now()+Math.random().toString(36).slice(2,6));
@@ -1160,11 +1160,11 @@ function viewQuiz(key){
     state.fixing=true;$("#after").innerHTML="";
     /* Corregir antes de seguir: opciones reordenadas y sin marcar; hay que leer la explicación para elegir bien. */
     if(q.o){const re=shuffle(q.o);{const op0=$("#opts");if(op0)op0.hidden=true;const wf0=$("#wf");if(wf0)wf0.hidden=true}
-      $("#fix").innerHTML=(rq?`<div class="row"><button class="btn" id="qred">${posMastered()?"Hazlo paso a paso con este número":"Practica primero las posiciones"}</button></div>`:"")+`<p class="small"><b>Lee la explicación y elige ahora la respuesta correcta para seguir:</b></p><div class="opts">${re.map(o=>`<button class="opt">${esc(o)}</button>`).join("")}</div>`+(pure?"":profeHtml("profe-q"));
+      $("#fix").innerHTML=(rq?`<div class="row"><button class="btn" id="qred">${posMastered()?"Hazlo paso a paso con este número":"Practica primero las posiciones"}</button></div>`:"")+`<p class="small"><b>Lee la explicación y elige ahora la respuesta correcta para seguir:</b></p><div class="opts">${re.map(o=>`<button class="opt">${esc(o)}</button>`).join("")}</div>`+(pure?"":profeHtml("profe-q",D.s!=="mat"));
       $("#fix").querySelectorAll(".opt").forEach(b=>b.addEventListener("click",()=>{if(b.textContent===right){b.classList.add("right");$("#fix").querySelectorAll(".opt").forEach(x=>x.disabled=true);beep(784,.12);showNext()}else{b.classList.add("wrong");b.disabled=true;autoHelp()}}))}
-    else{$("#fix").innerHTML=`<p class="small"><b>Escribe ahora el resultado correcto para seguir:</b></p><form class="numin" id="ff"><input id="fin" inputmode="${q.n<0?"text":"numeric"}" autocomplete="off" aria-label="Resultado correcto"${q.n<0?' data-keys="−"':""}><button class="btn">OK</button></form>`+(pure?"":profeHtml("profe-q"));
+    else{$("#fix").innerHTML=`<p class="small"><b>Escribe ahora el resultado correcto para seguir:</b></p><form class="numin" id="ff"><input id="fin" inputmode="${q.n<0?"text":"numeric"}" autocomplete="off" aria-label="Resultado correcto"${q.n<0?' data-keys="−"':""}><button class="btn">OK</button></form>`+(pure?"":profeHtml("profe-q",D.s!=="mat"));
       $("#fin").focus();$("#ff").addEventListener("submit",e=>{e.preventDefault();if(nInt($("#fin").value)===q.n){$("#fin").disabled=true;beep(784,.12);showNext()}else{$("#fin").value="";autoHelp()}})}
-    if(!pure)bindProfe("profe-q",D.title+" · "+q.t,()=>`Pregunta: ${q.q} | Respuesta correcta: ${right} | Ha contestado: ${res==="ns"?"No lo sé":(state.pick||"?")} | Explicación de la app: ${q.e||""}`+(key==="mat3"?" | Eres su profesor sentado a su lado: dile en 2 o 3 frases muy cortas qué regla ha fallado (por ejemplo, si ha sumado los exponentes cuando había que restarlos), con un ejemplo pequeño, y termina con UNA pregunta corta. Ahora le saldrá un ejercicio parecido.":""));
+    if(!pure)bindProfe("profe-q",D.title+" · "+q.t,()=>`Pregunta: ${q.q} | Respuesta correcta: ${right} | Ha contestado: ${res==="ns"?"No lo sé":(state.pick||"?")} | Explicación de la app: ${q.e||""} | Ya ha contestado mal (o «No lo sé») y la app le ha enseñado la explicación: explícale directamente por qué la respuesta correcta es esa.`+(key==="mat3"?" | Dile en 2 o 3 líneas qué regla ha fallado, aplicada a su ejercicio y con sus números (por ejemplo, si ha multiplicado los exponentes cuando había que sumarlos). Ahora le saldrá un ejercicio parecido.":""));
     if(!pure&&key==="mat3"&&!q.puente){const pb=document.getElementById("profe-q");state.tutN=state.tutN||0;if(pb&&pb._ask&&state.tutN<3){state.tutN++;pb._onReply=r=>{if(tutVoz())speak(r.replace(/\*\*/g,""))};pb._open();pb._ask(res==="ns"?"No lo sé. ¿Me lo explicas?":"Me he equivocado. ¿Qué regla he fallado?");logEvent({evento:"profe en tiempo real",materia:"Mates: potencias",sub:q.t+" · "+q.q+" · eligió: "+(res==="ns"?"No lo sé":state.pick||"?")})}}
     const qrd=$("#qred");if(qrd)qrd.addEventListener("click",()=>openRedondeoWith(rq,curHash));
   };
@@ -1189,12 +1189,12 @@ function stuckCard(key,D,q){const right=q.o[0];const ex=EXPL[q.q]||esc(q.e||"");
    <div class="row" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap"><p class="qtext">${esc(q.q)}</p>${listenBtn("slisten")}</div>
    <div class="fb ok"><strong>La respuesta es: ${esc(right)}</strong>${ex}</div>
    <p class="small muted">Dentro de un rato te la vuelvo a preguntar de otra forma.</p>
-   <div class="row"><button class="btn" id="sgo" disabled>Léela con calma…</button></div>${profeHtml("profe-s")}</section></div>`;
+   <div class="row"><button class="btn" id="sgo" disabled>Léela con calma…</button></div>${profeHtml("profe-s",D.s!=="mat")}</section></div>`;
   setTimeout(()=>{const b=$("#sgo");if(b){b.disabled=false;b.textContent="Entendido, sigo"}},6000);
   setTimeout(()=>{try{speak(q.q+" La respuesta es: "+right+". "+ex.replace(/<[^>]+>/g,""))}catch(e){}},300);
   $("#app").querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.go)));
   $("#slisten").addEventListener("click",()=>speak(q.q+" La respuesta es: "+right+". "+ex.replace(/<[^>]+>/g,"")));
-  bindProfe("profe-s",D.title+" · "+q.t,()=>`Pregunta que se le resiste: ${q.q} | Respuesta correcta: ${right}`);
+  bindProfe("profe-s",D.title+" · "+q.t,()=>`Pregunta que se le resiste: ${q.q} | Respuesta correcta: ${right} | La ha fallado varias veces y la app ya le ha enseñado la respuesta: explícale directamente por qué es esa.`);
   $("#sgo").addEventListener("click",()=>{stopSpeak();state.stuckN=(state.stuckN||0)+1;const cand=Math.random()<.5?right:q.o[1+Math.floor(Math.random()*(q.o.length-1))];
     state.qs.push(Object.assign({},q,{retry:true,vf:cand,opts:null}));state.ans.push("ns");logEvent({evento:"pregunta atascada explicada",materia:D.title,sub:q.q});state.i++;viewQuiz(key)});$("#sgo").focus()}
 function quizEnd(key,D){
@@ -1362,8 +1362,8 @@ function viewMCD(){
     else if(m.phase==="mcd"){const r=mcdVal(fA,fB);if(v===r){m.phase="mcm";beep(880,.12);viewMCD()}else{m.eg=(m.eg||0)+1;const f=mcdF(fA,fB);mwrong([`No es ${v}. Rodea los primos que aparecen en <b>los dos</b> números.`,`No es ${v}. De cada primo común, coge el exponente <b>más pequeño</b> y multiplica. También puedes pulsar «Ayuda».`],factTable(A,B)+`MCD = ${factStr(f)||"1"} = <b>${r}</b><br>${mulSteps(f)}`,()=>{m.phase="mcm";viewMCD()})}}
     else if(m.phase==="mcm"){const r=mcmVal(fA,fB);if(v===r){m.phase="done";beep(990,.25);saveResult({key:"mcd",materia:"Receta MCD y mcm",sub:A+" y "+B+(m.helped?" (con ayuda)":""),ok:m.helped?0:1,total:1,ns:0,temas:{},fallos:m.helped?[`MCD y mcm de ${A} y ${B}`]:[],cuenta:!m.helped,errores:m.errs,det:{d:m.ed||0,p:m.ep||0,g:m.eg||0,l:m.el||0}});viewMCD()}else{m.el=(m.el||0)+1;const f=mcmF(fA,fB);mwrong([`No es ${v}. En el mcm entran <b>todos</b> los primos, estén en uno o en los dos.`,`No es ${v}. De cada primo, coge el exponente <b>más grande</b> y multiplica. También puedes pulsar «Ayuda».`],factTable(A,B)+`mcm = ${factStr(f)} = <b>${r}</b><br>${mulSteps(f)}<br>Escríbelo para terminar.`,()=>{$("#mfb").innerHTML="";$("#qin").value="";$("#qin").focus()})}}
   })}
-  if(m.phase!=="done")hp.bind(()=>`Está haciendo el MCD y el mcm de ${A} y ${B}. Paso actual: ${m.phase==="fact"?"descomponer en factores":m.phase}. No le des el resultado final; guíale.`);
-  bindProfe("profe-mcd","MCD y mcm (1º ESO)",()=>`Está haciendo el MCD y el mcm de ${A} y ${B}. Paso actual: ${m.phase==="fact"?"descomponer en factores":m.phase}. No le des el resultado final; guíale.`);
+  if(m.phase!=="done")hp.bind(()=>{const g=(x,y)=>y?g(y,x%y):x;return `Está haciendo el MCD y el mcm de ${A} y ${B}. Paso actual: ${m.phase==="fact"?"descomponer en factores":m.phase}. Resultados correctos: MCD = ${g(A,B)}, mcm = ${A*B/g(A,B)}. Intentos fallidos en este paso: ${m.t||0}. Su ejercicio aquí es el paso en el que está.`});
+  bindProfe("profe-mcd","MCD y mcm (1º ESO)",()=>{const g=(x,y)=>y?g(y,x%y):x;return `Está haciendo el MCD y el mcm de ${A} y ${B}. Paso actual: ${m.phase==="fact"?"descomponer en factores":m.phase}. Resultados correctos: MCD = ${g(A,B)}, mcm = ${A*B/g(A,B)}. Intentos fallidos en este paso: ${m.t||0}. Su ejercicio aquí es el paso en el que está.`});
   const hb=$("#hint");if(hb)hb.addEventListener("click",()=>{const f=m.phase==="mcd"?mcdF(fA,fB):mcmF(fA,fB);$("#mfb").innerHTML=factTable(A,B)+`<div class="fb ns"><strong>${m.phase==="mcd"?"MCD":"mcm"} = ${factStr(f)||"1"}</strong>${mulSteps(f)}</div>`});
   const np=$("#newp");if(np)np.addEventListener("click",()=>{state.m=null;viewMCD()});
 }
@@ -1616,7 +1616,7 @@ function deviceInfo(){let id=LS.get("dev",null);if(!id){id="d"+Math.random().toS
   const ua=navigator.userAgent;const so=/CrOS/.test(ua)?"ChromeOS (Chromebook)":/Android/.test(ua)?"Android":/iPhone|iPad|iPod/.test(ua)?"iOS":/Windows/.test(ua)?"Windows":/Mac OS X/.test(ua)?"macOS":/Linux/.test(ua)?"Linux":"Otro";
   const nav=/Edg\//.test(ua)?"Edge":/OPR\//.test(ua)?"Opera":/Firefox\//.test(ua)?"Firefox":/Chrome\//.test(ua)?"Chrome":/Safari\//.test(ua)?"Safari":"Otro";
   return {id,so,nav,movil:/Mobi|Android|iPhone/.test(ua),pantalla:screen.width+"x"+screen.height,ver:APP_VERSION}}
-const APP_VERSION="2026-11-26.1";
+const APP_VERSION="2026-11-29.1";
 function authFailed(){LS.set("auth",null);showLogin("Tu contraseña ya no es válida. Vuelve a escribirla.")}
 function showLogin(msg){const m=$("#login");m.hidden=false;$("#infbtn").hidden=true;
   m.innerHTML=`<div class="login-box"><h1>Mi práctica diaria</h1><p>Escribe tu contraseña para empezar. Así tu progreso se guarda y puedes seguir en cualquier dispositivo.</p>
@@ -1645,27 +1645,35 @@ function blockMatches(t,key){const k=blockKey(t);if(!k)return false;if(k===key)r
 
 
 /* ---------- Profe (IA) ---------- */
-function profeHtml(id){return cfg().url?`<div class="profe" id="${id}"><button class="btn ghost small" data-profe-open>Pregúntale al profe</button><div data-profe-body hidden>
-  <div class="row profe-chips">${["No entiendo la pregunta","¿Por qué está mal lo que he puesto?","Explícamelo con un ejemplo"].map(t=>`<button type="button" class="chip" data-profe-chip>${t}</button>`).join("")}</div><div class="profe-log" data-profe-log></div><form class="row" data-profe-form><input class="txtin" data-profe-q placeholder="Escribe o pulsa 🎤 y habla…" aria-label="Tu duda" style="flex:1;min-width:0;max-width:none">${window.SpeechRecognition||window.webkitSpeechRecognition?'<button type="button" class="btn ghost small" data-profe-mic aria-label="Hablar">🎤</button>':""}<button class="btn small">Enviar</button></form>
-  <p class="small muted">El profe te ayuda a entenderlo, pero no te hace los ejercicios.</p></div></div>`:""}
-const PROFE_MAX=6;
-function bindProfe(id,tema,getCtx){const box=document.getElementById(id);if(!box)return;const st={hist:[],n:0};
+function profeHtml(id,teo){return cfg().url?`<div class="profe" id="${id}"><button class="btn ghost small" data-profe-open>Pregúntale al profe</button><div data-profe-body hidden>
+  <div class="row profe-chips">${["No entiendo el enunciado","¿Dónde me he equivocado?","Dame una pista",teo?"Explícamelo":"Enséñame cómo se hace"].map(t=>`<button type="button" class="chip" data-profe-chip>${t}</button>`).join("")}<button type="button" class="chip" data-profe-chip data-profe-wrap hidden>Resúmemelo y dime qué hago</button></div><div class="profe-log" data-profe-log></div><p class="small" data-profe-left hidden style="margin:4px 0;font-weight:600"></p><form class="row" data-profe-form><input class="txtin" data-profe-q placeholder="Escribe o pulsa 🎤 y habla…" aria-label="Tu duda" style="flex:1;min-width:0;max-width:none">${window.SpeechRecognition||window.webkitSpeechRecognition?'<button type="button" class="btn ghost small" data-profe-mic aria-label="Hablar">🎤</button>':""}<button class="btn small">Enviar</button></form>
+  <p class="small muted">Esto es para hablar con el profe: lo que escribas aquí no es la respuesta. La respuesta del ejercicio se pone arriba.</p></div></div>`:""}
+const PROFE_MAX=20;const PROFE_MEM={};let PROFE_DIA=null;   // PROFE_DIA: mensajes que le quedan hoy, según el script
+function bindProfe(id,tema,getCtx){const box=document.getElementById(id);if(!box)return;const mk=id+"|"+tema+"|"+((getCtx&&getCtx.key)||String(getCtx?getCtx():"").slice(0,160));const st=PROFE_MEM[mk]||(PROFE_MEM[mk]={hist:[],n:0});
   const openB=()=>{box.querySelector("[data-profe-open]").hidden=true;box.querySelector("[data-profe-body]").hidden=false};box._open=openB;
   box.querySelector("[data-profe-open]").addEventListener("click",()=>{openB()});
-  const log=box.querySelector("[data-profe-log]");
-  const add=(who,txt)=>{const d=document.createElement("div");d.className="pmsg "+who;d.textContent=txt;log.appendChild(d);d.scrollIntoView({block:"nearest"})};
-  const ask=async q=>{const inp=box.querySelector("[data-profe-q]");
-    if(st.n>=PROFE_MAX){add("bot","Ya hemos hablado mucho de esto. Prueba a hacer el ejercicio y, si sigues con dudas, pregúntale a papá o mamá.");return}
+  const log=box.querySelector("[data-profe-log]");const clean=t=>String(t||"").replace(/\*\*/g,"");
+  const add=(who,txt)=>{const d=document.createElement("div");d.className="pmsg "+who;d.textContent=clean(txt);log.appendChild(d);d.scrollIntoView({block:"nearest"})};
+  // cuántos mensajes quedan: en este ejercicio (20) y hoy (lo dice el script); se avisa desde 5 para que no le pille por sorpresa
+  const left=()=>{const ex=PROFE_MAX-st.n,dy=PROFE_DIA&&PROFE_DIA.d===todayStr()?PROFE_DIA.q:Infinity;return {n:Math.min(ex,dy),hoy:dy<ex}};
+  const upd=()=>{const L=left(),el=box.querySelector("[data-profe-left]"),wr=box.querySelector("[data-profe-wrap]"),off=L.n<=0;
+    box.querySelectorAll("[data-profe-chip],[data-profe-form] button,[data-profe-q]").forEach(x=>x.disabled=off);
+    if(wr)wr.hidden=!(L.n>0&&L.n<=5);if(!el)return;if(L.n>5){el.hidden=true;return}el.hidden=false;
+    el.textContent=off?(L.hoy?"Por hoy se han acabado los mensajes con el profe. Mañana seguimos.":"Se han acabado los mensajes con el profe para este ejercicio. Si sigues atascada, déjalo para verlo con papá o mamá."):`Te ${L.n===1?"queda 1 mensaje":"quedan "+L.n+" mensajes"} con el profe ${L.hoy?"hoy":"en este ejercicio"}. Si ya casi lo tienes, pulsa «Resúmemelo y dime qué hago».`};
+  if(st.hist.length){openB();st.hist.forEach(m=>{const d=document.createElement("div");d.className="pmsg "+(m.role==="user"?"me":"bot");d.textContent=clean(m.content);log.appendChild(d)})}   // la conversación sigue aunque la página se redibuje
+  upd();
+  const ask=async q=>{const inp=box.querySelector("[data-profe-q]");if(left().n<=0){upd();return}
     st.n++;inp.value="";add("me",q);const wait=document.createElement("div");wait.className="pmsg bot";wait.textContent="Pensando…";log.appendChild(wait);
-    const c=cfg();
-    try{const res=await fetch(c.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({tipo:"profe",disp:deviceInfo(),clave:c.clave||"",alumno:c.alumno||"",tema,contexto:getCtx?getCtx():"",pregunta:q,historial:st.hist.slice(-6)})});
-      const j=await res.json();if(j.error==="clave"){authFailed();return}wait.remove();let r=j.respuesta||"No he podido contestar. Prueba otra vez.";if(r.trim().length<60&&!/[.?!»"):]$/.test(r.trim()))r="Se me ha cortado la respuesta. Pulsa otra vez, por favor.";add("bot",r);st.hist.push({role:"user",content:q},{role:"assistant",content:r});if(box._onReply)try{box._onReply(r)}catch(e){}}
+    const c=cfg(),rest=PROFE_MAX-st.n,fin=rest<=3?` | Quedan ${rest} mensajes en esta conversación: ve cerrando. En una línea, lo importante, y después qué tiene que hacer exactamente.`:"";
+    try{const res=await fetch(c.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({tipo:"profe",disp:deviceInfo(),clave:c.clave||"",alumno:c.alumno||"",tema,contexto:(getCtx?getCtx():"")+profeScreen(box)+fin,pregunta:q,historial:st.hist.slice(-12)})});
+      const j=await res.json();if(j.error==="clave"){authFailed();return}wait.remove();if(typeof j.quedan==="number")PROFE_DIA={d:todayStr(),q:j.quedan};
+      let r=j.respuesta||"No he podido contestar. Prueba otra vez.";if(r.trim().length<60&&!/[.?!»"):]$/.test(r.trim()))r="Se me ha cortado la respuesta. Pulsa otra vez, por favor.";add("bot",r);st.hist.push({role:"user",content:q},{role:"assistant",content:clean(r)});if(box._onReply)try{box._onReply(r)}catch(e){}upd()}
     catch(err){wait.remove();add("bot","No hay conexión con el profe ahora mismo. Pregúntale a papá o mamá.")}};box._ask=ask;
   box.querySelectorAll("[data-profe-chip]").forEach(c=>c.addEventListener("click",()=>ask(c.textContent)));
   box.querySelector("[data-profe-form]").addEventListener("submit",e=>{e.preventDefault();const q=box.querySelector("[data-profe-q]").value.trim();if(q)ask(q)});
   {const mic=box.querySelector("[data-profe-mic]");const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(mic&&R)mic.addEventListener("click",()=>{try{stopSpeak()}catch(e){}const r=new R();r.lang="es-ES";r.interimResults=true;r.maxAlternatives=1;const inp=box.querySelector("[data-profe-q]");mic.textContent="● Escuchando…";mic.disabled=true;let fin="";
     r.onresult=ev=>{let t="";for(let k=0;k<ev.results.length;k++){t+=ev.results[k][0].transcript;if(ev.results[k].isFinal)fin=t}inp.value=t};
-    r.onend=()=>{mic.textContent="🎤";mic.disabled=false;const q=(fin||inp.value).trim();if(q){logEvent({evento:"habló con el profe",materia:tema,sub:q.slice(0,120)});ask(q)}};r.onerror=()=>{mic.textContent="🎤";mic.disabled=false};r.start()})}
+    r.onend=()=>{mic.textContent="🎤";mic.disabled=false;const q=(fin||inp.value).trim();if(q){logEvent({evento:"habló con el profe",materia:tema,sub:q.slice(0,120)});ask(q)}else upd()};r.onerror=()=>{mic.textContent="🎤";mic.disabled=false;upd()};r.start()})}
 }
 
 /* ---------- Entender el MCD y el mcm ---------- */
@@ -2422,7 +2430,7 @@ function viewPosiciones(){const a=$("#app");if(!state.ps)state.ps={items:newPosI
    <section class="card"><h3>El truco</h3><p style="margin:0">Cuenta siempre <b>desde la derecha</b>: U, D, C · UM, DM, CM · U de millón, D de millón… Cada punto separa un grupo de tres.</p></section></div>`;
   a.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.go)));
   a.querySelectorAll(".scroll").forEach(e=>{e.scrollLeft=e.scrollWidth});
-  h.bind(()=>`Está practicando el valor de posición con el número ${it.ds.join("")}. Pregunta: ${ask.replace(/<[^>]+>/g,"")}. No le des la respuesta; guíale contando desde la derecha.`);
+  h.bind(()=>`Está practicando el valor de posición con el número ${it.ds.join("")}. Pregunta: ${ask.replace(/<[^>]+>/g,"")}. Respuesta que espera la app: ${tapT?"la cifra "+it.ds[kT]+" (la "+(kT+1)+".ª empezando por la izquierda)":it.right}. Intentos fallidos: ${s.tries||0}. Las posiciones se cuentan desde la derecha.`);
   const next=()=>{s.i++;s.tries=0;s.msg="";viewPosiciones()};
   const good=()=>{if(!s.tries){s.ok++;it.first=true}beep(880,.12);s.msg=`<div class="fb ok"><strong>¡Bien!</strong></div><button class="btn" id="pnx">Siguiente →</button>`;viewPosiciones();$("#pnx").addEventListener("click",next);$("#pnx").focus()};
   const bad=(what)=>{s.tries++;if(s.tries===1)s.fails.push(`${fmtN(+it.ds.join(""))} · ${P[0]}: ${what}`);
@@ -2489,7 +2497,7 @@ function viewCombinadas(){const a=$("#app");
    <div id="cfb">${c.msg||""}</div>${fin?"":h.html}</section>
    <section class="card"><h3>El orden</h3>${diagram("img:jerarquia,signos")}<ol style="margin:0;padding-left:1.2em"><li>Lo de dentro de los paréntesis y corchetes (primero el más interior).</li><li>Multiplicaciones y divisiones, de izquierda a derecha.</li><li>Sumas y restas, de izquierda a derecha.</li></ol><p class="small" style="margin-bottom:0">Signos: iguales → <b>+</b>; distintos → <b>−</b>. Restar un negativo es sumar.</p></section></div>`;
   a.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.go)));bindCbSeg();
-  if(!fin)h.bind(()=>`Está haciendo operaciones combinadas con enteros. Expresión actual: ${cbHtml(T).replace(/<[^>]+>/g,"")}. ${c.phase==="calc"?"Está calculando "+zIn(A)+" "+OP+" "+zIn(B):"Tiene que elegir qué operación va primero"}. No le des el resultado; guíale con la jerarquía y la regla de los signos.`);
+  if(!fin)h.bind(()=>`Está haciendo operaciones combinadas con enteros. Expresión actual: ${cbHtml(T).replace(/<[^>]+>/g,"")}. ${c.phase==="calc"?"Está calculando "+zIn(A)+" "+OP+" "+zIn(B):"Tiene que elegir qué operación va primero"}.${pfRes(T)} Intentos fallidos en este paso: ${c.tries||0}. Su ejercicio aquí es este paso.`);
   const say=(n,txt)=>`<div class="fb ko"><strong>Intento ${n} de 3: todavía no.</strong>${txt}</div>`;
   const nx=$("#cnx");if(nx)nx.addEventListener("click",()=>{c.exErr=0;c.e++;if(c.e<c.list.length){c.T=cbTok(c.list[c.e]);c.lines=[]}c.phase="pick";c.sel=undefined;c.tries=0;c.msg="";viewCombinadas()});
   if(!fin&&c.phase==="pick")a.querySelectorAll(".cbop").forEach(b=>b.addEventListener("click",()=>{const i=+b.dataset.i;const why=cbWhyNot(T,i);
@@ -2587,7 +2595,7 @@ function cbKey(T){return T.map(x=>x.t==="n"?String(x.v):x.t==="o"?"(":x.t==="c"?
 function cbClone(T){return T.map(x=>Object.assign({},x))}
 function cbReach(T,depth){const seen=new Map();let fr=[T];for(let d=1;d<=depth;d++){const nf=[];fr.forEach(S=>cbValid(S).forEach(i=>{const N=cbClone(S);const r=cbCalc(N[i-1].v,N[i].v,N[i+1].v);if(!Number.isInteger(r))return;N.splice(i-1,3,{t:"n",v:r});cbCollapse(N);const k=cbKey(N);if(!seen.has(k)){seen.set(k,d);nf.push(N)}}));fr=nf}return seen}
 function cbValue(T){let S=cbClone(T),g=0;while(S.length>1&&g++<60){const v=cbValid(S);if(!v.length)return NaN;const i=v[0];const r=cbCalc(S[i-1].v,S[i].v,S[i+1].v);S.splice(i-1,3,{t:"n",v:r});cbCollapse(S)}return S.length===1&&S[0].t==="n"?S[0].v:NaN}
-function cbParseTyped(s){s=s.replace(/(\d)[.,](?=\d{3}(?!\d))/g,"$1").replace(/^\s*=\s*/,"").replace(/[·x×X]/g,"*").replace(/[:÷]/g,"/").replace(/[−–—]/g,"-").replace(/\s+/g,"").replace(/\./g,"");
+function cbParseTyped(s){s=s.replace(/(\d)[.,](?=\d{3}(?!\d))/g,"$1").replace(/^\s*=\s*/,"").replace(/[·x×X]/g,"*").replace(/[:÷]/g,"/").replace(/[−–—]/g,"-").replace(/\s+/g,"").replace(/\./g,"*");
   if(!s||!/^[-+*/()\[\]0-9]+$/.test(s))return null;let d=0;for(const ch of s){if("([".includes(ch))d++;if(")]".includes(ch))d--;if(d<0)return null}if(d)return null;
   const T=cbTok(s);for(let i=0;i<T.length;i++){const x=T[i],p=T[i-1];if(x.t==="op"&&(!p||p.t==="op"||p.t==="o"))return null;if(x.t==="n"&&p&&(p.t==="n"||p.t==="c"))return null}return T}
 function cbPlain(T){return cbHtml(T).replace(/<[^>]+>/g,"").replace(/\s+/g," ").trim()}
@@ -2604,8 +2612,8 @@ function viewCbEscrito(){const a=$("#app"),c=state.cb,T=c.T;
    <div id="cfb">${c.msg||""}</div>${tutorHtml()}${h.html}</section>
    <section class="card"><h3>El orden</h3>${diagram("img:jerarquia,signos")}<ol style="margin:0;padding-left:1.2em"><li>Paréntesis y corchetes (el más interior primero).</li><li>Multiplicaciones y divisiones, de izquierda a derecha.</li><li>Sumas y restas, de izquierda a derecha.</li></ol></section></div>`;
   a.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.go)));bindCbSeg();
-  h.bind(()=>`Está haciendo operaciones combinadas con enteros escribiendo cada línea. Línea actual: ${cbPlain(T)}. No le des la siguiente línea; guíale con la jerarquía y los signos.`);
-  tutorBind("Mates: operaciones combinadas",()=>{const x=c.lastX||{};return `Está haciendo operaciones combinadas con números enteros, escribiendo cada línea como en el examen. Línea actual: ${cbPlain(c.T)}. Acaba de escribir: ${c.lastWrong||"?"}. La app ha detectado este tipo de error: ${TUT_NOMBRE[x.tipo]||"no claro"}${x.razon?" ("+x.razon+")":""}. Lo que tocaba primero era ${x.primero?zIn(x.primero.A)+" "+x.primero.OP+" "+zIn(x.primero.B):x.A!==undefined?zIn(x.A)+" "+x.OP+" "+zIn(x.B):"la operación correcta"}. NO le digas el resultado ni la línea siguiente. Explícale en 2 o 3 frases muy cortas qué ha fallado y por qué, con un ejemplo pequeño si ayuda, y termina con UNA pregunta corta para que piense el paso. Ella puede contestarte hablando o escribiendo; si contesta, sigue la conversación paso a paso como un profesor sentado a su lado.`});
+  h.bind(()=>`Está haciendo operaciones combinadas con enteros escribiendo cada línea. Línea actual: ${cbPlain(T)}.${pfRes(T)} Intentos fallidos en esta línea: ${c.tries||0}. Su ejercicio aquí es escribir la línea siguiente.`);
+  tutorBind("Mates: operaciones combinadas",()=>{const x=c.lastX||{};return `Está haciendo operaciones combinadas con números enteros, escribiendo cada línea como en el examen. Línea actual: ${cbPlain(c.T)}. Acaba de escribir: ${c.lastWrong||"?"}. La app ha detectado este tipo de error: ${TUT_NOMBRE[x.tipo]||"no claro"}${x.razon?" ("+x.razon+")":""}. Lo que tocaba primero era ${x.primero?zIn(x.primero.A)+" "+x.primero.OP+" "+zIn(x.primero.B):x.A!==undefined?zIn(x.A)+" "+x.OP+" "+zIn(x.B):"la operación correcta"}.${pfRes(c.T)} Intentos fallidos en esta línea: ${c.tries||0}. Su ejercicio aquí es escribir la línea siguiente. Puede contestarte hablando o escribiendo.`});
   const inp=$("#cwin");inp.value=c.draft!==undefined?c.draft:cbPlain(T);inp.focus();inp.addEventListener("input",()=>{c.draft=inp.value});
   a.querySelectorAll(".kb").forEach(b=>b.addEventListener("click",()=>{const k=b.dataset.k,p=inp.selectionStart||inp.value.length,q=inp.selectionEnd||p;inp.value=inp.value.slice(0,p)+k+inp.value.slice(q);inp.focus();inp.setSelectionRange(p+1,p+1);c.draft=inp.value}));
   $("#cwf").addEventListener("submit",e=>{e.preventDefault();const U=cbParseTyped(inp.value);const fb=$("#cfb");
@@ -3109,41 +3117,41 @@ function exGh(){const it=[];const pick=(a,n)=>shuffle(a).slice(0,n);
 
 /* ---------- Problemas con negativos, escribiendo la operación ---------- */
 const PROBS=[
-{q:"El punto más alto de la Tierra está a 8.848 m y el más bajo, en el fondo del mar, a 11.510 m de profundidad. ¿Qué diferencia de nivel hay entre los dos?",ans:20358,u:"m",sol:"8.848 − (−11.510) = 20.358 m",tip:"El fondo del mar es −11.510. Diferencia = el de arriba − el de abajo. ¿Cruza el 0?"},
-{q:"Pitágoras nació en el 570 a. C. y murió en el 495 a. C. ¿Cuántos años vivió?",ans:75,u:"años",sol:"−495 − (−570) = 75 años",tip:"Antes de Cristo es negativo: −570 y −495. Años vividos = muerte − nacimiento."},
-{q:"Pitágoras murió en el 495 a. C. ¿Cuántos años han pasado hasta 2026?",ans:2521,u:"años",sol:"2026 − (−495) = 2.521 años",tip:"Cruza el año 0: de −495 a 2026. Resta: 2026 − (−495)."},
-{q:"Una cámara frigorífica está a 12 °C y baja 3 °C cada 15 minutos. ¿Cuántos minutos tarda en llegar a −24 °C?",ans:180,u:"minutos (3 horas)",sol:"(12 − (−24)) : 3 · 15 = 36 : 3 · 15 = 180 minutos = 3 horas",tip:"Primero, cuántos grados baja en total: 12 − (−24). Luego, cuántas veces son 3 grados, y cada vez son 15 minutos."},
-{q:"A las 7 de la mañana había −4 °C y a mediodía 9 °C. ¿Cuántos grados subió la temperatura?",ans:13,u:"°C",sol:"9 − (−4) = 13 °C",tip:"Subida = temperatura final − temperatura inicial."},
-{q:"Arquímedes nació en el 287 a. C. y murió en el 212 a. C. ¿Cuántos años vivió?",ans:75,u:"años",sol:"−212 − (−287) = 75 años",tip:"Muerte − nacimiento, con los dos años en negativo."},
-{q:"Un submarino está a 120 m de profundidad y sube 45 m. ¿A qué altura queda? (Escribe la operación con negativos.)",ans:-75,u:"m (75 m de profundidad)",sol:"−120 + 45 = −75 m",tip:"Profundidad = negativo: empiezas en −120 y subes 45."},
-{q:"Un ascensor está en el sótano −2. Sube 7 plantas y luego baja 3. ¿En qué planta está?",ans:2,u:"(planta 2)",sol:"−2 + 7 − 3 = 2",tip:"Empieza en −2, suma lo que sube y resta lo que baja."},
-{q:"Tengo 30 € en la cuenta y pago una compra de 45 €. ¿Cómo queda la cuenta?",ans:-15,u:"€",sol:"30 − 45 = −15 €",tip:"Lo que tengo − lo que pago."},
-{q:"Un buzo está a 18 m de profundidad y baja el doble de esa profundidad. ¿A qué profundidad llega? (Escribe la operación con negativos.)",ans:-36,u:"m",sol:"(−18) · 2 = −36 m",tip:"Profundidad = negativo. El doble: multiplicar por 2."}];
-function viewProblemas(){const a=$("#app");if(!state.pb)state.pb={items:shuffle(PROBS.map((x,j)=>j)).slice(0,4),i:0,ok:0,fails:[],tries:0};const s=state.pb;
-  if(s.i>=s.items.length){const pass=s.ok>=3||(s.attempt||1)>=2;if(!s.saved){s.saved=true;saveResult({key:"problemas",materia:"Problemas con negativos",sub:"escribiendo la operación"+((s.attempt||1)>=2?" · 2º intento":""),ok:s.ok,total:s.items.length,ns:0,temas:{},fallos:s.fails,cuenta:pass})}
-    a.innerHTML=`<div data-s="mat" class="wrap" style="gap:16px"><button class="back" data-go="inicio">← Volver</button><h1>Problemas con negativos</h1><section class="card"><span class="big">${s.ok}/${s.items.length}</span><p>${pass?"¡Bien! Esto cuenta.":"Para terminar el bloque, otra ronda: ya conoces los trucos."}</p><div class="row"><button class="btn" id="pag">Otra ronda</button></div></section></div>`;
+{q:"El punto más alto de la Tierra está a 8.848 m de altura. El punto más bajo está en el fondo del mar, a 11.510 m de profundidad. ¿Cuántos metros de diferencia hay entre los dos?",ans:20358,u:"m",sol:"8.848 − (−11.510) = 20.358 m",tip:"El fondo del mar es −11.510. Diferencia = el de arriba − el de abajo. ¿Cruza el 0?"},
+{q:"Pitágoras nació en el año 570 a. C. Murió en el año 495 a. C. ¿Cuántos años vivió?",ans:75,u:"años",sol:"−495 − (−570) = 75 años",tip:"Antes de Cristo es negativo: −570 y −495. Años vividos = muerte − nacimiento."},
+{q:"Pitágoras murió en el año 495 a. C. ¿Cuántos años han pasado desde entonces hasta 2026?",ans:2521,u:"años",sol:"2026 − (−495) = 2.521 años",tip:"Cruza el año 0: de −495 a 2026. Resta: 2026 − (−495)."},
+{q:"Una cámara frigorífica está a 12 °C. Cada 15 minutos, su temperatura baja 3 °C. ¿Cuántos minutos tarda en llegar a −24 °C?",ans:180,u:"minutos (3 horas)",sol:"(12 − (−24)) : 3 · 15 = 36 : 3 · 15 = 180 minutos = 3 horas",tip:"Primero, cuántos grados baja en total: 12 − (−24). Luego, cuántas veces son 3 grados, y cada vez son 15 minutos."},
+{q:"A las 7 de la mañana había −4 °C. A mediodía había 9 °C. ¿Cuántos grados subió la temperatura?",ans:13,u:"°C",sol:"9 − (−4) = 13 °C",tip:"Subida = temperatura final − temperatura inicial."},
+{q:"Arquímedes nació en el año 287 a. C. Murió en el año 212 a. C. ¿Cuántos años vivió?",ans:75,u:"años",sol:"−212 − (−287) = 75 años",tip:"Muerte − nacimiento, con los dos años en negativo."},
+{q:"Un submarino está a 120 m de profundidad. Sube 45 m. ¿A qué profundidad está ahora? (Escribe la operación con negativos.)",ans:-75,u:"m (75 m de profundidad)",sol:"−120 + 45 = −75 m",tip:"Profundidad = negativo: empiezas en −120 y subes 45."},
+{q:"Un ascensor está en el sótano −2. Sube 7 plantas. Después baja 3 plantas. ¿En qué planta está ahora?",ans:2,u:"(planta 2)",sol:"−2 + 7 − 3 = 2",tip:"Empieza en −2, suma lo que sube y resta lo que baja."},
+{q:"Tengo 30 € en la cuenta. Pago una compra de 45 €. ¿Cuánto dinero queda en la cuenta?",ans:-15,u:"€",sol:"30 − 45 = −15 €",tip:"Lo que tengo − lo que pago."},
+{q:"Un buzo está a 18 m de profundidad. Otro buzo está al doble de profundidad. ¿A qué profundidad está el segundo buzo? (Escribe la operación con negativos.)",ans:-36,u:"m",sol:"(−18) · 2 = −36 m",tip:"Profundidad = negativo: −18. Al doble: multiplicar por 2."}];
+function viewProblemas(){const a=$("#app");if(!state.pb)state.pb={items:shuffle(PROBS.map((x,j)=>j)).slice(0,4),i:0,ok:0,fails:[],tries:0};const s=state.pb;if(s.n0===undefined)s.n0=s.items.length;
+  if(s.i>=s.items.length){const pass=s.ok>=3||(s.attempt||1)>=2;if(!s.saved){s.saved=true;saveResult({key:"problemas",materia:"Problemas con negativos",sub:"escribiendo la operación"+((s.attempt||1)>=2?" · 2º intento":""),ok:s.ok,total:s.n0,ns:0,temas:{},fallos:s.fails,recuperadas:s.rq?(s.fixed||0)+"/"+s.rq:undefined,cuenta:pass})}
+    a.innerHTML=`<div data-s="mat" class="wrap" style="gap:16px"><button class="back" data-go="inicio">← Volver</button><h1>Problemas con negativos</h1><section class="card"><span class="big">${s.ok}/${s.n0}</span><p>${pass?"¡Bien! Esto cuenta.":"Para terminar el bloque, otra ronda: ya conoces los trucos."}</p><div class="row"><button class="btn" id="pag">Otra ronda</button></div></section></div>`;
     a.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.go)));$("#pag").addEventListener("click",()=>{const att=pass?1:(s.attempt||1)+1;state.pb=null;viewProblemas();state.pb.attempt=att});return}
-  const P=PROBS[s.items[s.i]];
-  const h=helpPanel("Problemas con negativos",P.q.slice(0,80),()=>{s.fails.push(P.q.slice(0,50)+"… (pendiente)");s.i++;s.tries=0;s.msg="";viewProblemas()},s.tries>=2);
-  a.innerHTML=`<div data-s="mat" class="wrap" style="gap:16px"><div class="qhead"><button class="back" data-go="inicio">← Pausar (se guarda)</button><span class="small muted">${s.i+1} de ${s.items.length}</span></div><h1>Problemas con negativos</h1>
-   <section class="card"><div class="row" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap"><p class="qtext">${esc(P.q)}</p>${listenBtn("plisten")}</div>
+  const P=PROBS[s.items[s.i]],rep=s.i>=s.n0;
+  const h=helpPanel("Problemas con negativos",P.q.slice(0,80),()=>{s.fails.push((rep?"repaso: ":"")+P.q.slice(0,50)+"… (pendiente)");s.i++;s.tries=0;s.msg="";viewProblemas()},s.tries>=2);
+  a.innerHTML=`<div data-s="mat" class="wrap" style="gap:16px"><div class="qhead"><button class="back" data-go="inicio">← Pausar (se guarda)</button><span class="small muted">${rep?"Repaso "+(s.i-s.n0+1)+" de "+(s.items.length-s.n0):(s.i+1)+" de "+s.n0}</span></div><h1>Problemas con negativos</h1>
+   <section class="card">${rep?'<p class="small" style="margin:0"><b>Este ya lo has visto con ayuda. Ahora hazlo tú sola.</b></p>':""}<div class="row" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap"><p class="qtext">${esc(P.q)}</p>${listenBtn("plisten")}</div>
    ${s.done?"":`<p class="small" style="margin:0">Escribe la <b>operación</b> con números negativos (por ejemplo: <i>5 − (−3)</i>). La app la calcula y comprueba.</p>
    <form id="pf" class="col" style="gap:8px"><input id="pin" class="txtin" autocomplete="off" spellcheck="false" style="max-width:none;font-size:1.2rem" aria-label="Operación"><div class="row" style="gap:6px">${["−","+","·",":","(",")"].map(k=>`<button type="button" class="chip kb" data-k="${k}">${k}</button>`).join("")}<button class="btn">Comprobar</button></div></form>`}
    <div id="pfb">${s.msg||""}</div>${s.done?"":h.html}</section>
    <section class="card"><h3>Los trucos</h3>${diagram("img:recta,termo")}<ul style="margin:0;padding-left:1.2em"><li>Bajo el mar, bajo cero o antes de Cristo → <b>negativo</b>.</li><li>Diferencia o «cuánto ha pasado» → <b>final − inicial</b> (o el mayor − el menor).</li><li>¿Cruza el 0? Entonces se suman las dos distancias.</li></ul></section></div>`;
   a.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.go)));$("#plisten").addEventListener("click",()=>speak(P.q));
   const nb=$("#pnext");if(nb)nb.addEventListener("click",()=>{s.i++;s.tries=0;s.msg="";s.done=false;viewProblemas()});
-  if(s.done)return;h.bind(()=>`Está resolviendo este problema de números enteros: ${P.q}. No le des la operación ni el resultado; ayúdale a pasar el enunciado a números negativos.`);
+  if(s.done)return;{const att=((s.att||{})[s.i])||[];const cx=()=>`Está resolviendo este problema de números enteros: ${P.q} | Solución que espera la app: ${P.sol} | Lo que ha escrito en la casilla de la operación: ${att.length?att.map(x=>"«"+x+"»").join(", "):"todavía nada"} | Intentos fallidos: ${s.tries}${s.tries>=3?" (la app ya le ha enseñado la solución)":""} | Su ejercicio aquí es escribir la operación con números negativos. La operación se escribe en la casilla de arriba y se pulsa «Comprobar»; si en este chat te escribe la operación correcta, dile que la escriba arriba.${rep?" | Es la segunda vez que le sale: antes ya lo vio con ayuda. Ahora debe hacerlo sola: dale solo pistas, salvo que vuelva a fallar dos veces.":""}`;cx.key="pb|"+P.q+(rep?"|rep":"");h.bind(cx)}
   const inp=$("#pin");inp.focus();
   a.querySelectorAll(".kb").forEach(b=>b.addEventListener("click",()=>{const k=b.dataset.k,p=inp.selectionStart||inp.value.length;inp.value=inp.value.slice(0,p)+k+inp.value.slice(p);inp.focus();inp.setSelectionRange(p+1,p+1)}));
-  $("#pf").addEventListener("submit",e=>{e.preventDefault();const segs=inp.value.split("=").map(x=>x.trim()).filter(Boolean);const raw=segs[0]||"";if(pbChain(P,segs,s,inp.value.trim()))return;const U=cbParseTyped(raw);const fb=$("#pfb");
-    if(!U){fb.innerHTML=`<div class="fb ns"><strong>No entiendo la operación.</strong>Escribe solo números, signos y paréntesis, por ejemplo 9 − (−4).</div>`;return}
+  $("#pf").addEventListener("submit",e=>{e.preventDefault();const segs=inp.value.split("=").map(x=>x.trim()).filter(Boolean);const raw=segs[0]||"";if(pbChain(P,segs,s,inp.value.trim()))return;const U=cbParseTyped(raw);const fb=$("#pfb");{s.att=s.att||{};(s.att[s.i]=s.att[s.i]||[]).push(inp.value.trim().slice(0,80))}
+    if(!U){fb.innerHTML=`<div class="fb ns"><strong>No entiendo la operación «${esc(inp.value.trim())}».</strong>Escribe solo números, signos y paréntesis, por ejemplo 9 − (−4). Para multiplicar, usa el botón · (o la x): (−18) · 2.</div>`;return}
     if(U.length===1){fb.innerHTML=`<div class="fb ns"><strong>Escribe la operación, no solo el resultado.</strong>En el examen, sin operación no puntúa.</div>`;return}
-    const v=cbValue(U),neg=U.some(x=>x.t==="n"&&x.v<0);
-    if(v===P.ans&&neg){if(!s.tries)s.ok++;s.done=true;beep(880,.15);s.msg=`<div class="fb ok"><strong>¡Bien! ${esc(P.sol)}</strong></div><button class="btn" id="pnext">Siguiente →</button>`;viewProblemas();return}
+    const v=cbValue(U),needNeg=pbNeedNeg(P),neg=!needNeg||U.some(x=>x.t==="n"&&x.v<0);
+    if(v===P.ans&&neg){const again=pbRight(s,pbHelped(P,rep));s.done=true;beep(880,.15);s.msg=`<div class="fb ok"><strong>¡Bien! ${esc(P.sol)}</strong>${again?"Este problema te volverá a salir al final, para que lo hagas tú sola.":""}</div><button class="btn" id="pnext">Siguiente →</button>`;viewProblemas();return}
     if(v===P.ans&&!neg){fb.innerHTML=`<div class="fb ns"><strong>El resultado está bien, pero falta usar negativos.</strong>El profesor pide escribir la operación con números negativos. ${esc(P.tip)}</div>`;return}
-    s.tries++;if(s.tries===1)s.fails.push(P.q.slice(0,50)+"… → escribió "+inp.value.trim());
-    s.msg=s.tries>=3?`<div class="fb ns"><strong>Te lo enseño:</strong>${esc(P.sol)}. Escríbela para seguir.</div>`:`<div class="fb ko"><strong>Intento ${s.tries} de 3: todavía no.</strong>${s.tries===1?"Tu operación da "+fmtZ(v)+". "+esc(P.tip):"Pista: "+esc(P.sol.split("=")[0].replace(/\d/g,"_"))+"= ?"}</div>`;
+    s.tries++;if(s.tries===1)s.fails.push((rep?"repaso: ":"")+P.q.slice(0,50)+"… → escribió "+inp.value.trim());
+    s.msg=s.tries>=3?`<div class="fb ns"><strong>Intento ${s.tries}. Has escrito «${esc(inp.value.trim())}», que da ${fmtZ(v)}.</strong>Te lo enseño: ${esc(P.sol)}. Escríbela así para seguir, o pulsa «🙋 Necesito ayuda» para dejarlo y verlo juntos.</div>`:`<div class="fb ko"><strong>Intento ${s.tries} de 3: has escrito «${esc(inp.value.trim())}», que da ${fmtZ(v)}.</strong>${s.tries===1?esc(P.tip):"Pista: "+esc(P.sol.split("=")[0].replace(/\d/g,"_"))+"= ?"}</div>`;
     viewProblemas()});
 }
 
@@ -3278,10 +3286,10 @@ function addPending(materia,detalle){const L=LS.get("pend",[]);L.push({id:"p"+Da
 function pendingList(){return LS.get("pend",[])}
 function resolvePending(id){const L=pendingList();const it=L.find(x=>x.id===id);LS.set("pend",L.filter(x=>x.id!==id));if(it)logEvent({evento:"pendiente resuelto",materia:it.materia,sub:it.detalle})}
 function helpPanel(materia,detalle,onSkip,open,canSkip){if(canSkip===undefined)canSkip=true;return {html:`<div class="helpbox" id="helpbox" ${open?"":"hidden"}><p><b>Vamos a verlo con alguien.</b> Si papá o mamá están cerca, enséñales este paso. Si no, pregúntale al profe aquí abajo o déjalo para verlo juntos más tarde.</p>
-  <div class="row"><button class="btn small" id="hb-ok" type="button">Ya lo he visto con ellos, sigo</button>${canSkip?'<button class="btn ghost small" id="hb-skip" type="button">Dejarlo para verlo juntos y pasar al siguiente</button>':""}</div>${canSkip?"":'<p class="small muted" style="margin:0">Inténtalo un par de veces: si sigues atascada, podrás dejarlo para verlo juntos.</p>'}${profeHtml("profe-help")}</div>
+  <div class="row"><button class="btn small" id="hb-ok" type="button">Ya lo hemos visto: lo intento otra vez</button>${canSkip?'<button class="btn ghost small" id="hb-skip" type="button">Dejarlo para verlo juntos y pasar al siguiente</button>':""}</div>${canSkip?"":'<p class="small muted" style="margin:0">Inténtalo un par de veces: si sigues atascada, podrás dejarlo para verlo juntos.</p>'}${profeHtml("profe-help")}</div>
   <button class="helpbtn" id="hb-open" type="button" ${open?"hidden":""}>🙋 Necesito ayuda</button>`,
-  bind(ctx){$("#hb-open").addEventListener("click",()=>{$("#helpbox").hidden=false;$("#hb-open").hidden=true});$("#hb-ok").addEventListener("click",()=>{$("#helpbox").hidden=true;$("#hb-open").hidden=false});
-    const sk=$("#hb-skip");if(sk)sk.addEventListener("click",()=>{addPending(materia,detalle);onSkip()});bindProfe("profe-help",materia,ctx)}}}
+  bind(ctx){$("#hb-open").addEventListener("click",()=>{$("#helpbox").hidden=false;$("#hb-open").hidden=true});$("#hb-ok").addEventListener("click",()=>{$("#helpbox").hidden=true;$("#hb-open").hidden=false;const i=document.querySelector("#pin,#nin,#win,#cin,#qin,input.txtin:not([data-profe-q])");if(i){i.focus();i.scrollIntoView({block:"center"})}});
+    const sk=$("#hb-skip");if(sk)sk.addEventListener("click",()=>{addPending(materia,detalle);onSkip()});bindProfe("profe-help",materia,ctx);if(document.querySelector("#profe-help .pmsg")){$("#helpbox").hidden=false;$("#hb-open").hidden=true}}}}
 
 /* ---------- Entrenador de redondeo (versión 2, con pasos guiados, pistas crecientes y salida) ---------- */
 const POS=[["U","unidades",1],["D","decenas",10],["C","centenas",100],["UM","unidades de millar",1e3],["DM","decenas de millar",1e4],["CM","centenas de millar",1e5],["UMi","unidades de millón",1e6],["DMi","decenas de millón",1e7],["CMi","centenas de millón",1e8],["UMM","unidades de millar de millón",1e9]];
@@ -3322,7 +3330,7 @@ function viewRedondeo(){const a=$("#app");
    <section class="card"><h3>La regla del redondeo</h3><ol style="margin:0;padding-left:1.2em"><li>Busca la cifra de la posición que te piden (naranja).</li><li>Mira la cifra de su derecha (azul).</li><li>Si la azul es 5, 6, 7, 8 o 9, la naranja sube 1. Si es 0, 1, 2, 3 o 4, la naranja se queda igual.</li><li>Todas las cifras a la derecha de la naranja pasan a ser 0.</li></ol></section></div>`;
   a.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.go)));
   a.querySelectorAll(".scroll").forEach(e=>{e.scrollLeft=e.scrollWidth});
-  h.bind(()=>`Está redondeando ${it.n} a las ${P[1]}. Paso ${r.step+1}: ${Q.replace(/<[^>]+>/g,"")}. No le des el resultado final; guíale.`);
+  h.bind(()=>`Está redondeando ${it.n} a las ${P[1]}. Paso ${r.step+1}: ${Q.replace(/<[^>]+>/g,"")}. Resultado correcto del redondeo: ${fmtN(res)}. Intentos fallidos en este paso: ${r.tries||0}. Su ejercicio aquí es el paso en el que está.`);
   const next=()=>{r.step++;r.tries=0;r.msg="";r.hintCol=false;r.show=false;viewRedondeo()};
   const wrong=(hints,solve)=>{r.tries++;r.bad=true;const n=r.tries;if(n===1)r.steplog.push(`${fmtN(it.n)} a las ${P[1]}: falla el paso «${["buscar la cifra","la cifra de la derecha","¿5 o más?","cambiar la cifra","escribir el número"][r.step]}»`);
     if(n>=3){r.show=true;r.msg=`<div class="fb ns"><strong>Te lo enseño:</strong>${solve}</div>`;viewRedondeo();setTimeout(()=>{const fb=$("#rfb");if(fb){fb.insertAdjacentHTML("beforeend",`<button class="btn" id="rgo">Entendido, sigo</button>`);$("#rgo").addEventListener("click",next)}},50);return}
@@ -3841,9 +3849,9 @@ function viewTarjetas(dk){
 /* ---------- Problemas: si el resultado final es correcto, vale, aunque la forma de escribirlo no sea la buena ---------- */
 function pbChain(P,segs,s,raw){if(segs.length<2)return false;const U0=cbParseTyped(segs[0]);if(U0&&cbValue(U0)===P.ans)return false;
   const L=cbParseTyped(segs[segs.length-1]);const lv=L?cbValue(L):null;if(lv!==P.ans)return false;
-  const T=segs.map(x=>cbParseTyped(x));if(!T.some(x=>x&&x.length>1))return false;if(!T.slice(0,-1).some(x=>x&&x.length>1&&cbValue(x)===P.ans))return false;if(!T.some(x=>x&&x.some(y=>y.t==="n"&&y.v<0)))return false;
-  if(!s.tries)s.ok++;s.done=true;beep(880,.15);logEvent({evento:"problema: resultado bien, mal escrito",materia:"Problemas con negativos",sub:raw});
-  s.msg=`<div class="fb ok"><strong>¡El resultado está bien!</strong> Cuidado con cómo lo escribes: «${esc(raw)}». Cada «=» tiene que unir dos cosas que valgan lo mismo, y los números tienen que ser los del enunciado. Así queda mejor: ${esc(P.sol)}</div><button class="btn" id="pnext">Siguiente →</button>`;
+  const T=segs.map(x=>cbParseTyped(x));if(!T.some(x=>x&&x.length>1))return false;if(!T.slice(0,-1).some(x=>x&&x.length>1&&cbValue(x)===P.ans))return false;if(pbNeedNeg(P)&&!T.some(x=>x&&x.some(y=>y.t==="n"&&y.v<0)))return false;
+  const again=pbRight(s,pbHelped(P,s.i>=(s.n0===undefined?s.items.length:s.n0)));s.done=true;beep(880,.15);logEvent({evento:"problema: resultado bien, mal escrito",materia:"Problemas con negativos",sub:raw});
+  s.msg=`<div class="fb ok"><strong>¡El resultado está bien!</strong> Cuidado con cómo lo escribes: «${esc(raw)}». Cada «=» tiene que unir dos cosas que valgan lo mismo, y los números tienen que ser los del enunciado. Así queda mejor: ${esc(P.sol)}${again?". Este problema te volverá a salir al final, para que lo hagas tú sola.":""}</div><button class="btn" id="pnext">Siguiente →</button>`;
   viewProblemas();return true}
 
 /* ---------- Alarma del descanso: se programa al empezar, así suena aunque esté en otra pestaña ---------- */
@@ -4196,6 +4204,13 @@ setInterval(goalCheck,5000);
 /* La celebración espera a que esté en Inicio: nunca corta un ejercicio */
 setInterval(()=>{const t=todayStr();if(LS.get("celebPend",null)===t&&NOTASK.test(curHash||"inicio")&&!document.querySelector(".modal,.celeb")){LS.set("celebPend",null);dayDone(t)}},1500);
 
+function pfRes(T){try{const v=cbValue(T);return Number.isFinite(v)?" Resultado final correcto de la expresión: "+fmtZ(v)+".":""}catch(e){return ""}}
+function profeScreen(box){try{const L=[...document.querySelectorAll("#app .fb")].filter(e=>!e.closest(".profe")&&e.offsetParent!==null);const t=L.length?L[L.length-1].textContent.replace(/\s+/g," ").trim():"";return t?" | Lo que la app le está mostrando ahora: «"+t.slice(0,300)+"»":""}catch(e){return ""}}
+function pbRight(s,helped){if(s.n0===undefined)s.n0=s.items.length;const k=s.items[s.i],sola=!s.tries&&!helped;   // true si el problema vuelve a salir al final
+  if(s.i<s.n0){if(sola){s.ok++;return false}if(!s.items.slice(s.n0).includes(k)){s.items.push(k);s.rq=(s.rq||0)+1;return true}return false}
+  if(sola)s.fixed=(s.fixed||0)+1;return false}
+function pbHelped(P,rep){const m=PROFE_MEM["profe-help|Problemas con negativos|pb|"+P.q+(rep?"|rep":"")];return !!(m&&m.n>0)}   // ha usado el profe en este problema
+function pbNeedNeg(P){const L=cbParseTyped(String(P.sol||"").split("=")[0]);return !!(L&&L.some(x=>x.t==="n"&&x.v<0))}
 bootV9();
 </script>
 

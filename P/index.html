@@ -1164,14 +1164,14 @@ function viewQuiz(key){
       $("#fix").querySelectorAll(".opt").forEach(b=>b.addEventListener("click",()=>{if(b.textContent===right){b.classList.add("right");$("#fix").querySelectorAll(".opt").forEach(x=>x.disabled=true);beep(784,.12);showNext()}else{b.classList.add("wrong");b.disabled=true;autoHelp()}}))}
     else{$("#fix").innerHTML=`<p class="small"><b>Escribe ahora el resultado correcto para seguir:</b></p><form class="numin" id="ff"><input id="fin" inputmode="${q.n<0?"text":"numeric"}" autocomplete="off" aria-label="Resultado correcto"${q.n<0?' data-keys="−"':""}><button class="btn">OK</button></form>`+(pure?"":profeHtml("profe-q",D.s!=="mat"));
       $("#fin").focus();$("#ff").addEventListener("submit",e=>{e.preventDefault();if(nInt($("#fin").value)===q.n){$("#fin").disabled=true;beep(784,.12);showNext()}else{$("#fin").value="";autoHelp()}})}
-    if(!pure)bindProfe("profe-q",D.title+" · "+q.t,()=>`Pregunta: ${q.q} | Respuesta correcta: ${right} | Ha contestado: ${res==="ns"?"No lo sé":(state.pick||"?")} | Explicación de la app: ${q.e||""} | Ya ha contestado mal (o «No lo sé») y la app le ha enseñado la explicación: explícale directamente por qué la respuesta correcta es esa.`+(key==="mat3"?" | Dile en 2 o 3 líneas qué regla ha fallado, aplicada a su ejercicio y con sus números (por ejemplo, si ha multiplicado los exponentes cuando había que sumarlos). Ahora le saldrá un ejercicio parecido.":""));
+    if(!pure)bindProfe("profe-q",D.title+" · "+q.t,()=>`Pregunta: ${q.q} | Respuesta correcta: ${right} | Ha contestado: ${res==="ns"?"No lo sé":(state.pick||"?")} | Explicación de la app: ${q.e||""} | Ya ha contestado mal (o «No lo sé») y la app le ha enseñado la explicación: explícale directamente por qué la respuesta correcta es esa.${q.o?" | Aquí la respuesta se elige tocando una de las opciones: no hay que escribir nada ni pulsar «Comprobar».":" | Aquí la respuesta se escribe en la casilla y se pulsa «OK»."}`+(key==="mat3"?" | Dile en 2 o 3 líneas qué regla ha fallado, aplicada a su ejercicio y con sus números (por ejemplo, si ha multiplicado los exponentes cuando había que sumarlos). Ahora le saldrá un ejercicio parecido.":""));
     if(!pure&&key==="mat3"&&!q.puente){const pb=document.getElementById("profe-q");state.tutN=state.tutN||0;if(pb&&pb._ask&&state.tutN<3){state.tutN++;pb._onReply=r=>{if(tutVoz())speak(r.replace(/\*\*/g,""))};pb._open();pb._ask(res==="ns"?"No lo sé. ¿Me lo explicas?":"Me he equivocado. ¿Qué regla he fallado?");logEvent({evento:"profe en tiempo real",materia:"Mates: potencias",sub:q.t+" · "+q.q+" · eligió: "+(res==="ns"?"No lo sé":state.pick||"?")})}}
     const qrd=$("#qred");if(qrd)qrd.addEventListener("click",()=>openRedondeoWith(rq,curHash));
   };
   if(state.answered&&state.fixing){state.answered=false;state.ans.pop()}
   const qr=$("#qrestart");if(qr)qr.addEventListener("click",()=>askConfirm("¿Empezar de nuevo?","Se borrarán las respuestas de esta prueba y empezarás desde la primera pregunta.","Sí, empezar de nuevo",()=>{state={};try{localStorage.removeItem("m1e:st:"+curHash)}catch(e){}viewQuiz(key)}));
   /* Ayuda sin tener que pedirla: segundo fallo en la misma pregunta → el profe le explica con un ejemplo */
-  function autoHelp(){if(isPureTest()||(state.rush||0)>=1)return;state.autoN=state.autoN||0;if(state.autoN>=1)return;const pb=document.getElementById("profe-q");if(!pb||!pb._ask||pb.dataset.auto)return;pb.dataset.auto=1;state.autoN++;pb._open();pb._ask("Explícamelo con un ejemplo")}
+  function autoHelp(){if(isPureTest()||(state.rush||0)>=1)return;state.autoN=state.autoN||0;if(state.autoN>=1)return;const pb=document.getElementById("profe-q");if(!pb||!pb._ask||pb.dataset.auto)return;pb.dataset.auto=1;state.autoN++;pb._open();pb._ask(D.s==="mat"?"Enséñame cómo se hace":"Explícamelo")}
   if(q.vf){$("#opts").querySelectorAll("[data-vf]").forEach(b=>b.addEventListener("click",()=>{const said=b.dataset.vf==="1",truth=q.vf===right;const ok=said===truth;$("#opts").querySelectorAll(".opt").forEach(x=>x.disabled=true);b.classList.add(ok?"right":"wrong");finish(ok?"ok":"ko")}))}
   else if(q.wr&&$("#wf")){const wi=$("#win");wi.focus();$("#wf").addEventListener("submit",e=>{e.preventDefault();const v=wi.value.trim();if(!v)return;wi.disabled=true;state.pick=v;
       const strip=t=>nrm(t).replace(/^(en |de )?(el |la |los |las |un |una )?/,"");const okW=near(strip(v),[strip(q.o[0])])||nrm(v).includes(strip(q.o[0]));
@@ -1194,7 +1194,7 @@ function stuckCard(key,D,q){const right=q.o[0];const ex=EXPL[q.q]||esc(q.e||"");
   setTimeout(()=>{try{speak(q.q+" La respuesta es: "+right+". "+ex.replace(/<[^>]+>/g,""))}catch(e){}},300);
   $("#app").querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.go)));
   $("#slisten").addEventListener("click",()=>speak(q.q+" La respuesta es: "+right+". "+ex.replace(/<[^>]+>/g,"")));
-  bindProfe("profe-s",D.title+" · "+q.t,()=>`Pregunta que se le resiste: ${q.q} | Respuesta correcta: ${right} | La ha fallado varias veces y la app ya le ha enseñado la respuesta: explícale directamente por qué es esa.`);
+  bindProfe("profe-s",D.title+" · "+q.t,()=>`Pregunta que se le resiste: ${q.q} | Respuesta correcta: ${right} | La ha fallado varias veces y la app ya le ha enseñado la respuesta: explícale directamente por qué es esa. | Aquí no tiene que contestar nada: cuando lo entienda, pulsa «Entendido, sigo».`);
   $("#sgo").addEventListener("click",()=>{stopSpeak();state.stuckN=(state.stuckN||0)+1;const cand=Math.random()<.5?right:q.o[1+Math.floor(Math.random()*(q.o.length-1))];
     state.qs.push(Object.assign({},q,{retry:true,vf:cand,opts:null}));state.ans.push("ns");logEvent({evento:"pregunta atascada explicada",materia:D.title,sub:q.q});state.i++;viewQuiz(key)});$("#sgo").focus()}
 function quizEnd(key,D){
@@ -1616,7 +1616,7 @@ function deviceInfo(){let id=LS.get("dev",null);if(!id){id="d"+Math.random().toS
   const ua=navigator.userAgent;const so=/CrOS/.test(ua)?"ChromeOS (Chromebook)":/Android/.test(ua)?"Android":/iPhone|iPad|iPod/.test(ua)?"iOS":/Windows/.test(ua)?"Windows":/Mac OS X/.test(ua)?"macOS":/Linux/.test(ua)?"Linux":"Otro";
   const nav=/Edg\//.test(ua)?"Edge":/OPR\//.test(ua)?"Opera":/Firefox\//.test(ua)?"Firefox":/Chrome\//.test(ua)?"Chrome":/Safari\//.test(ua)?"Safari":"Otro";
   return {id,so,nav,movil:/Mobi|Android|iPhone/.test(ua),pantalla:screen.width+"x"+screen.height,ver:APP_VERSION}}
-const APP_VERSION="2026-11-29.1";
+const APP_VERSION="2026-11-29.2";
 function authFailed(){LS.set("auth",null);showLogin("Tu contraseña ya no es válida. Vuelve a escribirla.")}
 function showLogin(msg){const m=$("#login");m.hidden=false;$("#infbtn").hidden=true;
   m.innerHTML=`<div class="login-box"><h1>Mi práctica diaria</h1><p>Escribe tu contraseña para empezar. Así tu progreso se guarda y puedes seguir en cualquier dispositivo.</p>
@@ -1653,22 +1653,26 @@ function bindProfe(id,tema,getCtx){const box=document.getElementById(id);if(!box
   const openB=()=>{box.querySelector("[data-profe-open]").hidden=true;box.querySelector("[data-profe-body]").hidden=false};box._open=openB;
   box.querySelector("[data-profe-open]").addEventListener("click",()=>{openB()});
   const log=box.querySelector("[data-profe-log]");const clean=t=>String(t||"").replace(/\*\*/g,"");
-  const add=(who,txt)=>{const d=document.createElement("div");d.className="pmsg "+who;d.textContent=clean(txt);log.appendChild(d);d.scrollIntoView({block:"nearest"})};
+  // la conversación se dibuja siempre desde su estado: sigue aunque la página se redibuje, también con una respuesta en camino
+  const draw=scroll=>{log.innerHTML="";let last=null;const put=(who,txt)=>{const d=document.createElement("div");d.className="pmsg "+who;d.textContent=clean(txt);log.appendChild(d);last=d};
+    st.hist.forEach(m=>put(m.role==="user"?"me":"bot",m.content));if(st.note){put("me",st.note.q);put("bot",st.note.t)}if(st.pend){put("me",st.pend);put("bot","Pensando…")}
+    if(scroll&&last)last.scrollIntoView({block:"nearest"})};
   // cuántos mensajes quedan: en este ejercicio (20) y hoy (lo dice el script); se avisa desde 5 para que no le pille por sorpresa
   const left=()=>{const ex=PROFE_MAX-st.n,dy=PROFE_DIA&&PROFE_DIA.d===todayStr()?PROFE_DIA.q:Infinity;return {n:Math.min(ex,dy),hoy:dy<ex}};
   const upd=()=>{const L=left(),el=box.querySelector("[data-profe-left]"),wr=box.querySelector("[data-profe-wrap]"),off=L.n<=0;
-    box.querySelectorAll("[data-profe-chip],[data-profe-form] button,[data-profe-q]").forEach(x=>x.disabled=off);
+    box.querySelectorAll("[data-profe-chip],[data-profe-form] button,[data-profe-q]").forEach(x=>x.disabled=off||!!st.busy);   // mientras piensa, no se puede mandar otra
     if(wr)wr.hidden=!(L.n>0&&L.n<=5);if(!el)return;if(L.n>5){el.hidden=true;return}el.hidden=false;
     el.textContent=off?(L.hoy?"Por hoy se han acabado los mensajes con el profe. Mañana seguimos.":"Se han acabado los mensajes con el profe para este ejercicio. Si sigues atascada, déjalo para verlo con papá o mamá."):`Te ${L.n===1?"queda 1 mensaje":"quedan "+L.n+" mensajes"} con el profe ${L.hoy?"hoy":"en este ejercicio"}. Si ya casi lo tienes, pulsa «Resúmemelo y dime qué hago».`};
-  if(st.hist.length){openB();st.hist.forEach(m=>{const d=document.createElement("div");d.className="pmsg "+(m.role==="user"?"me":"bot");d.textContent=clean(m.content);log.appendChild(d)})}   // la conversación sigue aunque la página se redibuje
-  upd();
-  const ask=async q=>{const inp=box.querySelector("[data-profe-q]");if(left().n<=0){upd();return}
-    st.n++;inp.value="";add("me",q);const wait=document.createElement("div");wait.className="pmsg bot";wait.textContent="Pensando…";log.appendChild(wait);
+  st.box=box;st.draw=draw;st.refresh=upd;if(st.hist.length||st.pend||st.note)openB();draw(false);upd();
+  const ask1=async q=>{if(left().n<=0){st.refresh();return}
+    st.n++;st.busy=true;st.pend=q;st.note=null;const inp=st.box.querySelector("[data-profe-q]");if(inp)inp.value="";st.draw(true);st.refresh();
     const c=cfg(),rest=PROFE_MAX-st.n,fin=rest<=3?` | Quedan ${rest} mensajes en esta conversación: ve cerrando. En una línea, lo importante, y después qué tiene que hacer exactamente.`:"";
-    try{const res=await fetch(c.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({tipo:"profe",disp:deviceInfo(),clave:c.clave||"",alumno:c.alumno||"",tema,contexto:(getCtx?getCtx():"")+profeScreen(box)+fin,pregunta:q,historial:st.hist.slice(-12)})});
-      const j=await res.json();if(j.error==="clave"){authFailed();return}wait.remove();if(typeof j.quedan==="number")PROFE_DIA={d:todayStr(),q:j.quedan};
-      let r=j.respuesta||"No he podido contestar. Prueba otra vez.";if(r.trim().length<60&&!/[.?!»"):]$/.test(r.trim()))r="Se me ha cortado la respuesta. Pulsa otra vez, por favor.";add("bot",r);st.hist.push({role:"user",content:q},{role:"assistant",content:clean(r)});if(box._onReply)try{box._onReply(r)}catch(e){}upd()}
-    catch(err){wait.remove();add("bot","No hay conexión con el profe ahora mismo. Pregúntale a papá o mamá.")}};box._ask=ask;
+    try{const res=await fetch(c.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({tipo:"profe",disp:deviceInfo(),clave:c.clave||"",alumno:c.alumno||"",tema,contexto:(getCtx?getCtx():"")+profeScreen(st.box)+fin,pregunta:q,historial:st.hist.slice(-12)})});
+      const j=await res.json();if(j.error==="clave"){st.pend=null;st.busy=false;st.draw(false);st.refresh();authFailed();return}if(typeof j.quedan==="number")PROFE_DIA={d:todayStr(),q:j.quedan};
+      let r=j.respuesta||"No he podido contestar. Prueba otra vez.";if(r.trim().length<60&&!/[.?!»"):]$/.test(r.trim()))r="Se me ha cortado la respuesta. Pulsa otra vez, por favor.";
+      st.hist.push({role:"user",content:q},{role:"assistant",content:clean(r)});st.pend=null;st.busy=false;st.draw(true);st.refresh();if(st.box._onReply)try{st.box._onReply(r)}catch(e){}}
+    catch(err){st.pend=null;st.busy=false;st.note={q,t:"No hay conexión con el profe ahora mismo. Pregúntale a papá o mamá."};st.draw(true);st.refresh()}};
+  const ask=q=>(st.chain=(st.chain||Promise.resolve()).then(()=>ask1(q)).catch(()=>{}));box._ask=ask;   // de una en una: la segunda ya ve la primera respuesta
   box.querySelectorAll("[data-profe-chip]").forEach(c=>c.addEventListener("click",()=>ask(c.textContent)));
   box.querySelector("[data-profe-form]").addEventListener("submit",e=>{e.preventDefault();const q=box.querySelector("[data-profe-q]").value.trim();if(q)ask(q)});
   {const mic=box.querySelector("[data-profe-mic]");const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(mic&&R)mic.addEventListener("click",()=>{try{stopSpeak()}catch(e){}const r=new R();r.lang="es-ES";r.interimResults=true;r.maxAlternatives=1;const inp=box.querySelector("[data-profe-q]");mic.textContent="● Escuchando…";mic.disabled=true;let fin="";

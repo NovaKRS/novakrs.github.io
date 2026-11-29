@@ -978,7 +978,7 @@ let results=LS.get("results",[]);
 })();
 function savePlan(){LS.set("plan",planDone);if(DB){DB.doc("estado/plan").set({done:planDone,ts:Date.now()}).catch(()=>{})}}
 function saveResult(r){try{if(state&&typeof state==="object"){state.awayN=0;state.awayS=0}}catch(e){}tagResult(r);try{r.ev=evOfKey(r.key)}catch(e){}try{r.ayuda=(ayudaNow()||{}).v||""}catch(e){}
-  try{const k=r.key||"";if(!DIAG[k]&&!k.startsWith("sim-")){const n=k==="mcd"?(r.ok?5:2):k==="tablas"?(r.cuenta?5:2):k.startsWith("oral-")?(r.ok||0)*2:k.startsWith("mapa-")||k.startsWith("deck-")?Math.min(10,r.ok||0):(r.ok||0)*2;if(typeof addXP==="function")addXP(n)}}catch(e){}
+  try{const k=r.key||"";if(!DIAG[k]&&!k.startsWith("sim-")&&k!=="restas"){const n=k==="mcd"?(r.ok?5:2):k==="tablas"?(r.cuenta?5:2):k.startsWith("oral-")?(r.ok||0)*2:k.startsWith("mapa-")||k.startsWith("deck-")?Math.min(10,r.ok||0):(r.ok||0)*2;if(typeof addXP==="function")addXP(n)}}catch(e){}
   setTimeout(()=>{const dd=PLAN.find(p=>p.d===todayStr());const m=(r.cuenta===false&&!(dd&&dd.cont))?null:autoMark(r.key);logEvent(Object.assign({evento:"resultado"},r,{bloque_completado:m||""}))},0);
   r.id=r.id||("r"+Date.now()+Math.random().toString(36).slice(2,6));
   r.ts=r.ts||Date.now();
@@ -1030,6 +1030,7 @@ function render(){
   if(h==="combinadas") return viewCombinadas();
   if(h==="rocas") return viewRocas();
   if(h==="problemas") return viewProblemas();
+  if(h==="restas") return viewRestas();
   if(h==="plan") return viewPlan();
   viewHome();
 }
@@ -1113,12 +1114,14 @@ function viewQuiz(key){
   const qs=state.qs,i=state.i;
   if(i>=qs.length) return quizEnd(key,D);
   const q=qs[i];
+  {const L=lessonFor(key);if(L&&!isPureTest()&&!state.answered){if(!state.lessonChk){state.lessonChk=true;if(lessonDue(L))state.lessonPending="al empezar"}
+    if(state.lessonPending){const why=state.lessonPending;state.lessonPending=null;state.lessonShown=true;if(lessonN(L)<2)setTimeout(()=>showLesson(L,why,()=>{state.t0=Date.now()}),250)}}}
   if(!isPureTest()&&!q.retry&&!q.vf&&!state.answered&&(state.stuckN||0)<2&&isStuck(q))return stuckCard(key,D,q);
   calmaApply(q);
   if(q.wr===undefined){const r0=q.o&&q.o[0]||"";q.wr=(key==="bio1"||key==="bio2")&&!isPureTest()&&!!q.o&&!q.vf&&!q.retry&&!q.gen&&r0.length<=28&&r0.split(" ").length<=3&&!/\d/.test(r0)&&!/^(sí|si|no|verdadero|falso)$/i.test(r0)&&!/^(sí|si|no)\b/i.test(r0)&&state.i%2===0}
   const prog=qs.map((x,j)=>`<i class="${j<state.ans.length?state.ans[j]:j===i?"cur":""}${x.retry?" re":""}"></i>`).join("");
   $("#app").innerHTML=`<div data-s="${D.s}" class="wrap" style="gap:16px">
-    <div class="qhead"><button class="back" data-go="inicio">← Pausar (se guarda)</button><span class="small muted">${i+1} de ${qs.length}${i>0?` · <button class="linkbtn" id="qrestart">Empezar de nuevo</button>`:""}</span></div>
+    <div class="qhead"><button class="back" data-go="inicio">← Pausar (se guarda)</button><span class="small muted">${i+1} de ${qs.length}${lessonFor(key)&&!isPureTest()?' · <button class="linkbtn" id="qlesson">📘 Explicación</button>':""}${i>0?` · <button class="linkbtn" id="qrestart">Empezar de nuevo</button>`:""}</span></div>
     <div class="prog" aria-hidden="true">${prog}</div>
     ${state.note&&i===0?`<p class="small muted">${esc(state.note)}</p>`:""}
     ${i===0&&!LS.get("idkUsed",false)&&!q.vf?`<p class="tipidk small">Si no sabes una, pulsa <b>«No lo sé»</b>. Es mejor que adivinar: así sabemos qué repasar y te lo explicamos.</p>`:""}
@@ -1143,7 +1146,7 @@ function viewQuiz(key){
   const showNext=()=>{if(state.recetaPend){const tp=state.recetaPend;state.recetaPend=null;$("#after").innerHTML=`<div class="fb ns" style="width:100%"><strong>Esta regla se te resiste.</strong>Vamos a verla paso a paso, escribiendo tú cada paso.</div><button class="btn" id="rpgo">Vamos a verlo paso a paso</button>`;$("#rpgo").addEventListener("click",()=>{const mm=modalBox('<div id="rpz"></div>');recetaPot(tp,mm.querySelector("#rpz"),()=>{mm.remove();showNext()})});$("#rpgo").focus();return}
     $("#after").innerHTML=`<button class="btn" id="next">${i+1<qs.length?"Siguiente →":"Ver resultado"}</button>`;$("#next").addEventListener("click",()=>{state.i++;state.answered=false;state.fixing=false;viewQuiz(key)});$("#next").focus()};
   const finish=(res)=>{
-    if(state.answered)return;state.answered=true;state.ans.push(res);qhRecord(q,res==="ok");
+    if(state.answered)return;state.answered=true;state.ans.push(res);qhRecord(q,res==="ok");{const L=lessonFor(key);if(L&&res!=="ok"&&L.temas.includes(q.t)&&!isPureTest()){state.lessonF=(state.lessonF||0)+1;if(state.lessonF===2&&!state.lessonShown)state.lessonPending="tras 2 fallos"}}
     {const dt=state.t0?Math.round((Date.now()-state.t0)/100)/10:0;state.qlog=state.qlog||[];state.qlog.push((q.retry?"rep ":"")+(state.qlog.length+1)+") "+q.t+": "+(res==="ok"?"bien":res==="ns"?"no lo sé":"mal")+" "+String(dt).replace(".",",")+" s"+(state.heard===state.i?" · escuchada":"")+(state.awayCur?" · salió de la app":"")+(res==="ko"&&state.pick?" · eligió «"+String(state.pick).slice(0,40)+"»":""));state.awayCur=false}calmaCheck(q,res);if(q.calma&&res==="ok")addXP(5);if(q.calma)state.calma=Math.max(0,(state.calma||0)-1);const wasRushed=res!=="ns"?rushCheck(q):false;
     if(!wasRushed)addXP(res==="ok"&&!q.retry?2:1);
     if(res!=="ok"&&!q.retry&&!q.gen&&!qs.some(x=>x.retry&&qkey(x)===qkey(q)))qs.push(Object.assign({},q,{retry:true,opts:q.o?shuffle(q.o):null}));
@@ -1169,6 +1172,7 @@ function viewQuiz(key){
     const qrd=$("#qred");if(qrd)qrd.addEventListener("click",()=>openRedondeoWith(rq,curHash));
   };
   if(state.answered&&state.fixing){state.answered=false;state.ans.pop()}
+  {const ql=$("#qlesson");if(ql)ql.addEventListener("click",()=>showLesson(lessonFor(key),"desde el botón",()=>{state.t0=Date.now()}))}
   const qr=$("#qrestart");if(qr)qr.addEventListener("click",()=>askConfirm("¿Empezar de nuevo?","Se borrarán las respuestas de esta prueba y empezarás desde la primera pregunta.","Sí, empezar de nuevo",()=>{state={};try{localStorage.removeItem("m1e:st:"+curHash)}catch(e){}viewQuiz(key)}));
   /* Ayuda sin tener que pedirla: segundo fallo en la misma pregunta → el profe le explica con un ejemplo */
   function autoHelp(){if(isPureTest()||(state.rush||0)>=1)return;state.autoN=state.autoN||0;if(state.autoN>=1)return;const pb=document.getElementById("profe-q");if(!pb||!pb._ask||pb.dataset.auto)return;pb.dataset.auto=1;state.autoN++;pb._open();pb._ask(D.s==="mat"?"Enséñame cómo se hace":"Explícamelo")}
@@ -1616,7 +1620,7 @@ function deviceInfo(){let id=LS.get("dev",null);if(!id){id="d"+Math.random().toS
   const ua=navigator.userAgent;const so=/CrOS/.test(ua)?"ChromeOS (Chromebook)":/Android/.test(ua)?"Android":/iPhone|iPad|iPod/.test(ua)?"iOS":/Windows/.test(ua)?"Windows":/Mac OS X/.test(ua)?"macOS":/Linux/.test(ua)?"Linux":"Otro";
   const nav=/Edg\//.test(ua)?"Edge":/OPR\//.test(ua)?"Opera":/Firefox\//.test(ua)?"Firefox":/Chrome\//.test(ua)?"Chrome":/Safari\//.test(ua)?"Safari":"Otro";
   return {id,so,nav,movil:/Mobi|Android|iPhone/.test(ua),pantalla:screen.width+"x"+screen.height,ver:APP_VERSION}}
-const APP_VERSION="2026-11-29.2";
+const APP_VERSION="2026-11-29.3";
 function authFailed(){LS.set("auth",null);showLogin("Tu contraseña ya no es válida. Vuelve a escribirla.")}
 function showLogin(msg){const m=$("#login");m.hidden=false;$("#infbtn").hidden=true;
   m.innerHTML=`<div class="login-box"><h1>Mi práctica diaria</h1><p>Escribe tu contraseña para empezar. Así tu progreso se guarda y puedes seguir en cualquier dispositivo.</p>
@@ -1990,7 +1994,7 @@ function tandas0(d){const kind=dayKind(d);const map={};
   return ks.map((k,j)=>({n:j+1,idx:map[k],noche:kind!=="largo"&&j>0,label:kind==="largo"?(j<2?`Mañana · tanda ${j+1}`:`Tarde · tanda ${j+1}`):j===0?"Al llegar del cole":"Repaso de la noche (mejor con papá o mamá, si pueden)"}))}
 function seq(d){return tandas(d).flatMap(t=>t.idx)}
 function rowHtml(d,i,interactive){const b=d.b[i],id=d.d+"#"+i,done=!!planDone[id],R=roundsFor(b),n=Math.min(prog[id]||0,R);
-  const kind=b[3]&&b[3].startsWith("oral:")?"explicarlo en voz alta":b[3]&&b[3].startsWith("sim:")?"20 preguntas, nota al final":b[3]&&b[3].startsWith("diag:")?(b[3]==="diag:mat0"?"10 operaciones":b[5]&&(b[5].sim||b[5].nivel)?"15 preguntas":b[5]&&b[5].fallos?"repaso de fallos":d.cont?"10 preguntas o más":"8 preguntas"):"";
+  const kind=b[3]==="restas"?"10 operaciones, escribiendo el resultado":b[3]&&b[3].startsWith("oral:")?"explicarlo en voz alta":b[3]&&b[3].startsWith("sim:")?"20 preguntas, nota al final":b[3]&&b[3].startsWith("diag:")?(b[3]==="diag:mat0"?"10 operaciones":b[5]&&(b[5].sim||b[5].nivel)?"15 preguntas":b[5]&&b[5].fallos?"repaso de fallos":d.cont?"10 preguntas o más":"8 preguntas"):"";
   const meta=[SNAME[b[0]],R>1?`${R} ${unitFor(b,R)}`:kind,`unos ${b[2]} min`].filter(Boolean).join(" · ");
   const cls=`blk${done?" done":n?" ip":""}${interactive?" rowbtn":""}`;
   const inner=`<span class="sticon" aria-hidden="true"></span><span class="bt"><span class="btx">${esc(b[1])}</span><span class="min">${esc(meta)}</span>${!done&&n?`<span class="ipchip">${n} de ${R} hechos</span>`:""}</span>${interactive?'<span class="chev" aria-hidden="true">›</span>':""}`;
@@ -3156,7 +3160,7 @@ function viewProblemas(){const a=$("#app");if(!state.pb)state.pb={items:shuffle(
     if(v===P.ans&&!neg){fb.innerHTML=`<div class="fb ns"><strong>El resultado está bien, pero falta usar negativos.</strong>El profesor pide escribir la operación con números negativos. ${esc(P.tip)}</div>`;return}
     s.tries++;if(s.tries===1)s.fails.push((rep?"repaso: ":"")+P.q.slice(0,50)+"… → escribió "+inp.value.trim());
     s.msg=s.tries>=3?`<div class="fb ns"><strong>Intento ${s.tries}. Has escrito «${esc(inp.value.trim())}», que da ${fmtZ(v)}.</strong>Te lo enseño: ${esc(P.sol)}. Escríbela así para seguir, o pulsa «🙋 Necesito ayuda» para dejarlo y verlo juntos.</div>`:`<div class="fb ko"><strong>Intento ${s.tries} de 3: has escrito «${esc(inp.value.trim())}», que da ${fmtZ(v)}.</strong>${s.tries===1?esc(P.tip):"Pista: "+esc(P.sol.split("=")[0].replace(/\d/g,"_"))+"= ?"}</div>`;
-    viewProblemas()});
+    viewProblemas();if(s.tries===2)pbAutoProfe(P,rep,inp.value.trim())});
 }
 
 
@@ -3740,7 +3744,7 @@ function genBlocks(ds,tanda,goal,used){const out=[];let sum=0;const F=fechasProx
   add(pick(it=>!it.base&&!it.cur));
   while(sum<goal&&out.length<9){const it=pick(()=>true);if(!it)break;add(it)}
   return out}
-function contDay(ds){let d=PLAN.find(p=>p.d===ds);if(d)return d;d=LS.get("cont:"+ds,null);
+function contDay0(ds){let d=PLAN.find(p=>p.d===ds);if(d)return d;d=LS.get("cont:"+ds,null);
   if(!d||!d.b){const used=new Set();const b=genBlocks(ds,1,CONT_GOAL,used).concat(isWeekend(ds)?genBlocks(ds,2,CONT_GOAL,used):[]);d={d:ds,t:WD[new Date(ds+"T12:00").getDay()],b};LS.set("cont:"+ds,d)}
   d.cont=true;PLAN.push(d);PLAN.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);return d}
 function saveCont(d){LS.set("cont:"+d.d,{d:d.d,t:d.t,b:d.b})}
@@ -3777,7 +3781,7 @@ function effTick(){const h=curHash||"inicio";if(document.hidden||NOTASK.test(h)|
 setInterval(effTick,5000);
 
 /* ---------- Un bloque termina cuando se cumplen el tiempo previsto y un mínimo de 10 preguntas ---------- */
-const TIMED=/^(diag:|verbs|tipo|tablas|mapas|tarjetas-|combinadas|problemas|posiciones|redondeo|mcd|rocas)/;
+const TIMED=/^(diag:|verbs|tipo|tablas|mapas|tarjetas-|combinadas|problemas|posiciones|redondeo|mcd|rocas|restas)/;
 function needMore(b,id){if(!TIMED.test(b[3]||""))return false;if((prog[id]||0)>=3)return false;if(b[5]&&(b[5].sim||b[5].nivel))return false;const a=LS.get("act",null);if(!a||a.id!==id)return true;return (a.eff||0)<b[2]*60*.9||(a.q||0)<10}
 function offerMore(b,id){const a=LS.get("act",null)||{};const leftMin=Math.max(1,Math.round(b[2]-(a.eff||0)/60));const shortT=(a.eff||0)<b[2]*60*.9,qn=Math.max(0,10-(a.q||0));
   setTimeout(()=>{if(document.querySelector(".modal.more"))return;const m=document.createElement("div");m.className="modal more";m.setAttribute("role","dialog");m.setAttribute("aria-modal","true");
@@ -4043,7 +4047,7 @@ function rachaDias(){const D=diasOk();let t=todayStr();if(!D[t])t=addDays(t,-1);
 function diasSemana(ds){const m=weekMon(ds||todayStr());let n=0;for(let i=0;i<7;i++)if(diasOk()[addDays(m,i)])n++;return n}
 function ptsLibres(){const sp=LS.get("canjes",[]).filter(c=>c.tipo==="puntos").reduce((s,c)=>s+(c.coste||0),0);return Math.max(0,(pts2().tot||0)-sp)}
 function xpHtml(){const st=rachaDias(),lib=ptsLibres(),sem=diasSemana();
-  return `<button class="xpbar" data-go="premios" style="width:100%;text-align:left;cursor:pointer;font:inherit;color:inherit" aria-label="Mis premios"><span class="flame">${st?"🔥":"⭐"}</span><div style="flex:1;display:flex;flex-direction:column;gap:2px"><div class="row" style="justify-content:space-between;gap:6px"><b>${lib} puntos para premios</b><span class="small muted">${st?`Racha: ${st} ${st===1?"día":"días"}`:"Empieza tu racha"} · ${sem} ${sem===1?"día completo":"días completos"} esta semana</span></div><span class="small muted">Ganas puntos estudiando: 1 por cada 3 minutos, 1 por cada 5 aciertos y 5 por completar el día. Toca aquí para ver tus premios.</span></div></button>`}
+  return `<button class="xpbar" data-go="premios" style="width:100%;text-align:left;cursor:pointer;font:inherit;color:inherit" aria-label="Mis premios"><span class="flame">${st?"🔥":"⭐"}</span><div style="flex:1;display:flex;flex-direction:column;gap:2px"><div class="row" style="justify-content:space-between;gap:6px"><b>${lib} puntos para premios</b><span class="small muted">${st?`Racha: ${st} ${st===1?"día":"días"}`:"Empieza tu racha"} · ${sem} ${sem===1?"día completo":"días completos"} esta semana</span></div><span class="small muted">Ganas puntos estudiando: 1 por cada 3 minutos, 1 por cada 5 aciertos y 5 por completar el día. En «Sumas y restas», 1 por cada 2 aciertos a la primera. Toca aquí para ver tus premios.</span></div></button>`}
 
 /* ---------- Al completar el día: mensaje concreto sobre lo que ha hecho ---------- */
 function dayDone(ds){const D=diasOk();if(D[ds])return;D[ds]=efmToday();LS.set("diasOk",D);addPts(5,"por completar el día",true);if(diasSemana(ds)===5)setTimeout(()=>addPts(5,"por 5 días esta semana",true),1800);
@@ -4215,6 +4219,119 @@ function pbRight(s,helped){if(s.n0===undefined)s.n0=s.items.length;const k=s.ite
   if(sola)s.fixed=(s.fixed||0)+1;return false}
 function pbHelped(P,rep){const m=PROFE_MEM["profe-help|Problemas con negativos|pb|"+P.q+(rep?"|rep":"")];return !!(m&&m.n>0)}   // ha usado el profe en este problema
 function pbNeedNeg(P){const L=cbParseTyped(String(P.sol||"").split("=")[0]);return !!(L&&L.some(x=>x.t==="n"&&x.v<0))}
+
+/* ====================== v16: sumas y restas con negativos (escribiendo), explicaciones cortas y profe automático en problemas ====================== */
+ACT_LABEL.restas="las sumas y restas con negativos";
+const RS_N=10,RS_PTS_ROUNDS=2;
+const RS_TIPOS={"a-b":"Restar más de lo que hay","-a-b":"Negativo menos positivo","-a+b":"Negativo más positivo","a--b":"Restar un negativo","-a+-b":"Sumar un negativo","-a--b":"Negativo menos negativo"};
+function rsItem(t){const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));let a=R(1,15),b=R(1,15);
+  if(t==="a-b"){if(a>=b)b=a+R(2,8);return {t,x:a,op:"−",y:b}}            // 3 − 7
+  if(t==="-a-b")return {t,x:-a,op:"−",y:b};                                 // (−5) − 8
+  if(t==="-a+b"){if(b<=a)b=a+R(1,8);return {t,x:-a,op:"+",y:b}}            // (−2) + 7, pasa el 0
+  if(t==="a--b")return {t,x:a,op:"−",y:-b};                                 // 2 − (−1)
+  if(t==="-a+-b")return {t,x:-a,op:"+",y:-b};                               // (−4) + (−3)
+  return {t,x:-a,op:"−",y:-b}}                                              // (−12) − (−15)
+function rsGen(){return shuffle(["a-b","a-b","-a-b","-a-b","-a+b","-a+b","a--b","-a+-b","-a--b","-a--b"]).map(rsItem)}
+function rsVal(it){return it.op==="+"?it.x+it.y:it.x-it.y}
+function rsTxt(it){return `${zIn(it.x)} ${it.op} ${zIn(it.y)}`}
+function rsExplain(it){const L=[];const {x,op,y}=it;
+  if(op==="−"&&y<0)L.push(`Restar un negativo es sumar: ${rsTxt(it)} = ${fmtZ(x)} + ${-y}.`);
+  if(op==="+"&&y<0)L.push(`Sumar un negativo es restar: ${rsTxt(it)} = ${fmtZ(x)} − ${-y}.`);
+  const d=op==="+"?y:-y,r=x+d,m=Math.abs(d),dir=d>0?"subes":"bajas";
+  if(r===0)L.push(`Empiezas en ${fmtZ(x)} y ${dir} ${m}: llegas justo al 0.`);
+  else if(x!==0&&Math.sign(x)!==Math.sign(r))L.push(`Empiezas en ${fmtZ(x)} y ${dir} ${m}. Hasta el 0 ${dir} ${Math.abs(x)}; te ${m-Math.abs(x)===1?"queda":"quedan"} ${m-Math.abs(x)} más ${d>0?"por encima":"por debajo"} del 0 → ${fmtZ(r)}.`);
+  else if(x<0&&d<0)L.push(`Empiezas en ${fmtZ(x)} y bajas ${m} más. Sigues por debajo del 0: ${-x} + ${m} = ${-r} → ${fmtZ(r)}.`);
+  else L.push(`Empiezas en ${fmtZ(x)} y ${dir} ${m} → ${fmtZ(r)}.`);
+  return L}
+function rsDay(){const r=LS.get("rsDay",{});return r.d===todayStr()?r:{d:todayStr(),n:0}}
+function viewRestas(){const a=$("#app");
+  if(!state.rs){const pa=rsDay().n<RS_PTS_ROUNDS;state.rs={items:rsGen(),i:0,ok:0,fails:[],tries:0,rushed:0,extra:0,pts:0,pa,T:{}}}
+  const s=state.rs;
+  if(s.i>=s.items.length){const counted=s.items.length-s.extra;
+    if(!s.saved){s.saved=true;s.eff=s.pa&&!s.rushed;if(s.eff)addPts(1,"por esforzarte",true);if(s.pa){const r=rsDay();r.n++;LS.set("rsDay",r)}
+      saveResult({key:"restas",materia:"Sumas y restas con negativos",sub:"escribiendo el resultado"+(s.rushed?` · ${s.rushed} a lo loco`:""),ok:s.ok,total:counted,n:counted,ns:0,temas:s.T,fallos:s.fails,cuenta:true,
+        texto:s.pa?`puntos: ${s.pts} por aciertos${s.eff?" + 1 por esforzarse":" (sin el de esfuerzo: contestó alguna a lo loco)"}`:"hoy ya no daba puntos (más de 2 rondas)"})}
+    a.innerHTML=`<div data-s="mat" class="wrap" style="gap:16px"><button class="back" data-go="inicio">← Volver</button><h1>Sumas y restas con negativos</h1>
+      <section class="card"><span class="big">${s.ok}/${counted}</span><p>${s.ok===counted?"¡Todas a la primera!":s.ok>=counted*.7?"¡Bien! Ya casi no fallas.":"Las que has fallado ya las has corregido. Mañana más."}</p>
+      ${s.pa?`<p><b>Puntos de esta ronda: ${s.pts+(s.eff?1:0)}</b> · ${s.pts} por aciertos${s.eff?" y 1 por esforzarte":""}.</p>${s.rushed?`<p class="small">El punto del esfuerzo no ha salido porque has contestado ${s.rushed===1?"una":s.rushed} a lo loco.</p>`:""}`:`<p class="small">Hoy ya has ganado los puntos de las sumas y restas. Las rondas de más son para practicar.</p>`}
+      <div class="row"><button class="btn" id="rsagain">Otra ronda</button><button class="btn ghost" data-go="inicio">Volver a Inicio</button></div></section></div>`;
+    a.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.go)));$("#rsagain").addEventListener("click",()=>{state={};viewRestas()});return}
+  const it=s.items[s.i],v=rsVal(it);
+  a.innerHTML=`<div data-s="mat" class="wrap" style="gap:16px"><div class="qhead"><button class="back" data-go="inicio">← Volver</button><span class="small muted">${s.i+1} de ${s.items.length}</span></div><h1>Sumas y restas con negativos</h1>
+    ${s.i===0&&!s.msg?`<section class="card"><p style="margin:0"><b>¿Quieres ganar más puntos?</b> ${s.pa?"Aquí ganas <b>1 punto por cada 2 que aciertes a la primera</b>, y <b>1 más al final</b> si no contestas ninguna a lo loco. Las que falles no suman.":"Hoy ya has ganado los puntos de esta práctica: esta ronda es para entrenar."}</p></section>`:""}
+    <section class="card"><p class="small" style="margin:0">Escribe tú el resultado.${s.pa?` · Puntos de esta ronda: <b>${s.pts}</b>`:""}</p>
+      <p class="qtext" style="font-size:2rem;margin:6px 0">${esc(rsTxt(it))} = ?</p>
+      <form id="rsf" class="row" style="gap:6px"><input id="rin" class="txtin" inputmode="text" autocomplete="off" spellcheck="false" style="width:8ch;font-size:1.5rem" aria-label="Resultado"><button type="button" class="chip kb" data-k="−">−</button><button class="btn">Comprobar</button></form>
+      <div id="rfb">${s.msg||""}</div></section>
+    <section class="card"><h3>El truco</h3>${diagram("img:recta")}<ul style="margin:0;padding-left:1.2em"><li><b>Sumar</b> es subir en la recta; <b>restar</b> es bajar.</li><li>Restar un negativo es sumar: 2 − (−1) = 2 + 1.</li><li>Si pasas por el 0, cuenta primero hasta el 0 y luego lo que te queda.</li></ul></section></div>`;
+  a.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.go)));
+  const inp=$("#rin");inp.focus();s.t0=s.t0||Date.now();
+  a.querySelector(".kb").addEventListener("click",()=>{const p=inp.selectionStart||inp.value.length;inp.value=inp.value.slice(0,p)+"−"+inp.value.slice(p);inp.focus();inp.setSelectionRange(p+1,p+1)});
+  $("#rsf").addEventListener("submit",e=>{e.preventDefault();const raw=inp.value.trim();if(!raw)return;const n=nInt(raw);const fb=$("#rfb");
+    if(isNaN(n)){fb.innerHTML=`<div class="fb ns"><strong>Escribe solo el número</strong>, con el signo − si es negativo.</div>`;return}
+    const tp=RS_TIPOS[it.t],T=s.T[tp]=s.T[tp]||{ok:0,total:0};
+    const next=()=>{s.i++;s.tries=0;s.msg="";s.t0=0;setTimeout(()=>{if(curHash==="restas"&&state.rs===s)viewRestas()},700)};
+    if(n===v){beep(880,.12);if(!s.tries){s.ok++;T.ok++;T.total++;if(s.pa&&s.ok%2===0){s.pts++;addPts(1,"",true)}}
+      fb.innerHTML=`<div class="fb ok"><strong>${s.tries?"¡Bien corregido!":"¡Bien!"}</strong>${esc(rsTxt(it))} = ${fmtZ(v)}</div>`;inp.disabled=true;next();return}
+    const fast=!s.tries&&Date.now()-(s.t0||Date.now())<3000;
+    if(!s.tries){T.total++;s.fails.push(`${rsTxt(it)}: puso ${fmtZ(n)} (es ${fmtZ(v)})`);
+      if(fast){s.rushed++;if(s.extra<3){s.extra++;T.total--;s.items.push(rsItem(it.t))}}}   // a lo loco: no cuenta y sale otra parecida al final
+    s.tries++;
+    s.msg=`<div class="fb ko"><strong>${fast?"Muy rápido: piensa antes de escribir. ":""}${esc(rsTxt(it))} no da ${fmtZ(n)}.</strong>${rsExplain(it).map(l=>esc(l)).join("<br>")}${s.tries>=2?`<br><b>El resultado es ${fmtZ(v)}.</b>`:""}<br>Escribe ahora el resultado correcto para seguir.</div>`;
+    viewRestas()});
+}
+
+/* ---------- Explicaciones cortas para lo que no avanza (paso a paso, con una comprobación al final) ---------- */
+const LESSONS={
+ pot:{id:"pot",keys:["mat3"],temas:["Signo","Concepto"],title:"Qué es una potencia y su signo",steps:[
+  ["Qué es una potencia",["Una potencia es multiplicar un número por sí mismo varias veces.","5⁴ = 5 · 5 · 5 · 5","El 5 es la base: el número que se multiplica.","El 4 es el exponente: cuántas veces se multiplica."]],
+  ["No es multiplicar por el exponente",["10² = 10 · 10 = 100. No es 10 · 2.","3² = 3 · 3 = 9. No es 3 · 2.","2⁵ = 2 · 2 · 2 · 2 · 2 = 32 y 5² = 5 · 5 = 25: vale más 2⁵."]],
+  ["Un número solo lleva exponente 1",["2 = 2¹","Por eso 2 · 2⁵ = 2¹ · 2⁵ = 2⁶: se suman los exponentes, 1 + 5."]],
+  ["El signo si la base es negativa",["(−2)² = (−2) · (−2) = 4 → positivo.","(−2)³ = (−2) · (−2) · (−2) = −8 → negativo.","Exponente par (2, 4, 6…): el resultado es positivo.","Exponente impar (1, 3, 5…): el resultado es negativo."]],
+  ["El truco de las parejas",["Cada pareja de signos menos da más.","Si sobra un menos sin pareja, el resultado es negativo.","(−1)⁷: 3 parejas y sobra un menos → −1."]]],
+  check:[{q:"10² =",a:"100",why:"10² = 10 · 10 = 100, no 10 · 2."},{q:"(−3)² =",a:"9",why:"Exponente par: positivo. (−3) · (−3) = 9."},{q:"(−2)³ =",a:"-8",why:"Exponente impar: negativo. (−2) · (−2) · (−2) = −8."}]},
+ past:{id:"past",keys:["ing1"],temas:["Past simple vs continuous","Past continuous"],title:"Past simple y past continuous",steps:[
+  ["Past simple: algo que pasó y terminó",["I watched TV yesterday.","Regulares: + -ed (play → played, open → opened).","Ojo: try → tried, stop → stopped.","Irregulares, de memoria: go → went, see → saw.","El verbo be: I / he / she / it → was; you / we / they → were."]],
+  ["Past continuous: algo largo que estaba pasando",["was / were + verbo con -ing","I was reading. They were playing.","I / he / she / it → was; you / we / they → were."]],
+  ["Las dos juntas",["Una acción larga (past continuous) y otra corta que la interrumpe (past simple):","I was having a shower when the phone rang.","while + la acción larga: While I was having a shower…","when + la acción corta: …when the phone rang."]],
+  ["Más ejemplos",["I was reading when my brother opened the door.","What were you doing when the storm started?","While we were walking, it started to rain."]]],
+  check:[{q:"While I ___ (have) a shower, the phone rang.",a:"was having",why:"Acción larga con while: was + having."},{q:"I was reading when my brother ___ (open) the door.",a:"opened",why:"Acción corta con when: past simple, open → opened."},{q:"We ___ (be) at home yesterday.",a:"were",why:"We → were."}]}};
+function lessonFor(key){return Object.values(LESSONS).find(L=>L.keys.includes(key))||null}
+function lessonAcc(L){const R=results.filter(r=>L.keys.includes(r.key)&&r.temas).slice(0,3);let ok=0,t=0;R.forEach(r=>L.temas.forEach(x=>{const v=r.temas[x];if(v){ok+=v.ok;t+=v.total}}));return t?ok/t:null}
+function lessonDue(L){const S=LS.get("lessonSeen",{});if(S[L.id]&&(Date.parse(todayStr()+"T12:00")-Date.parse(S[L.id]+"T12:00"))/864e5<3)return false;const acc=lessonAcc(L);return acc===null||acc<.7}
+function showLesson(L,why,onClose){if(!L||document.querySelector(".modal.lesson"))return;const S=LS.get("lessonSeen",{});S[L.id]=todayStr();LS.set("lessonSeen",S);{const N=LS.get("lessonN",{});if(N.d!==todayStr()){for(const k in N)delete N[k];N.d=todayStr()}N[L.id]=(N[L.id]||0)+1;LS.set("lessonN",N)}logEvent({evento:"explicación",materia:L.title,sub:why});
+  let k=0,c=0,good=0;const m=modalBox("");m.classList.add("lesson");const box=m.querySelector(".modal-box");
+  const close=()=>{try{stopSpeak()}catch(e){}m.remove();if(onClose)try{onClose()}catch(e){}};
+  const stepHtml=()=>{const [t,lines]=L.steps[k];return `<p class="small muted" style="margin:0">${esc(L.title)} · ${k+1} de ${L.steps.length}</p><h2>${esc(t)}</h2><ul style="padding-left:1.2em;font-size:1.15rem;line-height:1.6">${lines.map(l=>`<li>${esc(l)}</li>`).join("")}</ul>
+    <div class="row">${TTS?'<button class="btn ghost small" data-say>🔊 Escúchalo</button>':""}<button class="btn" data-n disabled>Léelo con calma…</button></div>`};
+  const norm=x=>String(x||"").toLowerCase().replace(/[−–]/g,"-").replace(/[.¡!¿?]/g,"").replace(/\s+/g," ").trim();
+  const checkHtml=msg=>{const q=L.check[c];return `<p class="small muted" style="margin:0">Comprueba que lo tienes · ${c+1} de ${L.check.length}</p><h2>${esc(q.q)}</h2>${msg||""}<form class="row" data-f><input class="txtin" data-a autocomplete="off" spellcheck="false" style="max-width:none;flex:1;font-size:1.2rem" aria-label="Respuesta"><button class="btn">Comprobar</button></form>`};
+  const showStep=()=>{box.innerHTML=stepHtml();const n=box.querySelector("[data-n]");setTimeout(()=>{n.disabled=false;n.textContent=k<L.steps.length-1?"Siguiente":"Comprobar que lo tengo"},3000);
+    const sy=box.querySelector("[data-say]");if(sy)sy.addEventListener("click",()=>speak(L.steps[k][1].join(". ")));
+    n.addEventListener("click",()=>{try{stopSpeak()}catch(e){}k++;if(k<L.steps.length)showStep();else showCheck()})};
+  const showCheck=msg=>{box.innerHTML=checkHtml(msg);const inp=box.querySelector("[data-a]");inp.focus();
+    box.querySelector("[data-f]").addEventListener("submit",e=>{e.preventDefault();const q=L.check[c];if(!inp.value.trim())return;const ok=norm(inp.value)===norm(q.a)||(/^-?\d+$/.test(q.a)&&nInt(inp.value)===+q.a);if(ok)good++;
+      const fbx=`<div class="fb ${ok?"ok":"ko"}"><strong>${ok?"¡Bien!":"Era: "+esc(q.a.replace("-","−"))}</strong>${esc(q.why)}</div>`;c++;
+      if(c<L.check.length){showCheck(fbx);return}
+      logEvent({evento:"comprobación de la explicación",materia:L.title,sub:good+" de "+L.check.length});
+      box.innerHTML=`${fbx}<h2>${good===L.check.length?"¡Lo tienes!":"Ya casi"}</h2><p>${good} de ${L.check.length} bien. ${good===L.check.length?"Ahora, a practicarlo.":"Si dudas, vuelve a mirarla con el botón «📘 Explicación»."}</p><div class="row"><button class="btn" data-x>Seguir con el ejercicio</button></div>`;
+      box.querySelector("[data-x]").addEventListener("click",close)})};
+  showStep()}
+
+/* ---------- Problemas: al segundo fallo, el profe se lo enseña sin que tenga que pedirlo ---------- */
+function pbAutoProfe(P,rep,escrito){const pb=document.getElementById("profe-help");if(!pb||!pb._ask||pbHelped(P,rep))return;
+  pb._open();pb._onReply=r=>{if(tutVoz())speak(String(r).replace(/\*\*/g,""))};pb._ask("Me he equivocado dos veces. Enséñame cómo se hace.");
+  logEvent({evento:"profe en tiempo real",materia:"Problemas con negativos",sub:P.q.slice(0,70)+" · escribió: "+escrito})}
+
+/* ---------- El plan de cada día lleva un bloque corto de sumas y restas, antes de las combinadas ---------- */
+function ensureRestas(d){if(!d||!d.cont||!d.b||d.d<todayStr()||d.b.some(b=>b[3]==="restas"))return;
+  if(d.b.some((b,i)=>planDone[d.d+"#"+i]||prog[d.d+"#"+i]))return;const act=LS.get("act",null);if(act&&act.d===d.d)return;
+  const t1=d.b.map((b,i)=>[b,i]).filter(([b])=>(b[6]||1)===1);if(!t1.length)return;
+  const pos=(t1.find(([b])=>b[3]==="combinadas")||t1.find(([b])=>b[0]==="mat")||t1[0])[1];
+  d.b.splice(pos,0,["mat","Sumas y restas con negativos",4,"restas",1,{},1]);saveCont(d)}
+function contDay(ds){const d=contDay0(ds);try{ensureRestas(d)}catch(e){}return d}
+function lessonN(L){const N=LS.get("lessonN",{});return N.d===todayStr()?(N[L.id]||0):0}
+
 bootV9();
 </script>
 

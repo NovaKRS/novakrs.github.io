@@ -1,0 +1,637 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex, nofollow">
+<title>Mates 4º ESO · Preparar el examen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.47/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.47/dist/katex.min.js"></script>
+<style>
+[hidden]{display:none!important}
+:root{color-scheme:light;--bg:#EEF1F6;--card:#FFF;--ink:#16202E;--soft:#556273;--line:#D5DCE6;--accent:#3346C8;--accent2:#E9ECFB;--ok:#1E8A52;--okbg:#E2F5EA;--ko:#C9452B;--kobg:#FBE7E2;--warm:#B7791F;--warmbg:#FBF0DA;
+  --display:"Space Grotesk",system-ui,sans-serif;--body:"Inter",system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.55;padding:20px max(14px,env(safe-area-inset-left)) 56px}
+.wrap{max-width:780px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1,h2,h3{font-family:var(--display);font-weight:600;line-height:1.2;margin:0}h1{font-size:1.9rem}h2{font-size:1.3rem}h3{font-size:1.05rem}
+p{margin:0}ul,ol{margin:0;padding-left:1.3em}li{margin:.3em 0}
+.eyebrow{font-family:var(--display);color:var(--accent);font-weight:600;font-size:.85rem;letter-spacing:.06em;text-transform:uppercase}
+.muted{color:var(--soft)}.small{font-size:.86rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.card.hero{border-color:var(--accent);box-shadow:0 2px 0 var(--accent)}
+.stack{display:flex;flex-direction:column;gap:14px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button{font:inherit;cursor:pointer;color:inherit}
+.btn{background:var(--accent);color:#fff;border:0;border-radius:12px;padding:11px 20px;font-weight:600;min-height:48px;align-self:flex-start}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btn.small{min-height:38px;padding:5px 13px;font-size:.92rem}
+.btn:disabled{opacity:.45;cursor:default}
+.back{background:none;border:0;color:var(--accent);font-weight:600;padding:6px 0;min-height:44px}
+.linkb{background:none;border:0;color:var(--accent);text-decoration:underline;padding:0}
+.pill{background:var(--accent2);color:var(--accent);border-radius:99px;padding:4px 12px;font-size:.85rem;font-weight:600}
+.tag{background:var(--warmbg);color:var(--warm);border-radius:6px;padding:1px 7px;font-size:.75rem;font-weight:600;vertical-align:2px}
+h3.blk{margin-top:6px;color:var(--soft);font-size:.9rem;text-transform:uppercase;letter-spacing:.05em}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.tile{display:flex;flex-direction:column;gap:6px;text-align:left;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px}
+.tile:hover{border-color:var(--accent)}.tn{font-weight:600}
+.bar{display:block;height:7px;border-radius:9px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--accent)}
+.prog{height:6px;border-radius:9px;background:var(--line);overflow:hidden}.prog i{display:block;height:100%;background:var(--accent);transition:width .3s}
+.ex{display:flex;flex-direction:column;gap:14px}
+.exhead{display:flex;gap:8px;align-items:baseline}
+.enun{font-size:1.08rem}.enun .katex{font-size:1.12em}
+.txtin{font:inherit;font-size:1.05rem;padding:10px 12px;border:2px solid var(--line);border-radius:10px;min-height:46px;min-width:0;background:#fff}
+.txtin:focus{outline:none;border-color:var(--accent)}
+.opts.mc{display:flex;flex-direction:column;gap:8px}.opts.tf .opt{min-width:130px}
+.opt{text-align:left;background:#fff;border:2px solid var(--line);border-radius:12px;padding:10px 14px;min-height:48px;font-weight:500}
+.opt .ol{color:var(--soft);margin-right:6px}.opt:hover:not(:disabled){border-color:var(--accent)}
+.opt.sel{border-color:var(--accent);background:var(--accent2)}.opt.wrong{border-color:var(--ko);background:var(--kobg);opacity:.7}
+.multi{display:flex;flex-direction:column;gap:8px}.fld{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.fld span{min-width:200px}.fld .txtin{width:150px}
+.fb:empty{display:none}.fb{padding:10px 14px;border-radius:10px;background:var(--accent2);font-weight:500}.fb.ok{background:var(--okbg);color:var(--ok)}.fb.ko{background:var(--kobg);color:var(--ko)}
+.pis{padding:10px 14px;border-radius:10px;background:var(--warmbg);border-left:4px solid var(--warm)}
+.sol{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:8px}.sol ol li{margin:.55em 0}
+.fallo{background:#F4F6FA;border-radius:10px;padding:10px 14px;font-size:.95rem}
+.after{display:flex;gap:10px;flex-wrap:wrap}.after:empty{display:none}
+.plot{width:100%;max-width:320px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.plot .gl{stroke:#E6EAF0;stroke-width:1}.plot .ax{stroke:#7A8596;stroke-width:1.3}.plot .tk{font:10px var(--body);fill:#7A8596;text-anchor:middle}.plot .fn{fill:none;stroke:var(--accent);stroke-width:2.6;stroke-linejoin:round}
+.profe{display:flex;flex-direction:column;gap:8px}.chips{gap:6px}.chip{background:var(--accent2);border:0;border-radius:99px;padding:6px 12px;font-size:.88rem}
+.plog{display:flex;flex-direction:column;gap:6px}.pmsg{padding:8px 12px;border-radius:12px;max-width:88%;white-space:pre-wrap}.pmsg.me{align-self:flex-end;background:var(--accent);color:#fff}.pmsg.bot{background:#F1F3F8}
+.sticky{position:sticky;top:0;background:var(--bg);z-index:5;padding:4px 0}
+.clock{font-family:var(--display);font-weight:700;font-size:1.3rem;background:#fff;border:1px solid var(--line);border-radius:10px;padding:4px 12px}.clock.late{color:var(--ko);border-color:var(--ko)}
+#login{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px;z-index:20}
+.login-box{max-width:440px;width:100%;background:#fff;border-radius:16px;border:1px solid var(--line);padding:24px;display:flex;flex-direction:column;gap:12px}
+footer{text-align:center}
+@media (max-width:520px){h1{font-size:1.6rem}.fld span{min-width:0;width:100%}}
+</style></head><body>
+<main id="app"></main><div id="login" hidden></div>
+<script>
+/* ===== Generadores de ejercicios · Matemáticas 4º ESO ===== */
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const nz=(a,b)=>{let v;do{v=rnd(a,b)}while(v===0);return v};
+function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b]}return a||1}
+class Q{constructor(n,d=1){if(d<0){n=-n;d=-d}const g=gcd(n,d);this.n=n/g;this.d=d/g}
+  static of(x){return x instanceof Q?x:new Q(x,1)}
+  add(o){o=Q.of(o);return new Q(this.n*o.d+o.n*this.d,this.d*o.d)}
+  sub(o){o=Q.of(o);return new Q(this.n*o.d-o.n*this.d,this.d*o.d)}
+  mul(o){o=Q.of(o);return new Q(this.n*o.n,this.d*o.d)}
+  div(o){o=Q.of(o);return new Q(this.n*o.d,this.d*o.n)}
+  neg(){return new Q(-this.n,this.d)}
+  get v(){return this.n/this.d}
+  tex(){return this.d===1?String(this.n):(this.n<0?"-":"")+"\\frac{"+Math.abs(this.n)+"}{"+this.d+"}"}
+  txt(){return this.d===1?String(this.n):this.n+"/"+this.d}}
+const qtex=x=>Q.of(x).tex();
+const P=n=>n<0?"("+n+")":String(n);               // número entre paréntesis si es negativo
+const dec=(x,k=2)=>(Math.round(x*10**k)/10**k).toFixed(k).replace(".",",");
+// x + n  →  "x+3", "x-3", "x"
+const lin=(n,v="x",c=1)=>{const h=c===1?v:c===-1?"-"+v:c+v;return n===0?h:h+(n>0?"+":"-")+Math.abs(n)};
+// polinomio a partir de coeficientes (grado alto primero)
+function polyTex(c,v="x"){const g=c.length-1;let s="";c.forEach((a,i)=>{if(!a)return;const e=g-i;const ab=Math.abs(a);
+  const coef=(ab===1&&e>0)?"":String(ab);const pw=e===0?"":e===1?v:v+"^{"+e+"}";
+  s+=(s?(a<0?" - ":" + "):(a<0?"-":""))+coef+pw});return s||"0"}
+function mulPoly(a,b){const r=new Array(a.length+b.length-1).fill(0);a.forEach((x,i)=>b.forEach((y,j)=>r[i+j]+=x*y));return r}
+const fac=r=>r===0?"x":"(x"+(r>0?"-":"+")+Math.abs(r)+")";   // factor (x - r)
+// Resolver a x² + b x + c = 0 paso a paso (raíces racionales)
+function solve2(A,B,C){const D=B*B-4*A*C;const st=[];
+  st.push(`$x=\\dfrac{-b\\pm\\sqrt{b^2-4ac}}{2a}=\\dfrac{${-B}\\pm\\sqrt{${P(B)}^2-4\\cdot ${P(A)}\\cdot ${P(C)}}}{2\\cdot ${P(A)}}=\\dfrac{${-B}\\pm\\sqrt{${D}}}{${2*A}}$`);
+  if(D<0){st.push("El discriminante es negativo: no hay soluciones reales.");return {st,r:[]}}
+  const s=Math.round(Math.sqrt(D));const r1=new Q(-B+s,2*A),r2=new Q(-B-s,2*A);
+  st.push(D===0?`Discriminante 0: una sola solución, $x=${r1.tex()}$.`:`$\\sqrt{${D}}=${s}$, así que $x_1=\\dfrac{${-B}+${s}}{${2*A}}=${r1.tex()}$ y $x_2=\\dfrac{${-B}-${s}}{${2*A}}=${r2.tex()}$.`);
+  return {st,r:D===0?[r1]:[r1,r2]}}
+function distinct(n,a,b,noZero){const s=new Set();while(s.size<n){const v=rnd(a,b);if(noZero&&v===0)continue;s.add(v)}return [...s]}
+function divisors(n){n=Math.abs(n);const d=[];for(let i=1;i<=n;i++)if(n%i===0)d.push(i);return d}
+
+/* ---------- 1. Polinomios ---------- */
+function g_pol(o={}){const v=o.v||pick(["raices","tf","tf","ruffini"]);
+  if(v==="ruffini"){const r=distinct(3,-4,4,true);const a=pick([1,1,2]);let c=[1];r.forEach(x=>c=mulPoly(c,[1,-x]));c=c.map(x=>x*a);
+    const t=c[3]/a;
+    const m=[1,c[1]/a,c[2]/a,c[3]/a];const qq=[m[0]];for(let i=1;i<3;i++)qq.push(m[i]+qq[i-1]*r[0]);
+    const s=solve2(qq[0],qq[1],qq[2]);
+    return {enun:`Factoriza $P(x)=${polyTex(c)}$ y escribe todas sus raíces.`,tipo:"set",ans:r,
+      pista:a>1?`Saca primero el ${a} factor común. Después prueba con Ruffini los divisores de ${t}.`:`Prueba con Ruffini los divisores del término independiente, ${t}.`,
+      pasos:[a>1?`Saco factor común ${a}: $P(x)=${a}(${polyTex(m)})$.`:`No hay factor común.`,
+        `Posibles raíces enteras: divisores de ${t}: $\\pm${divisors(t).join(",\\pm")}$.`,
+        `Ruffini con $x=${r[0]}$: coeficientes $${m.join(",\\ ")}$ → cociente $${qq.join(",\\ ")}$, resto 0. Queda $${fac(r[0])}(${polyTex(qq)})$.`,
+        `Resuelvo $${polyTex(qq)}=0$:`,...s.st,
+        `Raíces: $${r.join(",\\ ")}$. Factorización: $P(x)=${a>1?a:""}${r.map(fac).join("")}$.`]}}
+  const a=pick([1,2,2,3]);let r1,r2;do{[r1,r2]=distinct(2,-5,5,true)}while(r1===-r2);
+  const c=[a,-a*(r1+r2),a*r1*r2,0];const s=solve2(1,-(r1+r2),r1*r2);
+  const base=[`Saco factor común $${a===1?"":a}x$: $P(x)=${a===1?"":a}x(${polyTex([1,-(r1+r2),r1*r2])})$.`,`Resuelvo $${polyTex([1,-(r1+r2),r1*r2])}=0$:`,...s.st,
+    `Por tanto $P(x)=${a===1?"":a}x${fac(r1)}${fac(r2)}$ y sus raíces son $0,\\ ${r1},\\ ${r2}$.`];
+  if(v==="raices")return {enun:`Halla las raíces de $P(x)=${polyTex(c)}$.`,tipo:"set",ans:[0,r1,r2],pista:"Todos los términos llevan x: saca factor común y luego resuelve la ecuación de 2º grado que queda.",pasos:base};
+  const ok=Math.random()<.45;let f1=r1,f2=r2;if(!ok){if(Math.random()<.5)f1=-r1;else f2=-r2}
+  return {enun:`¿Son $${a===1?"":a}x$, $${fac(f1)}$ y $${fac(f2)}$ factores del polinomio $P(x)=${polyTex(c)}$? Razónalo.`,tipo:"tf",ans:ok,
+    pista:"Factoriza P(x) entero y compara. Recuerda: (x − a) es factor si y solo si P(a) = 0.",
+    pasos:[...base,ok?`Coinciden con los factores propuestos: **verdadero**.`:`$${fac(f1===r1?f2:f1)}$ no aparece: **falso**. También se ve sustituyendo: $P(${f1===r1?f2:f1})\\neq 0$.`]}}
+
+/* ---------- 2. Fracciones algebraicas ---------- */
+function g_frac(o={}){const a=rnd(1,6),b=nz(1,5),op=pick(["+","-"]);
+  const good=op==="+"?[1,a+b,-a*b]:[1,a-b,a*b];const bad=op==="+"?[1,a-b,a*b]:[1,a+b,-a*b];
+  const lhs=`\\dfrac{x}{x-${a}}${op}\\dfrac{${b}}{x+${a}}`;const den=`x^2-${a*a}`;
+  const pasos=[`Denominador común: $(x-${a})(x+${a})=${den}$ (suma por diferencia).`,
+    `Numerador: $x(x+${a})${op}${b}(x-${a})=x^2+${a}x${op==="+"?`+${b}x-${a*b}`:`-${b}x+${a*b}`}$.`,
+    op==="-"?`Ojo al signo menos: afecta a los dos términos, $-${b}(x-${a})=-${b}x+${a*b}$.`:`Al multiplicar $${b}(x-${a})$ el segundo término sale negativo: $-${a*b}$.`,
+    `Resultado: $\\dfrac{${polyTex(good)}}{${den}}$.`];
+  if((o.v||pick(["tf","mc"]))==="tf"){const ok=Math.random()<.45;
+    return {enun:`¿Es correcta esta igualdad? $${lhs}=\\dfrac{${polyTex(ok?good:bad)}}{${den}}$`,tipo:"tf",ans:ok,pista:"Haz tú la operación con denominador común y compara el numerador término a término.",
+      pasos:[...pasos,ok?"Coincide: **verdadera**.":`No coincide con $${polyTex(bad)}$: **falsa**.`]}}
+  const opts=[[good,den,1],[bad,den,0],[good,`x^2+${a*a}`,0],[[1,good[1],-good[2]],den,0]];
+  return {enun:`Opera y simplifica: $${lhs}$`,tipo:"mc",opts:shuffle(opts.map(([p,d,ok])=>({tex:`\\dfrac{${polyTex(p)}}{${d}}`,ok:!!ok}))),
+    pista:"Multiplica cada numerador por el denominador que le falta. Si hay un menos delante, cambia el signo de todo el paréntesis.",pasos}}
+
+/* ---------- 3. Logaritmos: definición ---------- */
+function powTex(b,k){ // b^k escrito como número, fracción o raíz
+  const kq=Q.of(k);if(kq.d===1){const n=kq.n;return n>=0?String(Math.pow(b,n)):`\\frac{1}{${Math.pow(b,-n)}}`}
+  if(kq.n===1&&kq.d===2)return `\\sqrt{${b}}`;if(kq.n===1&&kq.d===3)return `\\sqrt[3]{${b}}`;if(kq.n===-1&&kq.d===2)return `\\frac{1}{\\sqrt{${b}}}`;
+  if(kq.n===3&&kq.d===2)return `${b}\\sqrt{${b}}`;if(kq.n===2&&kq.d===3)return `\\sqrt[3]{${b*b}}`;return `${b}^{${kq.tex()}}`}
+function g_logdef(o={}){const v=o.v||pick(["calc","calc","tf","base"]);
+  if(v==="calc"){const b=pick([2,3,5,10,2,3]);const k=pick([2,3,-1,-2,new Q(1,2),new Q(3,2),new Q(-1,2),new Q(1,3),new Q(2,3),0,4]);
+    const kq=Q.of(k);if(b>=5&&Math.abs(kq.v)>3)return g_logdef(o);const N=powTex(b,kq);
+    return {enun:`Calcula $\\log_{${b}}${N}$`,tipo:"num",ans:kq.v,ansTxt:kq.txt(),pista:`Pregúntate: ¿a qué exponente tengo que elevar ${b} para obtener ese número? Escribe el número como potencia de ${b}.`,
+      pasos:[`$\\log_{${b}}${N}=y \\iff ${b}^{y}=${N}$.`,`Escribo el número como potencia de ${b}: $${N}=${b}^{${kq.tex()}}$${kq.d!==1?" (las raíces son exponentes fraccionarios)":kq.n<0?" (las fracciones 1/b son exponentes negativos)":""}.`,`Por tanto $\\log_{${b}}${N}=${kq.tex()}$.`]}}
+  if(v==="tf"){const b=pick([2,3,5]);const k=pick([2,3]);const kind=pick(["neg","arg","ok","mal","uno"]);let s,ok,why;
+    if(kind==="neg"){s=`\\log_{-${b}}${b**k}=${k}`;ok=false;why=`Aunque $(-${b})^{${k}}${k%2?"=-":"="}${b**k}$${k%2?"":" "}, la base de un logaritmo tiene que ser positiva y distinta de 1. Con base negativa el logaritmo no existe: **falso**.`}
+    else if(kind==="arg"){s=`\\log_{${b}}(-${b**k})=-${k}`;ok=false;why=`Solo existen logaritmos de números positivos: $${b}^{y}$ siempre es positivo, nunca da $-${b**k}$. **Falso**.`}
+    else if(kind==="uno"){s=`\\log_{${b}}1=0`;ok=true;why=`$${b}^{0}=1$, así que $\\log_{${b}}1=0$. **Verdadero** (pasa con cualquier base).`}
+    else if(kind==="ok"){s=`\\log_{${b}}\\frac{1}{${b**k}}=-${k}`;ok=true;why=`$${b}^{-${k}}=\\frac{1}{${b}^{${k}}}=\\frac{1}{${b**k}}$. **Verdadero**.`}
+    else{s=`\\log_{${b}}${b**k}=${b**k/b}`;ok=b**k/b===k;why=`$${b}^{${k}}=${b**k}$, así que $\\log_{${b}}${b**k}=${k}$${ok?"":`, no ${b**k/b}`}. **${ok?"Verdadero":"Falso"}**.`}
+    return {enun:`¿Verdadero o falso? $${s}$`,tipo:"tf",ans:ok,pista:"Repasa la definición y las condiciones: base positiva y distinta de 1, y solo números positivos dentro del logaritmo.",
+      pasos:[`Definición: $\\log_{b}N=y \\iff b^{y}=N$, con $b>0$, $b\\neq1$ y $N>0$.`,why]}}
+  // base desconocida: log_x N = k
+  const c=pick([2,3,4,5,new Q(1,2),new Q(1,3),new Q(1,4),new Q(2,3)]);const k=pick([2,-2,3,-1,2,-2]);const cq=Q.of(c);
+  const N=k>0?new Q(cq.n**k,cq.d**k):new Q(cq.d**-k,cq.n**-k);const even=k%2===0;
+  const st=[`Por la definición: $\\log_{x}${N.tex()}=${k}\\iff x^{${k}}=${N.tex()}$.`];
+  if(k<0){const M=new Q(N.d,N.n);st.push(`Exponente negativo: $x^{${k}}=\\frac{1}{x^{${-k}}}$, así que $x^{${-k}}=${M.tex()}$.`)}
+  st.push(even?`$x=\\pm${cq.tex()}$. Pero la base de un logaritmo tiene que ser positiva: $-${cq.tex()}$ no vale.`:`$x=${cq.tex()}$.`);
+  st.push(`Solución: $x=${cq.tex()}$.`);
+  return {enun:`Resuelve: $\\log_{x}${N.tex()}=${k}$`,tipo:"set",ans:[cq.v],extra:even?[-cq.v]:[],ansTxt:cq.txt(),pista:"Pasa a forma de potencia con la definición. Y recuerda qué valores puede tomar una base.",pasos:st}}
+
+/* ---------- 4. Propiedades de los logaritmos (log 2 = 0,30 y log 3 = 0,48) ---------- */
+const LOGS=[["\\sqrt{54}","54=2\\cdot3^{3}",[[1,2],[3,3]],2],["0{,}06","0{,}06=\\dfrac{6}{100}=\\dfrac{2\\cdot3}{10^{2}}",[[1,2],[1,3],[-2,10]],1],
+  ["12","12=2^{2}\\cdot3",[[2,2],[1,3]],1],["1{,}8","1{,}8=\\dfrac{18}{10}=\\dfrac{2\\cdot3^{2}}{10}",[[1,2],[2,3],[-1,10]],1],
+  ["\\sqrt[3]{24}","24=2^{3}\\cdot3",[[3,2],[1,3]],3],["0{,}0036","0{,}0036=\\dfrac{36}{10^{4}}=\\dfrac{2^{2}\\cdot3^{2}}{10^{4}}",[[2,2],[2,3],[-4,10]],1],
+  ["5","5=\\dfrac{10}{2}",[[1,10],[-1,2]],1],["15","15=\\dfrac{3\\cdot10}{2}",[[1,3],[1,10],[-1,2]],1],["\\sqrt{0{,}3}","0{,}3=\\dfrac{3}{10}",[[1,3],[-1,10]],2],
+  ["7{,}2","7{,}2=\\dfrac{72}{10}=\\dfrac{2^{3}\\cdot3^{2}}{10}",[[3,2],[2,3],[-1,10]],1],["2{,}5","2{,}5=\\dfrac{10}{4}=\\dfrac{10}{2^{2}}",[[1,10],[-2,2]],1],
+  ["0{,}125","0{,}125=\\dfrac{1}{8}=\\dfrac{1}{2^{3}}",[[-3,2]],1],["\\sqrt{1{,}5}","1{,}5=\\dfrac{3}{2}",[[1,3],[-1,2]],2],
+  ["4{,}5","4{,}5=\\dfrac{9}{2}=\\dfrac{3^{2}}{2}",[[2,3],[-1,2]],1],["\\dfrac{1}{\\sqrt{12}}","\\dfrac{1}{\\sqrt{12}}=12^{-1/2},\\ 12=2^{2}\\cdot3",[[2,2],[1,3]],-2],
+  ["200","200=2\\cdot10^{2}",[[1,2],[2,10]],1],["\\sqrt[3]{0{,}09}","0{,}09=\\dfrac{9}{100}=\\dfrac{3^{2}}{10^{2}}",[[2,3],[-2,10]],3],
+  ["0{,}675","0{,}675=\\dfrac{27}{40}=\\dfrac{3^{3}}{2^{2}\\cdot10}",[[3,3],[-2,2],[-1,10]],1],["\\sqrt{75}","75=\\dfrac{3\\cdot100}{4}=\\dfrac{3\\cdot10^{2}}{2^{2}}",[[1,3],[2,10],[-2,2]],2]];
+function g_logprop(o={}){const it=o.item!=null?LOGS[o.item]:pick(LOGS);const [t,dec0,terms,r]=it;const LV={2:0.30,3:0.48,10:1};
+  const sum=terms.reduce((s,[c,b])=>s+c*LV[b],0);const val=sum/r;
+  const sym=terms.map(([c,b],i)=>{const lg=b===10?"\\log 10":"\\log "+b;const ab=Math.abs(c);return (i?(c<0?"-":"+"):(c<0?"-":""))+(ab===1?"":ab)+lg}).join("");
+  const num=terms.map(([c,b],i)=>{const ab=Math.abs(c);const vv=b===10?"1":dec(LV[b]);return (i?(c<0?"-":"+"):(c<0?"-":""))+(ab===1?"":ab+"\\cdot ")+vv}).join("");
+  const rr=Math.abs(r)===1?"":`\\frac{1}{${Math.abs(r)}}`;const sg=r<0?"-":"";
+  return {enun:`Sabiendo que $\\log 2=0{,}30$ y $\\log 3=0{,}48$, calcula aplicando las propiedades de los logaritmos: $\\log ${t}$`,tipo:"num",ans:Math.round(val*100)/100,tol:.015,ansTxt:dec(val),
+    pista:"Descompón el número en factores 2, 3 y 10 (un decimal es una fracción con 10, 100…). Recuerda: log 10 = 1, log 100 = 2.",
+    pasos:[`Descompongo: $${dec0}$.`,`Propiedades: $\\log(a\\cdot b)=\\log a+\\log b$, $\\log\\frac{a}{b}=\\log a-\\log b$, $\\log a^{n}=n\\log a$ y $\\log\\sqrt[n]{a}=\\frac{1}{n}\\log a$.`,
+      `$\\log ${t}=${sg}${rr}${rr||sg?"(":""}${sym}${rr||sg?")":""}$`,`$=${sg}${rr}${rr||sg?"(":""}${num}${rr||sg?")":""}=${dec(val)}$`]}}
+
+/* ---------- 5. Ecuaciones exponenciales: igualar bases ---------- */
+function g_expsimple(){const B=pick([2,3]);const c=pick([2,3]);const C=B**c;const n1=nz(-3,3);const op=pick(["div","div","mul"]);
+  const r=pick([1,2,3,3]);const s=B===2?pick([1,2,3,4,5,-1,-2]):pick([1,2,3,-1]);if(r>1&&s<0)return g_expsimple();
+  const BS=B**Math.abs(s);const R=r===1?(s>0?String(BS):`\\frac{1}{${BS}}`):(r===2?`\\sqrt{${BS}}`:`\\sqrt[3]{${BS}}`);
+  const rhs=new Q(s,r);const coef=op==="div"?1-c:1+c;const x=rhs.sub(n1).div(coef);
+  const L=op==="div"?`\\dfrac{${B}^{${lin(n1)}}}{${C}^{x}}`:`${B}^{${lin(n1)}}\\cdot ${C}^{x}`;
+  return {enun:`Resuelve: $${L}=${R}$`,tipo:"num",ans:x.v,ansTxt:x.txt(),pista:`Escribe todo como potencia de ${B}: ${C} = ${B}^${c}, y la raíz como exponente fraccionario.`,
+    pasos:[`Todo en base ${B}: $${C}=${B}^{${c}}$, así que $${C}^{x}=${B}^{${c}x}$; y $${R}=${B}^{${rhs.tex()}}$.`,
+      op==="div"?`Al dividir potencias de la misma base, se restan los exponentes: $${B}^{${lin(n1)}-${c}x}=${B}^{${rhs.tex()}}$.`:`Al multiplicar potencias de la misma base, se suman los exponentes: $${B}^{${lin(n1)}+${c}x}=${B}^{${rhs.tex()}}$.`,
+      `Igualo exponentes: $${lin(n1)}${op==="div"?"-":"+"}${c}x=${rhs.tex()}$ → $${coef}x=${rhs.sub(n1).tex()}$.`,`$x=${x.tex()}$.`]}}
+
+/* ---------- 6. Ecuaciones exponenciales: cambio de variable ---------- */
+function expTerm(B,e){return `${B}^{${lin(e)}}`}
+function g_expcambio(){const B=pick([2,3]);const e=pick([-1,0,1,-1]);const d=pick([0,1]);const A=B**d;const f=2*e+d;const two=d===0&&Math.random()<.5;
+  let t1,t2,m,n,j1,j2;
+  if(two){[j1,j2]=distinct(2,0,B===2?3:2);t1=B**j1;t2=B**j2;m=-(t1+t2);n=t1*t2}
+  else{j1=rnd(0,B===2?3:2);t1=B**j1;const q=rnd(1,4);m=q-A*t1;n=-q*t1;t2=new Q(-q,A);if(m===0)return g_expcambio()}
+  const T2=t2 instanceof Q?t2:Q.of(t2);
+  const big=`${B}^{${f===0?"2x":lin(f,"x",2)}}`;const mid=(m===1?"+":m===-1?"-":(m>0?"+"+m+"\\cdot ":"-"+(-m)+"\\cdot "))+expTerm(B,e);
+  const sols=two?[j1-e,j2-e]:[j1-e];
+  const st=[`Cambio de variable: $t=${expTerm(B,e)}$. Entonces $${big}=${d?B+"\\cdot ":""}\\left(${expTerm(B,e)}\\right)^{2}=${d?A:""}t^{2}$${d?` (porque $2x${f>=0?"+":""}${f}=(2x${2*e>=0?"+":""}${2*e})+1$)`:""}.`,
+    `La ecuación queda $${polyTex([A,m,n],"t")}=0$.`,...solve2(A,m,n).st];
+  if(two)st.push(`Deshago el cambio: $${expTerm(B,e)}=${t1}=${B}^{${j1}}$ → $x=${j1-e}$; y $${expTerm(B,e)}=${t2}=${B}^{${j2}}$ → $x=${j2-e}$.`);
+  else st.push(`$t=${T2.tex()}$ no vale: una potencia de base positiva nunca es negativa.`,`$${expTerm(B,e)}=${t1}=${B}^{${j1}}$ → $${lin(e)}=${j1}$ → $x=${j1-e}$.`);
+  return {enun:`Resuelve: $${big}${mid}${n>0?"+"+n:n}=0$`,tipo:"set",ans:sols,pista:`Haz el cambio t = ${B}^(${lin(e).replace(/[{}]/g,"")}) y escribe ${B}^(${f===0?"2x":lin(f,"x",2)}) en función de t².`,pasos:st}}
+
+/* ---------- 7. Ecuaciones irracionales ---------- */
+function g_irr(){const b=rnd(1,5),s=rnd(1,4);const r1=b+s,r2=b+1-s,a=b*b-r1*r2;const both=s===1;
+  const sq=x=>Math.abs(x-b);
+  return {enun:`Resuelve: $\\sqrt{${lin(a)}}+${b}=x$`,tipo:"set",ans:both?[r1,r2]:[r1],extra:both?[]:[r2],
+    pista:"Deja la raíz sola en un lado, eleva al cuadrado los dos lados y, al final, comprueba cada solución en la ecuación del enunciado.",
+    pasos:[`Aíslo la raíz: $\\sqrt{${lin(a)}}=x-${b}$.`,`Elevo al cuadrado: $${lin(a)}=(x-${b})^{2}=x^{2}-${2*b}x+${b*b}$.`,
+      `Paso todo a un lado: $${polyTex([1,-(2*b+1),b*b-a])}=0$.`,...solve2(1,-(2*b+1),b*b-a).st,
+      `Compruebo $x=${r1}$: $\\sqrt{${r1+a}}+${b}=${sq(r1)}+${b}=${r1}$ ✓`,
+      `Compruebo $x=${r2}$: $\\sqrt{${r2+a}}+${b}=${sq(r2)}+${b}=${sq(r2)+b}$${both?" ✓":` $\\neq ${r2}$ ✗. Al elevar al cuadrado aparecen soluciones falsas: por eso se comprueba siempre.`}`,
+      `Solución: $x=${both?r1+"$ y $x="+r2:r1}$.`]}}
+
+/* ---------- 8. Ecuaciones logarítmicas ---------- */
+function g_logeq(){const v=pick(["prod","doble","resta"]);
+  if(v==="prod"){const a=rnd(1,5),r=rnd(1,6),c=r*(r+a);
+    return {enun:`Resuelve: $\\log x+\\log(x+${a})=\\log ${c}$`,tipo:"set",ans:[r],extra:[-(r+a)],pista:"Junta los dos logaritmos de la izquierda con la propiedad del producto y después iguala lo de dentro.",
+      pasos:[`$\\log x+\\log(x+${a})=\\log[x(x+${a})]$.`,`Igualo los argumentos: $x(x+${a})=${c}$ → $${polyTex([1,a,-c])}=0$.`,...solve2(1,a,-c).st,`$x=${-(r+a)}$ no vale: no existe $\\log(${-(r+a)})$. Solución: $x=${r}$.`]}}
+  if(v==="doble"){let r1=rnd(2,6),r2=-rnd(1,5);if(r1===-r2)r2--;const p=r1+r2,q=-r1*r2;
+    return {enun:`Resuelve: $2\\log x=\\log(${polyTex([p,q])})$`,tipo:"set",ans:[r1],extra:[r2],pista:"Usa n·log a = log aⁿ en el lado izquierdo.",
+      pasos:[`$2\\log x=\\log x^{2}$.`,`Igualo: $x^{2}=${polyTex([p,q])}$ → $${polyTex([1,-p,-q])}=0$.`,...solve2(1,-p,-q).st,`$x=${r2}$ no vale (logaritmo de un negativo). Solución: $x=${r1}$.`]}}
+  const x=rnd(2,5),b=rnd(1,x-1),a=9*x-10*b;
+  return {enun:`Resuelve: $\\log(${lin(a)})-\\log(x-${b})=1$`,tipo:"num",ans:x,pista:"Junta los logaritmos con la propiedad del cociente y escribe 1 como log 10.",
+    pasos:[`$\\log\\dfrac{${lin(a)}}{x-${b}}=1=\\log 10$.`,`$\\dfrac{${lin(a)}}{x-${b}}=10$ → $${lin(a)}=10x-${10*b}$ → $${9}x=${a+10*b}$ → $x=${x}$.`,`Compruebo: $x-${b}=${x-b}>0$ y $x${a>=0?"+":""}${a}=${x+a}>0$ ✓`]}}
+
+/* ---------- 9. Dominio ---------- */
+function g_dom(){const v=pick(["cociente","cociente","raiz","racional","raiz2"]);let f,ok,bad,st;
+  if(v==="cociente"){let a=rnd(-5,5),b=rnd(-5,5);if(-a>=b){[a,b]=[-b,-a];if(-a>=b)b=-a+rnd(1,4)}
+    f=`\\sqrt{\\dfrac{${lin(a)}}{${lin(-b)}}}`;ok=`(-\\infty,${-a}]\\cup(${b},+\\infty)`;
+    bad=[`(-\\infty,${-a}]\\cup[${b},+\\infty)`,`[${-a},${b})`,`(-\\infty,${-a})\\cup(${b},+\\infty)`,`(-\\infty,${a}]\\cup(${-b},+\\infty)`];
+    st=[`Lo de dentro de la raíz tiene que ser $\\geq0$: $\\dfrac{${lin(a)}}{${lin(-b)}}\\geq0$, y el denominador no puede ser 0.`,`Puntos clave: numerador 0 en $x=${-a}$; denominador 0 en $x=${b}$.`,
+      `Tabla de signos: antes de ${-a}, +; entre ${-a} y ${b}, −; después de ${b}, +.`,`$x=${-a}$ entra (da 0, y $\\sqrt0=0$); $x=${b}$ no (dividir entre 0).`,`$\\mathrm{Dom}\\,f=${ok}$.`]}
+  else if(v==="raiz"){const p=pick([1,2,-1,-2,3]),q=nz(-6,6);const x0=new Q(-q,p);
+    f=`\\sqrt{${polyTex([p,q])}}`;ok=p>0?`[${x0.tex()},+\\infty)`:`(-\\infty,${x0.tex()}]`;
+    bad=[p>0?`(-\\infty,${x0.tex()}]`:`[${x0.tex()},+\\infty)`,p>0?`(${x0.tex()},+\\infty)`:`(-\\infty,${x0.tex()})`,p>0?`[${x0.neg().tex()},+\\infty)`:`(-\\infty,${x0.neg().tex()}]`];
+    st=[`Dentro de la raíz, $\\geq0$: $${polyTex([p,q])}\\geq0$.`,`$${p}x\\geq${-q}$ → ${p<0?"al dividir entre un negativo, la desigualdad cambia de sentido: ":""}$x${p>0?"\\geq":"\\leq"}${x0.tex()}$.`,`$\\mathrm{Dom}\\,f=${ok}$.`]}
+  else if(v==="racional"){const k=rnd(1,6);f=`\\dfrac{3x}{x^{2}-${k*k}}`;ok=`\\mathbb{R}-\\{-${k},\\,${k}\\}`;bad=[`\\mathbb{R}-\\{${k}\\}`,`(-${k},${k})`,`\\mathbb{R}`];
+    st=[`Solo falla donde el denominador vale 0: $x^{2}-${k*k}=0$ → $x=\\pm${k}$.`,`$\\mathrm{Dom}\\,f=${ok}$.`]}
+  else{const k=rnd(1,5);f=`\\sqrt{${k*k}-x^{2}}`;ok=`[-${k},${k}]`;bad=[`(-\\infty,-${k}]\\cup[${k},+\\infty)`,`(-${k},${k})`,`[0,${k}]`];
+    st=[`$${k*k}-x^{2}\\geq0$ → $x^{2}\\leq${k*k}$ → $-${k}\\leq x\\leq ${k}$.`,`Compruébalo con un valor: $x=0$ da $\\sqrt{${k*k}}$, que existe; $x=${k+1}$ da la raíz de un negativo.`,`$\\mathrm{Dom}\\,f=${ok}$.`]}
+  const opts=[{tex:ok,ok:true},...[...new Set(bad)].filter(b=>b!==ok).slice(0,3).map(t=>({tex:t,ok:false}))];
+  return {enun:`Calcula el dominio de $f(x)=${f}$`,tipo:"mc",opts:shuffle(opts),pista:"¿Qué no se puede hacer? Dividir entre 0 y hacer la raíz cuadrada de un negativo. Busca esos puntos y haz una tabla de signos.",pasos:st}}
+
+/* ---------- 10. Asíntotas ---------- */
+function g_asin(){const v=pick(["cociente","hiper","examen","expo"]);let f,av,ah,st;
+  if(v==="cociente"){const p=nz(-4,4),b=nz(-5,5);let q=nz(-6,6);if(q===-p*b)q++;f=`f(x)=\\dfrac{${polyTex([p,q])}}{${lin(-b)}}`;av=b;ah=p;
+    st=[`Vertical: donde se anula el denominador (y no el numerador): $${lin(-b)}=0$ → $x=${b}$.`,`Horizontal: mismo grado arriba y abajo → cociente de los coeficientes de $x$: $y=\\dfrac{${p}}{1}=${p}$.`]}
+  else if(v==="hiper"){const k=nz(-4,4),m=pick([1,2,-1,-3]),a=nz(-4,4);f=`f(x)=${k}${m>0?"+":"-"}\\dfrac{${Math.abs(m)}}{${lin(a)}}`;av=-a;ah=k;
+    st=[`Vertical: $${lin(a)}=0$ → $x=${-a}$.`,`Horizontal: cuando $x$ se hace muy grande, $\\dfrac{${Math.abs(m)}}{${lin(a)}}$ se acerca a 0, así que $f(x)$ se acerca a ${k}: $y=${k}$.`]}
+  else if(v==="examen"){const a=nz(-6,6),b=nz(-6,6);f=`h(x)=\\left[\\sqrt{\\dfrac{${lin(a)}}{${lin(-b)}}}\\right]^{2}`;av=b;ah=1;
+    st=[`Primero simplifico: $h(x)=\\dfrac{${lin(a)}}{${lin(-b)}}$ (la raíz y el cuadrado se anulan).`,`Vertical: $${lin(-b)}=0$ → $x=${b}$ (¡ojo al signo!).`,`Horizontal: cociente de los coeficientes de $x$: $y=\\dfrac11=1$.`]}
+  else{const B=pick([2,3,"\\frac12"]),k=nz(-4,4);f=`f(x)=${B}^{x}${k>0?"+":""}${k}`;av=null;ah=k;
+    st=[`Una exponencial está definida en todo $\\mathbb{R}$: no tiene asíntotas verticales.`,`$${B}^{x}$ se acerca a 0 por un lado, así que $f$ se acerca a ${k}: asíntota horizontal $y=${k}$.`]}
+  return {enun:`Calcula las asíntotas de $${f}$`,tipo:"multi",fields:[{lab:"Asíntota vertical: x =",ans:av},{lab:"Asíntota horizontal: y =",ans:ah}],
+    pista:"Vertical: ¿qué valor de x anula el denominador? Horizontal: ¿a qué valor se acerca f(x) cuando x es muy grande? Si no hay, escribe «no».",pasos:st}}
+
+/* ---------- 11. Puntos de corte ---------- */
+function g_cortes(){const v=pick(["hiper","examen","raiz"]);let f,oy,ox,st;
+  if(v==="hiper"){const k=nz(-4,4),m=nz(-6,6),b=nz(-4,4);f=`f(x)=${k}+\\dfrac{${m}}{${lin(-b)}}`.replace("+\\dfrac{-","-\\dfrac{");
+    const y0=new Q(k).sub(new Q(m,b));const x0=new Q(b).sub(new Q(m,k));oy=y0.v;ox=x0.v;
+    st=[`Eje Y ($x=0$): $f(0)=${k}+\\dfrac{${m}}{${-b}}=${y0.tex()}$ → punto $(0,${y0.tex()})$.`,`Eje X ($f(x)=0$): $\\dfrac{${m}}{${lin(-b)}}=${-k}$ → $${m}=${-k}(${lin(-b)})$ → $x=${x0.tex()}$ → punto $(${x0.tex()},0)$.`]}
+  else if(v==="examen"){const a=rnd(1,6),b=rnd(1,6),c=pick([2,1,3,-2]);const ins=`\\dfrac{${lin(a)}}{${lin(-b)}}`;f=`g(x)=\\sqrt{${ins}}${c>0?"+":""}${c}`;oy=null;
+    if(c>0){ox=null;st=[`Eje Y: $g(0)=\\sqrt{\\dfrac{${a}}{${-b}}}+${c}$: la raíz de un negativo no existe ($x=0$ no está en el dominio). No corta al eje Y.`,`Eje X: $\\sqrt{${ins}}=${-c}$. Una raíz cuadrada nunca da un número negativo: no corta al eje X.`]}
+    else{const x0=new Q(c*c*b+a,c*c-1);ox=x0.v;st=[`Eje Y: $g(0)=\\sqrt{\\dfrac{${a}}{${-b}}}${c}$: raíz de un negativo, no existe. No corta al eje Y.`,`Eje X: $\\sqrt{${ins}}=${-c}$ → elevo al cuadrado: $\\dfrac{${lin(a)}}{${lin(-b)}}=${c*c}$ → $${lin(a)}=${c*c}x-${c*c*b}$ → $x=${x0.tex()}$.`,`Compruebo: el resultado es positivo dentro de la raíz y la raíz da ${-c} ✓ → punto $(${x0.tex()},0)$.`]}}
+  else{const p=pick([1,2,-1,-2]),q=pick([1,4,9,-2,-4,0]),c=nz(-3,3);f=`f(x)=\\sqrt{${polyTex([p,q])}}${c>0?"+":""}${c}`;
+    oy=q>=0?Math.sqrt(q)+c:null;st=[q>=0?`Eje Y: $f(0)=\\sqrt{${q}}${c>0?"+":""}${c}=${Math.sqrt(q)+c}$ → $(0,${Math.sqrt(q)+c})$.`:`Eje Y: $f(0)=\\sqrt{${q}}$… raíz de un negativo: no corta al eje Y.`];
+    if(c<0){const x0=new Q(c*c-q,p);ox=x0.v;st.push(`Eje X: $\\sqrt{${polyTex([p,q])}}=${-c}$ → $${polyTex([p,q])}=${c*c}$ → $x=${x0.tex()}$ → $(${x0.tex()},0)$.`)}
+    else{ox=null;st.push(`Eje X: $\\sqrt{${polyTex([p,q])}}=${-c}$, y una raíz nunca es negativa: no corta al eje X.`)}}
+  return {enun:`Calcula los puntos de corte con los ejes de $${f}$`,tipo:"multi",fields:[{lab:"Corte con el eje Y: y =",ans:oy},{lab:"Corte con el eje X: x =",ans:ox}],
+    pista:"Eje Y: calcula f(0). Eje X: resuelve f(x) = 0. Si no existe (raíz de un negativo, o una raíz igualada a un negativo), escribe «no».",pasos:st}}
+
+/* ---------- 12. Función exponencial ---------- */
+function g_expfun(){const base=pick([new Q(2),new Q(3),new Q(1,2),new Q(2,3),new Q(3,2),new Q(1,3),new Q(5,2),new Q(3,4)]);const dec0=base.v<1;
+  const sayDec=Math.random()<.5;const pts=[["(0,1)",true],["(1,0)",false],[`(1,${base.tex()})`,true],["(0,0)",false],[`(-1,${new Q(base.d,base.n).tex()})`,true]];const [pt,ptOk]=pick(pts);
+  const ok=(sayDec===dec0)&&ptOk;const b=base.d===1?base.tex():`\\left(${base.tex()}\\right)`;
+  return {enun:`¿Verdadero o falso? La función $f(x)=${b}^{x}$ es ${sayDec?"decreciente":"creciente"} y pasa por el punto $${pt}$.`,tipo:"tf",ans:ok,
+    pista:"Hay que comprobar las dos cosas. Crece si la base es mayor que 1 y decrece si está entre 0 y 1. Para el punto, sustituye la x.",
+    pasos:[`La base es $${base.tex()}${dec0?"<1":">1"}$, así que es **${dec0?"decreciente":"creciente"}**: la primera parte es ${sayDec===dec0?"cierta":"falsa"}.`,
+      `Sustituyo: con $x=${pt.slice(1).split(",")[0]}$ sale $f=${pt.includes("(0,")?"1":pt.startsWith("(1")?base.tex():new Q(base.d,base.n).tex()}$, así que el punto $${pt}$ ${ptOk?"sí":"no"} está en la gráfica.${pt==="(1,0)"||pt==="(0,0)"?" Una exponencial nunca vale 0.":""}`,
+      `Las dos partes tienen que ser ciertas: **${ok?"verdadero":"falso"}**.`]}}
+
+/* ---------- 13. Gráficas ---------- */
+const FN={hip:(p)=>x=>p.k+p.m/(x+p.a),raiz:(p)=>x=>{const u=p.p*x+p.q;return u<0?NaN:Math.sqrt(u)},expo:(p)=>x=>Math.pow(p.b,x)+p.k};
+function fnTex(t,p){if(t==="hip"){const fr=`\\dfrac{${Math.abs(p.m)}}{${lin(p.a)}}`;return `${fr}${p.k>0?"+":"-"}${Math.abs(p.k)}`.replace(/^/,p.m<0?"-":"")}
+  if(t==="raiz")return `\\sqrt{${polyTex([p.p,p.q])}}`;return `${p.b<1?"\\left(\\frac{1}{"+Math.round(1/p.b)+"}\\right)":p.b}^{x}${p.k>=0?"+":""}${p.k}`}
+function fnFeat(t,p){if(t==="hip")return `asíntotas $x=${-p.a}$ e $y=${p.k}$; $f(0)=${new Q(p.m,p.a).add(p.k).tex()}$`;
+  if(t==="raiz"){const x0=new Q(-p.q,p.p);return `dominio $${p.p>0?`[${x0.tex()},+\\infty)`:`(-\\infty,${x0.tex()}]`}$, empieza en $(${x0.tex()},0)$`}
+  return `${p.b>1?"creciente":"decreciente"}, asíntota $y=${p.k}$, $f(0)=${1+p.k}$`}
+function g_graf(o={}){const t=o.t||pick(["hip","hip","raiz","expo"]);let p,vars;
+  if(t==="hip"){p={k:nz(-3,3),m:pick([1,-1,2]),a:nz(-3,3)};vars=[{...p,k:-p.k},{...p,a:-p.a},{...p,k:-p.k,a:-p.a},{...p,m:-p.m}]}
+  else if(t==="raiz"){p={p:pick([1,2,-1,-2]),q:nz(-3,4)};vars=[{p:-p.p,q:-p.q},{p:-p.p,q:p.q},{p:p.p,q:-p.q}]}
+  else{p={b:pick([2,3,.5]),k:nz(-3,3)};vars=[{b:p.b>1?1/p.b:p.b===.5?2:3,k:p.k},{b:p.b,k:-p.k},{b:p.b>1?1/p.b:2,k:-p.k}]}
+  vars=vars.slice(0,3);const opts=shuffle([{tex:fnTex(t,p),ok:true,feat:fnFeat(t,p)},...vars.map(v=>({tex:fnTex(t,v),ok:false,feat:fnFeat(t,v)}))]);
+  return {enun:"¿Qué expresión corresponde a esta gráfica? Justifícalo con sus características (dominio, asíntotas, puntos de corte).",tipo:"mc",opts,graf:{t,p},
+    pista:t==="hip"?"Busca las dos asíntotas en la gráfica (las rectas a las que se acerca la curva) y compáralas con cada expresión.":t==="raiz"?"¿Dónde empieza la gráfica y hacia qué lado va? Eso es el dominio.":"¿Crece o decrece? ¿A qué recta horizontal se acerca?",
+    pasos:[`En la gráfica: ${fnFeat(t,p)}.`,...opts.filter(x=>!x.ok).map(x=>`$${x.tex}$ no vale: ${x.feat}.`),`La correcta es $${fnTex(t,p)}$.`]}}
+
+const TEMAS={
+  pol:{n:"Factorizar polinomios",b:"Álgebra",g:g_pol},
+  frac:{n:"Fracciones algebraicas",b:"Álgebra",g:g_frac},
+  logdef:{n:"Logaritmos: definición",b:"Logaritmos y exponenciales",g:g_logdef},
+  logprop:{n:"Propiedades de los logaritmos",b:"Logaritmos y exponenciales",g:g_logprop},
+  expfun:{n:"Función exponencial",b:"Logaritmos y exponenciales",g:g_expfun},
+  expsimple:{n:"Ec. exponenciales: igualar bases",b:"Ecuaciones",g:g_expsimple},
+  expcambio:{n:"Ec. exponenciales: cambio de variable",b:"Ecuaciones",g:g_expcambio},
+  irr:{n:"Ecuaciones con raíces",b:"Ecuaciones",g:g_irr},
+  logeq:{n:"Ecuaciones logarítmicas",b:"Ecuaciones",g:g_logeq},
+  dom:{n:"Dominio",b:"Funciones",g:g_dom},
+  asin:{n:"Asíntotas",b:"Funciones",g:g_asin},
+  cortes:{n:"Puntos de corte",b:"Funciones",g:g_cortes},
+  graf:{n:"Asociar gráfica y fórmula",b:"Funciones",g:g_graf}};
+// Peso inicial según el control: lo que más falló, primero
+const PESO_EXAMEN={expcambio:3,graf:3,asin:3,cortes:3,expsimple:3,logprop:2,logdef:2,pol:2,expfun:2,frac:1,irr:1,dom:1,logeq:1};
+function genEx(tema,o){const e=TEMAS[tema].g(o||{});e.tema=tema;return e}
+if(typeof module!=="undefined")module.exports={TEMAS,genEx,Q,FN,LOGS,g_logprop,g_graf,PESO_EXAMEN,solve2};
+
+/* ===== El control de la 1ª evaluación, apartado a apartado ===== */
+const EXAMEN=[
+ {id:"1a",pts:.5,tema:"pol",enun:"¿Son $2x$, $(x-2)$ y $(x-3)$ factores del polinomio $P(x)=2x^{3}+2x^{2}-12x$? Razónalo.",tipo:"tf",ans:false,
+  pista:"Saca factor común 2x y resuelve la ecuación de 2º grado que queda.",
+  pasos:["Saco factor común $2x$: $P(x)=2x(x^{2}+x-6)$.","Resuelvo $x^{2}+x-6=0$: $x=\\dfrac{-1\\pm\\sqrt{1+24}}{2}=\\dfrac{-1\\pm5}{2}$ → $x=2$ y $x=-3$.",
+   "$P(x)=2x(x-2)(x+3)$. El factor $(x-3)$ no está: **falso**. Comprobación rápida: $P(3)=54+18-36=36\\neq0$."],
+  fallo:"La conclusión «falso» era buena, pero al resolver la ecuación de 2º grado te salieron 9/4 y −11/4. Con $2x^{2}+2x-12=0$: $\\dfrac{-2\\pm\\sqrt{4+96}}{4}=\\dfrac{-2\\pm10}{4}$, que da 2 y −3. Dividir antes entre 2 ($x^{2}+x-6=0$) deja números más fáciles."},
+ {id:"1b",pts:.5,tema:"expfun",enun:"¿Verdadero o falso? La función $f(x)=\\left(\\frac{2}{3}\\right)^{x}$ es decreciente y pasa por el punto $(1,0)$.",tipo:"tf",ans:false,
+  pista:"Comprueba las dos cosas por separado.",
+  pasos:["Base $\\frac23<1$ → decreciente: la primera parte es cierta.","$f(1)=\\frac23\\neq0$: no pasa por $(1,0)$. Una exponencial nunca vale 0; la que pasa siempre es $(0,1)$.","Como una parte es falsa: **falso**."],
+  fallo:"Bien la idea, pero faltaba justificar: decrece porque la base está entre 0 y 1, y el punto se comprueba sustituyendo: $f(1)=\\frac23$."},
+ {id:"1c",pts:.5,tema:"frac",enun:"¿Es correcta la igualdad? $\\dfrac{x}{x-3}-\\dfrac{1}{x+3}=\\dfrac{x^{2}-2x+3}{x^{2}-9}$",tipo:"tf",ans:false,
+  pista:"Haz la resta con denominador común y vigila el signo menos.",
+  pasos:["Denominador común: $(x-3)(x+3)=x^{2}-9$.","Numerador: $x(x+3)-1\\cdot(x-3)=x^{2}+3x-x+3=x^{2}+2x+3$.","No coincide con $x^{2}-2x+3$: **falsa**."],
+  fallo:"Te la dieron por buena, pero en tu cuenta $-(x-3)$ salió $-x-3$. El menos cambia los dos signos: $-(x-3)=-x+3$. El numerador correcto es $x^{2}+2x+3$."},
+ {id:"1d",pts:.5,tema:"logdef",enun:"¿Verdadero o falso? $\\log_{-3}9=2$",tipo:"tf",ans:false,pista:"¿Qué condiciones tiene que cumplir la base de un logaritmo?",
+  pasos:["Aunque $(-3)^{2}=9$, la base de un logaritmo tiene que ser positiva y distinta de 1.","Con base $-3$ el logaritmo no existe: **falso**."],
+  fallo:"Dijiste «falso» porque $(-3)^{2}$ no es 9, y eso no es cierto: $(-3)^{2}=9$. El motivo real es que la base no puede ser negativa."},
+ {id:"2a",pts:1,tema:"dom",enun:"Calcula el dominio de $f(x)=\\sqrt{\\dfrac{x+5}{x-4}}$",tipo:"mc",
+  opts:[{tex:"(-\\infty,-5]\\cup(4,+\\infty)",ok:true},{tex:"(-\\infty,-5]\\cup[4,+\\infty)",ok:false},{tex:"[-5,4)",ok:false},{tex:"(-\\infty,-5)\\cup(4,+\\infty)",ok:false}],
+  pista:"Dentro de la raíz ≥ 0 y denominador ≠ 0. Tabla de signos con −5 y 4.",
+  pasos:["$\\dfrac{x+5}{x-4}\\geq0$ y $x\\neq4$.","Signos: $(-\\infty,-5)$ +, $(-5,4)$ −, $(4,+\\infty)$ +.","$-5$ entra (da 0); $4$ no (denominador 0). $\\mathrm{Dom}\\,f=(-\\infty,-5]\\cup(4,+\\infty)$."],
+  fallo:"Perfecto: tabla de signos y corchetes bien puestos."},
+ {id:"2b",pts:.75,tema:"asin",enun:"Calcula las asíntotas de $h(x)=[f(x)]^{2}$, con $f(x)=\\sqrt{\\dfrac{x+5}{x-4}}$",tipo:"multi",fields:[{lab:"Asíntota vertical: x =",ans:4},{lab:"Asíntota horizontal: y =",ans:1}],
+  pista:"Simplifica h(x) primero. Vertical: denominador = 0. Horizontal: cociente de coeficientes de x.",
+  pasos:["$h(x)=\\dfrac{x+5}{x-4}$.","Vertical: $x-4=0$ → $x=4$.","Horizontal: $\\dfrac{x+5}{x-4}$ tiene el mismo grado arriba y abajo → $y=\\dfrac11=1$."],
+  fallo:"Simplificaste bien $h(x)$, pero pusiste la vertical en $x=-4$ (es donde $x-4=0$, o sea $x=4$) y la horizontal en $y=5$ (es el cociente de los coeficientes de $x$: $y=1$)."},
+ {id:"2c",pts:.75,tema:"cortes",enun:"Calcula los puntos de corte con los ejes de $g(x)=f(x)+2$, con $f(x)=\\sqrt{\\dfrac{x+5}{x-4}}$",tipo:"multi",fields:[{lab:"Corte con el eje Y: y =",ans:null},{lab:"Corte con el eje X: x =",ans:null}],
+  pista:"Eje Y: ¿está x = 0 en el dominio? Eje X: ¿puede una raíz valer −2?",
+  pasos:["Eje Y: $g(0)=\\sqrt{\\dfrac{5}{-4}}+2$. La raíz de un negativo no existe: $0$ no está en el dominio (ya lo viste en 2a). No corta al eje Y.","Eje X: $g(x)=0$ → $\\sqrt{\\dfrac{x+5}{x-4}}=-2$. Una raíz cuadrada nunca es negativa: no corta al eje X."],
+  fallo:"Calculaste $\\sqrt{\\frac{5}{-4}}$ como si fuera $\\frac{\\sqrt5}{2}$: la raíz de un negativo no existe. Y para el eje X te quedaste en el planteamiento: la clave es que una raíz nunca puede dar −2."},
+ {id:"3a",pts:1,tema:"expcambio",enun:"Resuelve: $3^{2x-1}-8\\cdot3^{x-1}-3=0$",tipo:"set",ans:[2],pista:"Cambio t = 3^(x−1). Fíjate en que 2x − 1 = 2(x − 1) + 1.",
+  pasos:["Cambio $t=3^{x-1}$. Como $2x-1=2(x-1)+1$: $3^{2x-1}=3\\cdot(3^{x-1})^{2}=3t^{2}$.","Queda $3t^{2}-8t-3=0$ → $t=\\dfrac{8\\pm\\sqrt{64+36}}{6}=\\dfrac{8\\pm10}{6}$ → $t=3$ o $t=-\\frac13$.","$t=-\\frac13$ no vale (una potencia de 3 es siempre positiva).","$3^{x-1}=3$ → $x-1=1$ → $x=2$."],
+  fallo:"Lo dejaste en blanco. Este tipo sale casi siempre: cuando ves la misma base con $2x$ y con $x$, haz un cambio de variable."},
+ {id:"3b",pts:1,tema:"irr",enun:"Resuelve: $\\sqrt{x+2}+4=x$",tipo:"set",ans:[7],extra:[2],pista:"Aísla la raíz, eleva al cuadrado y comprueba.",
+  pasos:["$\\sqrt{x+2}=x-4$ → $x+2=x^{2}-8x+16$ → $x^{2}-9x+14=0$ → $x=7$ o $x=2$.","$x=7$: $\\sqrt9+4=7$ ✓. $x=2$: $\\sqrt4+4=6\\neq2$ ✗.","Solución: $x=7$."],
+  fallo:"Muy bien, incluida la comprobación. Para que no se lea mal, deja claro al final que la única solución es $x=7$."},
+ {id:"3c",pts:.5,tema:"expsimple",enun:"Resuelve: $\\dfrac{2^{x-1}}{4^{x}}=\\sqrt[3]{16}$",tipo:"num",ans:-7/3,ansTxt:"-7/3",pista:"Todo en base 2: 4 = 2² y la raíz cúbica de 16 es 2^(4/3).",
+  pasos:["$4^{x}=2^{2x}$ y $\\sqrt[3]{16}=\\sqrt[3]{2^{4}}=2^{\\frac43}$.","$\\dfrac{2^{x-1}}{2^{2x}}=2^{x-1-2x}=2^{-x-1}$.","$-x-1=\\frac43$ → $-x=\\frac73$ → $x=-\\frac73$."],
+  fallo:"Dos fallos: convertiste la división en una resta ($2^{x-1}-4^{x}$), y $\\sqrt[3]{16}$ no es $2\\sqrt2$ (eso es $\\sqrt8$). Al dividir potencias de la misma base se restan los exponentes, y $\\sqrt[3]{16}=2^{4/3}$."},
+ {id:"3d",pts:.5,tema:"logdef",enun:"Resuelve: $\\log_{x}\\frac{1}{9}=2$",tipo:"set",ans:[1/3],extra:[-1/3],ansTxt:"1/3",pista:"Pasa a potencia y recuerda que la base tiene que ser positiva.",
+  pasos:["$x^{2}=\\frac19$ → $x=\\pm\\frac13$.","La base tiene que ser positiva: $x=-\\frac13$ no vale.","Solución: $x=\\frac13$."],
+  fallo:"Llegaste bien a $x^{2}=\\frac19$, pero diste también $-\\frac13$. La base de un logaritmo nunca puede ser negativa."},
+ {id:"4I",pts:.75,tema:"graf",enun:"Gráfica I: ¿qué expresión le corresponde? Justifícalo.",tipo:"mc",graf:{t:"hip",p:{k:-3,m:1,a:1}},
+  opts:[{tex:"f(x)=\\dfrac{1}{x+1}+3",ok:false},{tex:"g(x)=\\sqrt{1-2x}",ok:false},{tex:"h(x)=\\dfrac{1}{x+1}-3",ok:true},{tex:"l(x)=\\dfrac{x-1}{x}+2",ok:false},{tex:"m(x)=\\sqrt{2x-1}",ok:false}],
+  pista:"Busca en la gráfica las dos asíntotas.",
+  pasos:["En la gráfica: asíntota vertical $x=-1$ y horizontal $y=-3$.","$h(x)=\\dfrac{1}{x+1}-3$: vertical $x+1=0$ → $x=-1$; horizontal $y=-3$ ✓.","$f$ tiene $y=3$; $l(x)=3-\\frac1x$ tiene $x=0$ e $y=3$; las raíces no tienen asíntotas."],
+  fallo:"Lo dejaste en blanco. Con hipérbolas, las asíntotas lo deciden casi siempre."},
+ {id:"4II",pts:.75,tema:"graf",enun:"Gráfica II: ¿qué expresión le corresponde? Justifícalo.",tipo:"mc",graf:{t:"raiz",p:{p:-2,q:1}},
+  opts:[{tex:"f(x)=\\dfrac{1}{x+1}+3",ok:false},{tex:"g(x)=\\sqrt{1-2x}",ok:true},{tex:"h(x)=\\dfrac{1}{x+1}-3",ok:false},{tex:"l(x)=\\dfrac{x-1}{x}+2",ok:false},{tex:"m(x)=\\sqrt{2x-1}",ok:false}],
+  pista:"¿Dónde empieza la gráfica y hacia qué lado va?",
+  pasos:["La gráfica empieza en $\\left(\\frac12,0\\right)$ y va hacia la izquierda, y corta al eje Y en $(0,1)$.","$g(x)=\\sqrt{1-2x}$: $1-2x\\geq0$ → $x\\leq\\frac12$, y $g(0)=1$ ✓.","$m(x)=\\sqrt{2x-1}$ tiene dominio $x\\geq\\frac12$ (iría hacia la derecha)."],
+  fallo:"En blanco. Para las raíces: el dominio te dice hacia qué lado va la gráfica."},
+ {id:"5a",pts:.5,tema:"logprop",enun:"Sabiendo que $\\log 2=0{,}30$ y $\\log 3=0{,}48$, calcula: $\\log\\sqrt{54}$",tipo:"num",ans:.87,tol:.015,ansTxt:"0,87",pista:"54 = 2·3³",
+  pasos:["$\\log\\sqrt{54}=\\frac12\\log(2\\cdot3^{3})=\\frac12(\\log2+3\\log3)$.","$=\\frac12(0{,}30+1{,}44)=0{,}87$."],fallo:"Bien resuelto."},
+ {id:"5b",pts:.5,tema:"logprop",enun:"Sabiendo que $\\log 2=0{,}30$ y $\\log 3=0{,}48$, calcula: $\\log 0{,}06$",tipo:"num",ans:-1.22,tol:.015,ansTxt:"-1,22",pista:"0,06 = 6/100, y log 100 = 2.",
+  pasos:["$0{,}06=\\dfrac{6}{100}$.","$\\log0{,}06=\\log6-\\log100=\\log2+\\log3-2$.","$=0{,}30+0{,}48-2=-1{,}22$."],
+  fallo:"Empezaste bien ($\\log6-\\log100$), pero luego descompusiste 100 con un $\\log5=0{,}69$ que no era un dato. $\\log100=2$ directamente (y, si hiciera falta, $\\log5=\\log\\frac{10}{2}=1-0{,}30=0{,}70$)."}];
+
+/* ===== App ===== */
+const APP_VERSION="2026-12-02.1";
+// Dirección del script de Google de E (Implementar > Aplicación web). Vacía = la app funciona sin cuenta y sin profe.
+const REGISTRO_URL="";
+const $=s=>document.querySelector(s);
+const LS={get(k,d){try{const v=localStorage.getItem("e4:"+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem("e4:"+k,JSON.stringify(v))}catch(e){}}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function km(t,disp){try{return katex.renderToString(t,{throwOnError:false,displayMode:!!disp})}catch(e){return esc(t)}}
+// texto con $tex$ y **negrita**
+function mt(s){return String(s).split(/(\$[^$]+\$)/).map(p=>p.startsWith("$")&&p.endsWith("$")&&p.length>1?km(p.slice(1,-1)):esc(p).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>")).join("")}
+const todayStr=()=>new Date().toISOString().slice(0,10);
+
+/* ---------- Estado ---------- */
+let stats=LS.get("stats",{});      // tema → {n, ok, h:[últimos 10 a la primera]}
+let sims=LS.get("sims",[]);        // simulacros: {f, nota}
+let exam=LS.get("exam",{});        // apartado del control → {ok, f}
+function save(){LS.set("stats",stats);LS.set("sims",sims);LS.set("exam",exam);LS.set("ts",Date.now());syncSoon()}
+function acc(t){const s=stats[t];if(!s||!s.h.length)return null;return s.h.filter(Boolean).length/s.h.length}
+function rec(t,ok){const s=stats[t]||(stats[t]={n:0,ok:0,h:[]});s.n++;if(ok)s.ok++;s.h.push(ok?1:0);s.h=s.h.slice(-10);save()}
+function weight(t){const a=acc(t),n=(stats[t]||{h:[]}).h.length;if(a==null)return PESO_EXAMEN[t]||1;const w=(1-a)*4+.4;return n<4?(w+(PESO_EXAMEN[t]||1))/2:w}
+function recomendados(n=3){return Object.keys(TEMAS).sort((a,b)=>weight(b)-weight(a)).slice(0,n)}
+
+/* ---------- Gráficas ---------- */
+function plot(g,size=300){const R=8,S=size/(2*R),X=x=>(x+R)*S,Y=y=>(R-y)*S;const f=FN[g.t](g.p);let s=`<svg class="plot" viewBox="0 0 ${size} ${size}" role="img" aria-label="Gráfica de una función">`;
+  for(let i=-R;i<=R;i++){s+=`<line x1="${X(i)}" y1="0" x2="${X(i)}" y2="${size}" class="gl"/><line x1="0" y1="${Y(i)}" x2="${size}" y2="${Y(i)}" class="gl"/>`}
+  s+=`<line x1="0" y1="${Y(0)}" x2="${size}" y2="${Y(0)}" class="ax"/><line x1="${X(0)}" y1="0" x2="${X(0)}" y2="${size}" class="ax"/>`;
+  for(let i=-R+2;i<R;i+=2)if(i){s+=`<text x="${X(i)}" y="${Y(0)+13}" class="tk">${i}</text><text x="${X(0)-5}" y="${Y(i)+4}" class="tk" text-anchor="end">${i}</text>`}
+  let d="",pen=false,prev=null;const N=900;
+  for(let k=0;k<=N;k++){const x=-R+2*R*k/N,y=f(x);if(!isFinite(y)||Math.abs(y)>R*2.5||(prev!=null&&Math.abs(y-prev)>R)){pen=false;prev=isFinite(y)?y:null;continue}
+    d+=(pen?"L":"M")+X(x).toFixed(1)+" "+Y(Math.max(-R*2.5,Math.min(R*2.5,y))).toFixed(1);pen=true;prev=y}
+  return s+`<path d="${d}" class="fn"/></svg>`}
+
+/* ---------- Comprobar respuestas ---------- */
+const NOPE=/^(no|ninguna|ninguno|no tiene|no hay|no existe|no corta|∅|sin solucion|sin solución)\.?$/;
+function parseNum(s){s=String(s).trim().toLowerCase().replace(/−/g,"-").replace(/\s+/g,"").replace(/^[xy]=/,"");if(!s)return NaN;
+  const m=s.match(/^(-?[\d.,]+)\/(-?[\d.,]+)$/);if(m)return toN(m[1])/toN(m[2]);return toN(s)}
+function toN(s){s=s.replace(",",".");return /^-?(\d+\.?\d*|\.\d+)$/.test(s)?Number(s):NaN}
+function parseSet(s){s=String(s).trim().toLowerCase();if(NOPE.test(s))return [];return s.split(/;|\s+y\s+|\s+o\s+|,\s+/).map(x=>x.trim()).filter(Boolean).map(parseNum)}
+const near=(a,b,t=1e-6)=>Math.abs(a-b)<=t;
+function check(e,r){const tol=e.tol||1e-6;
+  if(e.tipo==="tf"||e.tipo==="mc")return {ok:r===true};
+  if(e.tipo==="num"){const v=parseNum(r);if(isNaN(v))return {ok:false,bad:1,msg:"No entiendo ese número. Escribe, por ejemplo, 3, -7/3 o 0,87."};
+    if(near(v,e.ans,tol))return {ok:true};if(near(-v,e.ans,tol))return {ok:false,msg:"Te sale con el signo cambiado. Repasa los signos."};return {ok:false}}
+  if(e.tipo==="set"){const vs=parseSet(r);if(vs.some(isNaN))return {ok:false,bad:1,msg:"No entiendo la respuesta. Si hay varias soluciones, sepáralas con ; (punto y coma). Si no hay, escribe «no»."};
+    const used=new Set();let hit=0,extra=0,falsa=0;vs.forEach(v=>{const i=e.ans.findIndex((a,j)=>!used.has(j)&&near(a,v,tol));if(i>=0){used.add(i);hit++}else{extra++;if((e.extra||[]).some(a=>near(a,v,tol)))falsa++}});
+    if(hit===e.ans.length&&!extra)return {ok:true};
+    if(falsa)return {ok:false,msg:"Te sobra una solución que no cumple la ecuación original. Compruébalas todas sustituyendo en el enunciado."};
+    if(hit&&hit<e.ans.length&&!extra)return {ok:false,msg:"Vas bien, pero te falta alguna solución."};
+    if(!e.ans.length&&vs.length)return {ok:false,msg:"Esta ecuación no tiene solución. ¿Por qué no vale lo que te sale?"};return {ok:false}}
+  if(e.tipo==="multi"){const res=e.fields.map((f,i)=>{const s=String(r[i]||"").trim().toLowerCase();if(f.ans===null)return NOPE.test(s);const v=parseNum(s);return near(v,f.ans,tol)});
+    if(res.every(Boolean))return {ok:true};const malos=e.fields.filter((f,i)=>!res[i]).map(f=>f.lab.replace(/[:=]+\s*$/,"").replace(/:.*$/,"").trim().toLowerCase());
+    return {ok:false,parcial:res.filter(Boolean).length/res.length,msg:`Revisa: ${malos.join(" y ")}.`}}
+  return {ok:false}}
+function ansText(e){if(e.tipo==="tf")return e.ans?"Verdadero":"Falso";if(e.tipo==="mc")return (e.opts.find(o=>o.ok)||{}).tex||"";
+  if(e.tipo==="num")return e.ansTxt||String(e.ans);if(e.tipo==="set")return e.ans.length?(e.ansTxt||e.ans.map(a=>new Q(Math.round(a*1e6),1e6).txt()).join(" ; ")):"no tiene solución";
+  if(e.tipo==="multi")return e.fields.map(f=>f.lab+" "+(f.ans===null?"no hay":(Number.isInteger(f.ans)?f.ans:new Q(Math.round(f.ans*1e6),1e6).txt()))).join(" | ");return ""}
+
+/* ---------- Un ejercicio en pantalla ---------- */
+const HELP_IN={num:"Fracciones como -7/3; decimales con coma (0,87).",set:"Si hay varias soluciones, sepáralas con ; (punto y coma). Si no hay ninguna, escribe «no».",multi:"Si no hay, escribe «no»."};
+let exSeq=0;
+function mountEx(box,e,opt={}){const id="ex"+(++exSeq);const st={fails:0,shown:false,done:false,resp:null};e._st=st;
+  const examMode=!!opt.exam;
+  let inp="";
+  if(e.tipo==="tf")inp=`<div class="row opts tf"><button class="opt" data-v="1">Verdadero</button><button class="opt" data-v="0">Falso</button></div>`;
+  else if(e.tipo==="mc")inp=`<div class="opts mc">${e.opts.map((o,i)=>`<button class="opt" data-i="${i}"><span class="ol">${"abcde"[i]})</span> ${km(o.tex)}</button>`).join("")}</div>`;
+  else if(e.tipo==="multi")inp=`<div class="multi">${e.fields.map((f,i)=>`<label class="fld"><span>${esc(f.lab)}</span><input class="txtin" data-f="${i}" autocomplete="off" inputmode="text"></label>`).join("")}</div><p class="small muted">${HELP_IN.multi}</p>`;
+  else inp=`<div class="row"><span class="xeq">${e.tipo==="set"||e.tipo==="num"?km("x ="):""}</span><input class="txtin" data-a autocomplete="off" inputmode="text" style="flex:1"></div><p class="small muted">${HELP_IN[e.tipo]}</p>`;
+  box.innerHTML=`<div class="ex" id="${id}">${opt.head?`<div class="exhead">${opt.head}</div>`:""}<div class="enun">${mt(e.enun)}</div>${e.graf?plot(e.graf):""}
+    <div class="inp">${inp}</div>
+    ${examMode?"":`<div class="row acts"><button class="btn" data-ok ${e.tipo==="tf"||e.tipo==="mc"?"hidden":""}>Comprobar</button><button class="btn ghost small" data-pista>Pista</button><button class="btn ghost small" data-sol>Ver la solución</button></div>`}
+    <div class="fb" aria-live="polite"></div><div class="pis" hidden></div><div class="sol" hidden></div><div class="after"></div>
+    ${examMode?"":profeHtml(id+"p")}</div>`;
+  const root=box.querySelector(".ex"),fb=root.querySelector(".fb"),sol=root.querySelector(".sol"),pis=root.querySelector(".pis");
+  const getResp=()=>{if(e.tipo==="multi")return [...root.querySelectorAll("[data-f]")].map(x=>x.value);if(e.tipo==="tf"||e.tipo==="mc")return st.pick;return (root.querySelector("[data-a]")||{}).value};
+  e._get=()=>{const r=getResp();if(e.tipo==="tf")return r==null?null:(r===e.ans);if(e.tipo==="mc")return r==null?null:!!e.opts[r].ok;return r};
+  e._raw=()=>{const r=getResp();if(e.tipo==="tf")return r==null?"(sin contestar)":(r?"Verdadero":"Falso");if(e.tipo==="mc")return r==null?"(sin contestar)":e.opts[r].tex;if(e.tipo==="multi")return r.map((v,i)=>e.fields[i].lab+" "+(v||"(vacío)")).join(" | ");return r||"(vacío)"};
+  const showSol=()=>{sol.hidden=false;sol.innerHTML=`<h3>Cómo se hace</h3><ol>${e.pasos.map(p=>`<li>${mt(p)}</li>`).join("")}</ol>${e.fallo?`<div class="fallo"><b>En tu examen:</b> ${mt(e.fallo)}</div>`:""}`};
+  e._showSol=showSol;
+  const finish=(ok)=>{st.done=true;root.classList.add("done");root.querySelectorAll(".opt,.txtin,[data-ok],[data-pista],[data-sol]").forEach(x=>x.disabled=true);
+    const first=ok&&st.fails===0&&!st.shown;
+    if(ok){fb.className="fb ok";fb.innerHTML=first?"¡Correcto!":"Correcto."+(st.shown?"":" Repasa por qué fallaste antes.");
+      if(!sol.hidden){}else{const b=document.createElement("button");b.className="btn ghost small";b.textContent="Ver cómo se hace";b.onclick=()=>{showSol();b.remove()};root.querySelector(".after").appendChild(b)}}
+    else showSol();
+    if(opt.onDone)opt.onDone({ok,first,fails:st.fails,shown:st.shown},root.querySelector(".after"))};
+  const submit=()=>{if(st.done)return;const r=getResp();
+    if(e.tipo!=="tf"&&e.tipo!=="mc"){if(e.tipo==="multi"?r.every(x=>!String(x).trim()):!String(r||"").trim()){fb.className="fb";fb.textContent="Escribe tu respuesta primero.";return}}
+    const val=e.tipo==="tf"?(r===e.ans):e.tipo==="mc"?!!e.opts[r].ok:r;const c=check(e,val);st.resp=e._raw();
+    if(c.bad&&!c.ok){fb.className="fb";fb.textContent=c.msg;return}
+    if(c.ok){finish(true);return}
+    st.fails++;
+    if(e.tipo==="tf"||st.fails>=2){fb.className="fb ko";fb.innerHTML=(e.tipo==="tf"?"No es correcto. ":"Segundo intento fallido. ")+"Mira la solución paso a paso.";finish(false);return}
+    fb.className="fb ko";fb.innerHTML=esc(c.msg||"No es correcto.")+" Prueba otra vez con esta pista:";pis.hidden=false;pis.innerHTML=mt(e.pista);
+    if(e.tipo==="mc"){root.querySelectorAll(".opt.sel").forEach(x=>{x.classList.add("wrong");x.disabled=true;x.classList.remove("sel")});st.pick=null}};
+  root.querySelectorAll(".opt").forEach(b=>b.addEventListener("click",()=>{if(st.done)return;root.querySelectorAll(".opt").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");
+    st.pick=e.tipo==="tf"?b.dataset.v==="1":+b.dataset.i;if(!examMode)submit()}));
+  root.querySelectorAll(".txtin").forEach(x=>x.addEventListener("keydown",ev=>{if(ev.key==="Enter"&&!examMode)submit()}));
+  if(!examMode){root.querySelector("[data-ok]").addEventListener("click",submit);
+    root.querySelector("[data-pista]").addEventListener("click",()=>{pis.hidden=false;pis.innerHTML=mt(e.pista)});
+    root.querySelector("[data-sol]").addEventListener("click",()=>{st.shown=true;finish(false)});
+    bindProfe(id+"p",e)}
+  const f=root.querySelector(".txtin");if(f&&!opt.noFocus)setTimeout(()=>f.focus({preventScroll:true}),50);
+  return root}
+
+/* ---------- Navegación ---------- */
+let page="inicio";
+function go(p){page=p;window.scrollTo(0,0);render()}
+function render(){const a=$("#app");
+  if(page==="inicio")return renderInicio(a);if(page==="examen")return renderExamen(a);if(page==="teoria")return renderTeoria(a);
+  if(page==="simulacro")return renderSimulacro(a);if(page.startsWith("tema-"))return startSession(a,[page.slice(5)],8);if(page==="mix")return startSession(a,null,10)}
+function bar(v){return `<span class="bar"><i style="width:${Math.round((v||0)*100)}%"></i></span>`}
+function renderInicio(a){const rec=recomendados(3);const bloques={};for(const k in TEMAS)(bloques[TEMAS[k].b]=bloques[TEMAS[k].b]||[]).push(k);
+  const hechos=EXAMEN.filter(x=>exam[x.id]&&exam[x.id].ok).length;const last=sims.slice(-3).reverse();const au=auth();
+  a.innerHTML=`<div class="wrap">
+   <header class="top"><div><p class="eyebrow">Matemáticas · 4º ESO</p><h1>Preparar el examen</h1></div>${au&&!au.local?`<span class="pill">${esc(au.nombre||"Conectado")}</span>`:""}</header>
+   <section class="card hero"><h2>Práctica recomendada</h2><p>10 ejercicios mezclados. Salen más los temas que más fallas; ahora mismo: ${rec.map(t=>`<b>${esc(TEMAS[t].n)}</b>`).join(", ")}.</p><button class="btn" data-go="mix">Empezar</button></section>
+   <section class="card"><div class="top"><h2>Tu control, corregido</h2><span class="muted small">${hechos}/${EXAMEN.length} bien</span></div><p>Repite los ${EXAMEN.length} apartados del control. Al terminar cada uno verás cómo se hace y qué pasó en tu examen.</p><button class="btn ghost" data-go="examen">Repasar el control</button></section>
+   <section class="card"><h2>Practicar por temas</h2><p class="small muted">La barra es tu acierto a la primera en los últimos 10 ejercicios de cada tema.</p>
+    ${Object.entries(bloques).map(([b,ks])=>`<h3 class="blk">${esc(b)}</h3><div class="tiles">${ks.map(k=>{const v=acc(k);return `<button class="tile" data-go="tema-${k}"><span class="tn">${esc(TEMAS[k].n)}${rec.includes(k)?' <span class="tag">repasar</span>':""}</span>${bar(v)}<span class="small muted">${v==null?"Sin empezar":Math.round(v*100)+" %"}</span></button>`}).join("")}</div>`).join("")}</section>
+   <section class="card"><div class="top"><h2>Simulacro de examen</h2><span class="muted small">50 minutos · nota sobre 10</span></div><p>Un control nuevo con la misma estructura que el tuyo. No ves si aciertas hasta que lo entregas.</p>
+    ${last.length?`<p class="small">Últimos: ${last.map(s=>`<b>${s.nota.toFixed(1).replace(".",",")}</b> <span class="muted">(${s.f.slice(8,10)}/${s.f.slice(5,7)})</span>`).join(" · ")}</p>`:""}<button class="btn ghost" data-go="simulacro">Hacer un simulacro</button></section>
+   <section class="card"><h2>Chuleta</h2><p>Lo que hay que saber de memoria, en una página.</p><button class="btn ghost" data-go="teoria">Ver la chuleta</button></section>
+   <footer class="small muted">${REGISTRO_URL?(au&&!au.local?`Progreso guardado en la nube. <button class="linkb" id="salir">Cerrar sesión</button>`:""):"Progreso guardado en este navegador."} · v${APP_VERSION}</footer></div>`;
+  a.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.go)));
+  const s=$("#salir");if(s)s.addEventListener("click",()=>{LS.set("auth",null);showLogin()})}
+
+/* ---------- Sesión de práctica ---------- */
+function pickTemas(n){const out=[];const ks=Object.keys(TEMAS);for(let i=0;i<n;i++){const pool=ks.filter(k=>k!==out[out.length-1]);const tot=pool.reduce((s,k)=>s+weight(k),0);let r=Math.random()*tot;
+  for(const k of pool){r-=weight(k);if(r<=0){out.push(k);break}}if(out.length<i+1)out.push(pool[0])}return out}
+function startSession(a,temas,n){const seq=temas?Array(n).fill(temas[0]):pickTemas(n);const S={q:seq.map(t=>({t})),i:0,ok1:0,tot:0,re:new Set()};
+  const title=temas?TEMAS[temas[0]].n:"Práctica recomendada";const t0=Date.now();
+  const step=()=>{if(S.i>=S.q.length)return end();const it=S.q[S.i];const e=it.e||genEx(it.t);it.e=e;
+    a.innerHTML=`<div class="wrap"><div class="top"><button class="back" id="bk">← Salir</button><span class="muted small">${S.i+1} de ${S.q.length}</span></div>
+      <div class="prog"><i style="width:${S.i/S.q.length*100}%"></i></div><p class="eyebrow">${esc(title)}${temas?"":" · "+esc(TEMAS[it.t].n)}${it.again?" · otra vez":""}</p><div id="exbox"></div></div>`;
+    $("#bk").onclick=()=>go("inicio");const ts=Date.now();
+    mountEx($("#exbox"),e,{onDone:(r,after)=>{if(!it.again){rec(it.t,r.first);S.tot++;if(r.first)S.ok1++}
+      logEvent({evento:"respuesta",tema:it.t,ok:r.first,fallos:r.fails,solucion:r.shown,seg:Math.round((Date.now()-ts)/1000),repe:!!it.again});
+      if(!r.first&&!it.again&&!S.re.has(S.i)){S.re.add(S.i);S.q.push({t:it.t,again:true})}   // uno parecido al final
+      const b=document.createElement("button");b.className="btn";b.textContent=S.i+1<S.q.length?"Siguiente":"Terminar";b.onclick=()=>{S.i++;step()};after.appendChild(b);b.focus({preventScroll:true})}})};
+  const end=()=>{const pct=S.tot?Math.round(S.ok1/S.tot*100):0;logEvent({evento:"sesion",tema:temas?temas[0]:"mix",aciertos:S.ok1,total:S.tot,min:Math.round((Date.now()-t0)/60000)});
+    a.innerHTML=`<div class="wrap"><section class="card hero"><h2>Hecho</h2><p>${S.ok1} de ${S.tot} a la primera (${pct} %).${S.re.size?` Los ${S.re.size} que fallaste han vuelto a salir con otros números al final.`:""}</p>
+      <div class="row"><button class="btn" id="again">Otra ronda</button><button class="btn ghost" data-go="inicio">Inicio</button></div></section></div>`;
+    $("#again").onclick=()=>startSession(a,temas,n);a.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.go)))};
+  step()}
+
+/* ---------- El control corregido ---------- */
+function renderExamen(a){a.innerHTML=`<div class="wrap"><button class="back" data-go="inicio">← Inicio</button><h1>Tu control, corregido</h1>
+  <p class="muted">Hazlo primero sin mirar. Cuando termines un apartado, verás cómo se hace y una nota sobre lo que pasó en tu examen.</p>
+  <div id="exlist" class="stack"></div><button class="btn ghost" data-go="inicio">Volver al inicio</button></div>`;
+  a.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.go)));const L=$("#exlist");
+  EXAMEN.forEach(x=>{const d=document.createElement("section");d.className="card";L.appendChild(d);const e=Object.assign({},x);const prev=exam[x.id];
+    mountEx(d,e,{noFocus:true,head:`<b>${x.id.replace(/^(\d)(.*)$/,(m,n,r)=>n+(r?" "+r+")":""))}</b> <span class="muted small">${String(x.pts).replace(".",",")} puntos${prev?` · ${prev.ok?"✓ bien la última vez":"repasar"}`:""}</span>`,
+      onDone:(r)=>{exam[x.id]={ok:r.first,f:todayStr()};save();logEvent({evento:"control",tema:x.tema,sub:x.id,ok:r.first,fallos:r.fails})}})})}
+
+/* ---------- Simulacro ---------- */
+const SIM_PLAN=[["1",2,[["pol",{v:"tf"}],["expfun"],["frac",{v:"tf"}],["logdef",{v:"tf"}]]],["2",2.5,[["dom"],["asin"],["cortes"]],[1,.75,.75]],
+  ["3",3,[["expcambio"],["irr"],["expsimple"],["logdef",{v:"base"}]],[1,1,.5,.5]],["4",1.5,[["graf",{t:"hip"}],["graf",{t:"raiz"}]]],["5",1,[["logprop"],["logprop"]]]];
+let SIM=null;
+function renderSimulacro(a){if(!SIM){a.innerHTML=`<div class="wrap"><button class="back" data-go="inicio">← Inicio</button><h1>Simulacro de examen</h1>
+   <section class="card"><p>Misma estructura que tu control: 5 ejercicios, 15 apartados, 10 puntos.</p><ul><li>Tienes 50 minutos. El reloj se ve arriba, pero no te corta.</li><li>No sabrás si aciertas hasta que lo entregues.</li><li>Ten papel y calculadora a mano, como en el examen de verdad.</li></ul>
+   <button class="btn" id="go">Empezar el simulacro</button></section></div>`;
+   a.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.go)));
+   $("#go").onclick=()=>{const items=[];SIM_PLAN.forEach(([n,pts,list,w])=>list.forEach(([t,o],i)=>{const e=genEx(t,o);e._pts=w?w[i]:pts/list.length;e._lab=n+" "+"abcd"[i]+")";items.push(e)}));
+     SIM={items,t0:Date.now(),done:false};logEvent({evento:"simulacro empezado"});renderSimulacro(a)};return}
+  a.innerHTML=`<div class="wrap"><div class="top sticky"><button class="back" id="bk">← Salir</button><span class="clock" id="clk"></span></div><h1>Simulacro</h1><div id="sl" class="stack"></div>
+    <div class="row"><button class="btn" id="ent">Entregar</button></div><div id="res"></div></div>`;
+  $("#bk").onclick=()=>{if(SIM.done||confirmSalir()){SIM=null;go("inicio")}};
+  const L=$("#sl");SIM.items.forEach(e=>{const d=document.createElement("section");d.className="card";L.appendChild(d);mountEx(d,e,{exam:true,noFocus:true,head:`<b>${e._lab}</b> <span class="muted small">${String(e._pts).replace(".",",")} p.</span>`})});
+  const tick=()=>{if(!SIM||SIM.done)return;const s=Math.max(0,50*60-Math.round((Date.now()-SIM.t0)/1000));const el=$("#clk");if(!el)return;el.textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;el.classList.toggle("late",s<300);setTimeout(tick,1000)};tick();
+  $("#ent").onclick=()=>{const vac=SIM.items.filter(e=>{const r=e._get();return r==null||(Array.isArray(r)?r.every(x=>!String(x).trim()):!String(r).trim())}).length;
+    if(vac&&!window.confirm(`Tienes ${vac} apartado${vac>1?"s":""} sin contestar. ¿Entregar igualmente?`))return;
+    SIM.done=true;let nota=0;const porTema={};
+    SIM.items.forEach(e=>{const r=e._get();let c={ok:false};if(r!=null&&!(typeof r==="string"&&!r.trim()))c=check(e,r);const p=c.ok?e._pts:(c.parcial||0)*e._pts;nota+=p;
+      (porTema[e.tema]=porTema[e.tema]||[]).push(c.ok);rec(e.tema,c.ok);});
+    document.querySelectorAll("#sl .ex").forEach((root,i)=>{const e=SIM.items[i];const r=e._get();const c=(r==null||(typeof r==="string"&&!r.trim()))?{ok:false}:check(e,r);
+      root.querySelectorAll(".opt,.txtin").forEach(x=>x.disabled=true);const fb=root.querySelector(".fb");fb.className="fb "+(c.ok?"ok":"ko");
+      fb.innerHTML=c.ok?"Bien.":(c.parcial?"A medias. ":"Mal o sin contestar. ")+`Respuesta: ${e.tipo==="mc"?km(ansText(e)):esc(ansText(e))}`;e._showSol()});
+    const min=Math.round((Date.now()-SIM.t0)/60000);nota=Math.round(nota*100)/100;sims.push({f:todayStr(),nota,min});save();
+    logEvent({evento:"simulacro",nota,min,detalle:JSON.stringify(Object.fromEntries(Object.entries(porTema).map(([k,v])=>[k,v.filter(Boolean).length+"/"+v.length])))});
+    $("#ent").remove();$("#res").innerHTML=`<section class="card hero"><h2>Nota: ${nota.toFixed(2).replace(".",",")}</h2><p>${min} minutos. Debajo de cada apartado tienes la solución. Los temas que has fallado ya cuentan para la práctica recomendada.</p><button class="btn" id="fin">Volver al inicio</button></section>`;
+    $("#fin").onclick=()=>{SIM=null;go("inicio")};$("#res").scrollIntoView({behavior:"smooth"})}}
+function confirmSalir(){return window.confirm("Si sales, se pierde este simulacro. ¿Salir?")}
+
+/* ---------- Chuleta ---------- */
+const TEORIA=[["Polinomios",["Raíz: $P(a)=0$. Entonces $(x-a)$ es un factor.","Pasos: 1) factor común, 2) identidades notables, 3) 2º grado con la fórmula, 4) Ruffini con los divisores del término independiente.","$ax^2+bx+c=0 \\Rightarrow x=\\dfrac{-b\\pm\\sqrt{b^2-4ac}}{2a}$"]],
+ ["Fracciones algebraicas",["Denominador común: $(x-a)(x+a)=x^2-a^2$.","Un menos delante de una fracción cambia el signo de **todo** el numerador: $-(x-3)=-x+3$."]],
+ ["Potencias",["$a^m\\cdot a^n=a^{m+n}$, $\\dfrac{a^m}{a^n}=a^{m-n}$, $(a^m)^n=a^{mn}$","$a^{-n}=\\dfrac1{a^n}$, $\\sqrt[n]{a^m}=a^{m/n}$ → $\\sqrt[3]{16}=2^{4/3}$, $\\sqrt8=2^{3/2}$"]],
+ ["Logaritmos",["$\\log_b N=y \\iff b^y=N$, con $b>0$, $b\\neq1$ y $N>0$.","$\\log_b1=0$, $\\log_bb=1$, $\\log10=1$, $\\log100=2$, $\\log0{,}01=-2$","$\\log(ab)=\\log a+\\log b$, $\\log\\dfrac ab=\\log a-\\log b$, $\\log a^n=n\\log a$, $\\log\\sqrt[n]a=\\dfrac1n\\log a$","$\\log5=\\log\\dfrac{10}{2}=1-\\log2$"]],
+ ["Ecuaciones exponenciales",["Misma base a los dos lados → igualar exponentes.","Si aparecen $a^{2x}$ y $a^{x}$ → cambio $t=a^{x}$ (o $t=a^{x-1}$…). Las soluciones $t\\leq0$ no valen."]],
+ ["Ecuaciones con raíces y logaritmos",["Raíces: aislar, elevar al cuadrado y **comprobar** siempre en la ecuación de partida.","Logaritmos: juntar en un solo log, igualar argumentos y descartar las soluciones que dejan un log de un número $\\leq0$."]],
+ ["Funciones",["Dominio: denominador $\\neq0$; dentro de raíz cuadrada $\\geq0$ (tabla de signos).","Asíntota vertical: $x=a$ donde se anula el denominador. Horizontal en $\\dfrac{px+q}{x-b}$: $y=p$; en $k+\\dfrac{m}{x+a}$: $y=k$.","Corte con OY: $f(0)$. Corte con OX: $f(x)=0$. Una raíz cuadrada nunca es negativa.","$a^x$: crece si $a>1$, decrece si $0<a<1$; pasa por $(0,1)$ y $(1,a)$; asíntota $y=0$; nunca vale 0."]]];
+function renderTeoria(a){a.innerHTML=`<div class="wrap"><button class="back" data-go="inicio">← Inicio</button><h1>Chuleta</h1>${TEORIA.map(([t,l])=>`<section class="card"><h2>${esc(t)}</h2><ul>${l.map(x=>`<li>${mt(x)}</li>`).join("")}</ul></section>`).join("")}</div>`;
+  a.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.go)))}
+
+/* ---------- Cuenta, registro y profe ---------- */
+function auth(){return LS.get("auth",null)}
+function deviceInfo(){let id=LS.get("dev",null);if(!id){id="d"+Math.random().toString(36).slice(2,8);LS.set("dev",id)}const ua=navigator.userAgent;
+  return {id,so:/CrOS/.test(ua)?"ChromeOS":/Android/.test(ua)?"Android":/iPhone|iPad/.test(ua)?"iOS":/Windows/.test(ua)?"Windows":/Mac OS X/.test(ua)?"macOS":"Otro",ver:APP_VERSION}}
+const online=()=>{const a=auth();return !!(REGISTRO_URL&&a&&!a.local)};
+async function api(body){const a=auth();const r=await fetch(REGISTRO_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({clave:a?a.pass:"",disp:deviceInfo()},body))});return r.json()}
+function showLogin(msg){const m=$("#login");m.hidden=false;
+  m.innerHTML=`<div class="login-box"><p class="eyebrow">Matemáticas · 4º ESO</p><h1>Entrar</h1><p>Escribe tu contraseña. Así tu progreso se guarda y puedes seguir desde cualquier dispositivo.</p>
+   <form id="lgf" class="row"><input id="lgp" class="txtin" type="password" autocomplete="current-password" aria-label="Contraseña" style="flex:1"><button class="btn">Entrar</button></form><p id="lgm" class="small">${msg?esc(msg):""}</p></div>`;
+  $("#lgp").focus();$("#lgf").addEventListener("submit",async ev=>{ev.preventDefault();const pass=$("#lgp").value.trim();if(!pass)return;$("#lgm").textContent="Comprobando…";
+    try{const r=await fetch(REGISTRO_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({tipo:"login",clave:pass,disp:deviceInfo()})});const j=await r.json();
+      if(j.ok){LS.set("auth",{pass,nombre:j.nombre||""});m.hidden=true;await syncPull();render();flushLog()}else{$("#lgm").textContent="Contraseña incorrecta.";$("#lgp").value=""}}
+    catch(e){$("#lgm").textContent="No se ha podido conectar. Revisa la conexión."}})}
+function logEvent(ev){if(!online())return;const box=LS.get("outbox",[]);box.push(Object.assign({ts:new Date().toISOString()},ev));LS.set("outbox",box.slice(-300));flushLog()}
+let flushing=false;
+async function flushLog(){if(!online()||flushing||!navigator.onLine)return;flushing=true;
+  try{let box=LS.get("outbox",[]);while(box.length){await fetch(REGISTRO_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({tipo:"registro",clave:auth().pass,disp:deviceInfo()},box[0]))});
+    box=LS.get("outbox",[]);box.shift();LS.set("outbox",box)}}catch(e){}finally{flushing=false}}
+window.addEventListener("online",flushLog);
+// Progreso en la nube: se juntan los dos lados sin perder nada
+function merge(d){if(!d)return;for(const t in d.stats||{}){const a=stats[t],b=d.stats[t];if(!a||b.n>a.n)stats[t]=b}
+  const seen=new Set(sims.map(s=>s.f+"|"+s.nota));(d.sims||[]).forEach(s=>{if(!seen.has(s.f+"|"+s.nota))sims.push(s)});sims.sort((x,y)=>x.f<y.f?-1:1);
+  for(const k in d.exam||{}){if(!exam[k]||(d.exam[k].f||"")>(exam[k].f||""))exam[k]=d.exam[k]}}
+async function syncPull(){if(!online())return;try{const j=await api({tipo:"progreso",acc:"leer"});if(j.error==="clave"){LS.set("auth",null);showLogin("Tu contraseña ya no es válida.");return}
+  if(j.datos){merge(j.datos);LS.set("stats",stats);LS.set("sims",sims);LS.set("exam",exam)}}catch(e){}}
+let syncT=null;function syncSoon(){if(!online())return;clearTimeout(syncT);syncT=setTimeout(syncPush,15000)}
+async function syncPush(){if(!online()||!navigator.onLine)return;try{await api({tipo:"progreso",acc:"guardar",datos:{stats,sims,exam}})}catch(e){}}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&syncT){clearTimeout(syncT);syncT=null;syncPush()}});
+
+function profeHtml(id){return online()?`<div class="profe" id="${id}"><button class="btn ghost small" data-po>Pregúntale al profe</button><div data-pb hidden>
+  <div class="row chips">${["No entiendo el enunciado","¿Dónde me he equivocado?","Dame una pista","Explícame cómo se hace"].map(t=>`<button type="button" class="chip" data-pc>${t}</button>`).join("")}</div>
+  <div class="plog" data-pl></div><form class="row" data-pf><input class="txtin" data-pq placeholder="Escribe tu duda" style="flex:1" autocomplete="off"><button class="btn small">Enviar</button></form>
+  <p class="small muted" data-pleft hidden></p></div></div>`:""}
+const PROFE_MAX=20;
+function bindProfe(id,e){const box=document.getElementById(id);if(!box)return;const st={hist:[],n:0};
+  box.querySelector("[data-po]").onclick=()=>{box.querySelector("[data-po]").hidden=true;box.querySelector("[data-pb]").hidden=false};
+  const log=box.querySelector("[data-pl]");const put=(who,t)=>{const d=document.createElement("div");d.className="pmsg "+who;d.textContent=String(t).replace(/\*\*/g,"");log.appendChild(d);d.scrollIntoView({block:"nearest"});return d};
+  const lock=v=>box.querySelectorAll("[data-pc],[data-pf] button,[data-pq]").forEach(x=>x.disabled=v);
+  const ask=async q=>{if(st.n>=PROFE_MAX){box.querySelector("[data-pleft]").hidden=false;box.querySelector("[data-pleft]").textContent="Se han acabado los mensajes para este ejercicio.";return}
+    st.n++;put("me",q);const w=put("bot","Pensando…");lock(true);
+    const ctx=`Tema: ${TEMAS[e.tema]?TEMAS[e.tema].n:e.tema}\nEjercicio: ${e.enun.replace(/\$/g,"")}\n${e.opts?"Opciones: "+e.opts.map((o,i)=>"abcde"[i]+") "+o.tex).join("  ")+"\n":""}${e.graf?"Hay una gráfica: "+fnTex(e.graf.t,e.graf.p)+" (el alumno solo ve el dibujo)\n":""}Respuesta correcta: ${ansText(e)}\nÚltima respuesta del alumno: ${e._st.resp||"(todavía no ha contestado)"}\nIntentos fallidos: ${e._st.fails}\nSolución de referencia (no la des entera de golpe): ${e.pasos.join(" / ").replace(/\$/g,"")}`;
+    try{const j=await api({tipo:"profe",tema:e.tema,contexto:ctx,pregunta:q,historial:st.hist.slice(-12)});if(j.error==="clave"){w.remove();LS.set("auth",null);showLogin("Tu contraseña ya no es válida.");return}
+      const r=j.respuesta||"No he podido contestar. Prueba otra vez.";w.textContent=r.replace(/\*\*/g,"");st.hist.push({role:"user",content:q},{role:"assistant",content:r});
+      const left=Math.min(PROFE_MAX-st.n,typeof j.quedan==="number"?j.quedan:99);const el=box.querySelector("[data-pleft]");el.hidden=left>5;el.textContent=left<=0?"Se han acabado los mensajes con el profe.":`Quedan ${left} mensajes con el profe.`;
+      logEvent({evento:"profe",tema:e.tema,sub:q.slice(0,80)})}
+    catch(err){w.textContent="Ahora no hay conexión con el profe."}finally{lock(false)}};
+  box.querySelectorAll("[data-pc]").forEach(c=>c.addEventListener("click",()=>ask(c.textContent)));
+  box.querySelector("[data-pf]").addEventListener("submit",ev=>{ev.preventDefault();const i=box.querySelector("[data-pq]");const q=i.value.trim();if(q){i.value="";ask(q)}})}
+
+/* ---------- Arranque ---------- */
+async function checkUpdate(){if(location.protocol==="file:"||!navigator.onLine||page!=="inicio")return;try{const r=await fetch(location.href.split("#")[0].split("?")[0]+"?v="+Date.now(),{cache:"no-store"});const t=await r.text();
+  const m=t.match(/const APP_VERSION="([^"]+)"/);if(m&&m[1]>APP_VERSION&&page==="inicio")location.reload()}catch(e){}}
+window.addEventListener("focus",checkUpdate);
+function boot(){if(REGISTRO_URL&&!auth()){showLogin();return}render();if(online()){syncPull().then(()=>{if(page==="inicio")render()});flushLog()}}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
+
+</script></body></html>

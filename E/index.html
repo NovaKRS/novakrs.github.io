@@ -113,7 +113,9 @@ function distinct(n,a,b,noZero){const s=new Set();while(s.size<n){const v=rnd(a,
 function divisors(n){n=Math.abs(n);const d=[];for(let i=1;i<=n;i++)if(n%i===0)d.push(i);return d}
 // a x² + b x + c = 0, paso a paso como en clase
 function solve2(A,B,C,v="x"){const D=B*B-4*A*C;const st=[];
-  st.push(`$${v}=\\dfrac{-b\\pm\\sqrt{b^2-4ac}}{2a}=\\dfrac{${-B}\\pm\\sqrt{${P(B)}^2-4\\cdot ${P(A)}\\cdot ${P(C)}}}{2\\cdot ${P(A)}}=\\dfrac{${-B}\\pm\\sqrt{${D}}}{${2*A}}$`);
+  st.push(`Ecuación de 2º grado $a${v}^2+b${v}+c=0$. Identifico: $a=${A}$, $b=${B}$, $c=${C}$${B===0||C===0?" (si falta un término, su coeficiente es 0)":""}.`);
+  st.push(`Fórmula: $${v}=\\dfrac{-b\\pm\\sqrt{b^2-4ac}}{2a}=\\dfrac{-(${B})\\pm\\sqrt{${P(B)}^2-4\\cdot ${P(A)}\\cdot ${P(C)}}}{2\\cdot ${P(A)}}$`);
+  st.push(`Dentro de la raíz: $${P(B)}^2-4\\cdot ${P(A)}\\cdot ${P(C)}=${B*B}${-4*A*C>=0?"+":""}${-4*A*C}=${D}$. Así que $${v}=\\dfrac{${-B}\\pm\\sqrt{${D}}}{${2*A}}$`);
   if(D<0){st.push("El número de dentro de la raíz es negativo: no tiene soluciones reales.");return {st,r:[]}}
   const s=Math.sqrt(D);if(Math.abs(s-Math.round(s))>1e-9){st.push(`$\\sqrt{${D}}$ no es exacta.`);return {st,r:[(-B+s)/(2*A),(-B-s)/(2*A)]}}
   const si=Math.round(s);const r1=new Q(-B+si,2*A),r2=new Q(-B-si,2*A);
@@ -145,8 +147,8 @@ function signStudy(f,zeros,poles,op,exprTex){const pts=[...new Set([...zeros,...
   for(let i=0;i<bounds.length-1;i++){const a=bounds[i],b=bounds[i+1],t=testPt(a,b),v=f(t),sg=v>0?"+":"−";rows.push({a,b,t,v,sg});
     const ok=op===">"||op==="≥"?v>0:v<0;if(ok)sol.push([a,b,false,false])}
   if(op==="≥"||op==="≤")zeros.forEach(z=>{if(!poles.includes(z))sol.push([z,z,true,true])});
-  const html=`<table class="sgn"><tr><th>Intervalo</th>${rows.map(r=>`<td>${km_(ivTex(r.a,r.b))}</td>`).join("")}</tr><tr><th>Pruebo</th>${rows.map(r=>`<td>${km_("x="+qtexN(r.t))}</td>`).join("")}</tr><tr><th>Signo</th>${rows.map(r=>`<td class="${r.sg==="+"?"pos":"neg"}">${r.sg}</td>`).join("")}</tr></table>`;
-  const txt="Estudio de signos: "+rows.map(r=>`en ${ivTex(r.a,r.b).replace(/\\infty/g,"∞").replace(/\\ /g,"")} (pruebo x=${qtexN(r.t)}) sale ${r.sg}`).join("; ");
+  const html=`<table class="sgn"><tr><th>Intervalo</th>${rows.map(r=>`<td>${km_(ivTex(r.a,r.b))}</td>`).join("")}</tr><tr><th>Pruebo</th>${rows.map(r=>`<td>${km_("x="+qtexN(r.t))}</td>`).join("")}</tr><tr><th>Sale</th>${rows.map(r=>`<td>${km_(Math.abs(r.v)<1e4?qtexN(Math.round(r.v*1000)/1000):(r.v>0?"\\text{positivo}":"\\text{negativo}"))}</td>`).join("")}</tr><tr><th>Signo</th>${rows.map(r=>`<td class="${r.sg==="+"?"pos":"neg"}">${r.sg}</td>`).join("")}</tr></table>`;
+  const txt="Estudio de signos: "+rows.map(r=>`en ${ivTex(r.a,r.b).replace(/\\infty/g,"∞").replace(/\\ /g,"")} pruebo x=${qtexN(r.t)} y sale ${qtexN(Math.round(r.v*1000)/1000)}, signo ${r.sg}`).join("; ");
   return {rows,html,txt,sol:normInt(sol),pts}}
 const km_=t=>typeof km==="function"?km(t):t;   // en la app se dibuja con KaTeX
 
@@ -274,8 +276,10 @@ function g_dom(){const v=pick(["cociente","raiz","racional","racional3","raiz2",
     st=[`Racional: quito los valores que anulan el denominador. $x^{2}-${k*k}=0$ → $x=\\pm${k}$.`,`$\\mathrm{Dom}\\,f=\\mathbb{R}-\\{-${k},\\,${k}\\}$.`]}
   else if(v==="racional3"){const r1=nz(-3,3);let r2=nz(-4,4);if(r2===r1)r2=-r1||2;const c=fromRoots([r1,r2]);f=`\\dfrac{x+${rnd(1,5)}}{${polyTex(c)}}`;ans=excl([r1,r2]);const s=solve2(1,c[1],c[2]);
     st=[`Quito las raíces del denominador: $${polyTex(c)}=0$.`,...s.st,`$\\mathrm{Dom}\\,f=\\mathbb{R}-\\{${[r1,r2].sort((x,y)=>x-y).join(",\\,")}\\}$.`]}
-  else if(v==="raiz2"){const k=rnd(1,5);f=`\\sqrt{${k*k}-x^{2}}`;ans=[[-k,k,true,true]];const S=signStudy(x=>k*k-x*x,[-k,k],[],"≥");
-    st=[`$${k*k}-x^{2}\\geq0$. Puntos frontera: $x=\\pm${k}$.`,{html:S.html,txt:S.txt},`$\\mathrm{Dom}\\,f=[-${k},${k}]$.`]}
+  else if(v==="raiz2"){const k=rnd(1,5);f=`\\sqrt{${k*k}-x^{2}}`;ans=[[-k,k,true,true]];const S=signStudy(x=>x*x-k*k,[-k,k],[],"≤");
+    st=[`Índice par: lo de dentro tiene que ser $\\geq0$: $${k*k}-x^{2}\\geq0$.`,`Ordeno: $-x^{2}+${k*k}\\geq0$. El coeficiente de $x^{2}$ es negativo: como en clase, cambio el signo a **todo** y también el sentido de la desigualdad: $x^{2}-${k*k}\\leq0$.`,
+      `Puntos frontera: $x^{2}-${k*k}=0$ → $x^{2}=${k*k}$ → $x=${k}$ y $x=-${k}$.`,`Pruebo un número de cada trozo en $x^{2}-${k*k}$:`,{html:S.html,txt:S.txt},
+      `Busco $\\leq0$: el trozo con signo $-$, y los puntos frontera entran porque ahí vale 0 (corchete). $\\mathrm{Dom}\\,f=[-${k},${k}]$.`]}
   else{const r=distinct(2,-4,4).sort((x,y)=>x-y);const c=fromRoots(r);f=`\\sqrt{${polyTex(c)}}`;ans=[[-Infinity,r[0],false,true],[r[1],Infinity,true,false]];const S=signStudy(x=>evalPoly(c,x),r,[],"≥");
     st=[`$${polyTex(c)}\\geq0$. Puntos frontera: raíces $${r[0]}$ y $${r[1]}$.`,{html:S.html,txt:S.txt},`Las raíces entran (dan 0). $\\mathrm{Dom}\\,f=(-\\infty,${r[0]}]\\cup[${r[1]},+\\infty)$.`]}
   return {enun:`Calcula el dominio de $f(x)=${f}$`,tipo:"int",ans:normInt(ans),pista:"¿Qué no se puede hacer? Dividir entre 0 y hacer una raíz cuadrada de un negativo. Escribe el resultado como intervalo, por ejemplo (-∞,2]∪(5,+∞) o ℝ-{3}.",pasos:st}}
@@ -352,7 +356,7 @@ function g_ineq2(){const op=pick(OPS);const v=pick(["dos","dos","dos","neg","sin
   const S=signStudy(x=>evalPoly(C,x),zeros.slice().sort((a,b)=>a-b),[],opE);
   if(!zeros.length){const pos=evalPoly(C,0)>0;st.push(`Sin puntos frontera, el signo es el mismo en todo $\\mathbb{R}$: con $x=0$ vale $${evalPoly(C,0)}$, ${pos?"positivo":"negativo"}.`)}
   else st.push({html:S.html,txt:S.txt});
-  const ans=S.sol;st.push(`Busco $${opTex(opE)}0$${zeros.length&&(opE==="≥"||opE==="≤")?" (los puntos frontera entran porque ahí vale 0)":zeros.length?" (los puntos frontera no entran)":""}: $${intTex(ans)}$.`);
+  const ans=S.sol;st.push(`Busco $${opTex(opE)}0$${zeros.length&&(opE==="≥"||opE==="≤")?" (los puntos frontera entran porque ahí vale 0)":zeros.length?" (los puntos frontera no entran)":""}: $${intTex(ans)}$${!ans.length?" → no tiene solución":ans.length===1&&ans[0][0]===-Infinity&&ans[0][1]===Infinity?" → se cumple para cualquier número":""}.`);
   return {enun:`Resuelve: $${polyTex(c)}${opTex(op)}0$`,tipo:"int",ans,pista:"Busca los puntos frontera (las raíces) y estudia el signo antes, entre y después de ellos probando un número de cada trozo.",pasos:st}}
 function g_ineqpol(){const op=pick(OPS);let r;do{r=distinct(3,-4,4)}while(false);const c=fromRoots(r);const F=factorSteps(c);const S=signStudy(x=>evalPoly(c,x),r.slice().sort((a,b)=>a-b),[],op);
   return {enun:`Resuelve: $${polyTex(c)}${opTex(op)}0$`,tipo:"int",ans:S.sol,pista:"Factoriza con Ruffini para encontrar los puntos frontera y haz el estudio de signos.",
@@ -370,7 +374,8 @@ function g_irr(){const v=pick(["clase","clase","lineal","lineal"]);
   if(v==="clase"){const b=rnd(1,5),s=rnd(1,4);const r1=b+s,r2=b+1-s,a=b*b-r1*r2;const both=s===1;const sq=x=>Math.abs(x-b);
     return {enun:`Resuelve: $\\sqrt{${lin(a)}}+${b}=x$`,tipo:"set",ans:both?[r1,r2]:[r1],extra:both?[]:[r2],
       pista:"Deja la raíz sola en un lado, eleva al cuadrado los dos lados y comprueba SIEMPRE las soluciones en la ecuación del principio.",
-      pasos:[`Ordeno (dejo la raíz sola): $\\sqrt{${lin(a)}}=x-${b}$.`,`Elevo al cuadrado: $${lin(a)}=(x-${b})^{2}=x^{2}-${2*b}x+${b*b}$.`,`$${polyTex([1,-(2*b+1),b*b-a])}=0$`,...solve2(1,-(2*b+1),b*b-a).st,
+      pasos:[`Ordeno (dejo la raíz sola): $\\sqrt{${lin(a)}}=x-${b}$.`,`Elevo al cuadrado los dos lados. A la izquierda la raíz desaparece; a la derecha uso $(a-b)^2=a^2-2ab+b^2$: $${lin(a)}=(x-${b})^{2}=x^{2}-${2*b}x+${b*b}$.`,
+        `Paso todo al lado derecho (lo que pasa cambia de signo): $0=x^{2}-${2*b}x-x+${b*b}${a>0?"-"+a:a<0?"+"+(-a):""}$ → $${polyTex([1,-(2*b+1),b*b-a])}=0$`,...solve2(1,-(2*b+1),b*b-a).st,
         `Compruebo ¡SIEMPRE!: $x=${r1}$: $\\sqrt{${r1+a}}+${b}=${sq(r1)}+${b}=${r1}$ ✓`,
         `$x=${r2}$: $\\sqrt{${r2+a}}+${b}=${sq(r2)+b}$${both?" ✓":` $\\neq ${r2}$ ✗ → no es solución.`}`,`Solución: $x=${both?r1+"$ y $x="+r2:r1}$.`]}}
   // √(px+q) = cx + d
@@ -411,7 +416,10 @@ function g_expcambio(){for(let t=0;t<3000;t++){const B=pick([2,3]);const form=pi
       const xs=val.map(z=>Math.log(z)/Math.log(B));if(!val.length||xs.some(x=>Math.abs(x-Math.round(x))>1e-9))continue;
       return {enun:`Resuelve: $${B}^{${c}-x}-${B}^{x}${d>0?"+":""}${d}=0$`,tipo:"set",ans:xs.map(Math.round),pista:`Separa la potencia: ${B}^(${c}−x) = ${B}^${c} / ${B}^x. Después cambia ${B}^x = Z.`,
         pasos:[`**Propiedades de las potencias:** $${B}^{${c}-x}=\\dfrac{${B}^{${c}}}{${B}^{x}}=\\dfrac{${B**c}}{${B}^{x}}$.`,`**Cambio de variable:** $${B}^{x}=Z$ → $\\dfrac{${B**c}}{Z}-Z${d>0?"+":""}${d}=0$.`,
-          `**Resuelvo:** multiplico por $Z$: $${B**c}-Z^{2}${d>0?"+":""}${d}Z=0$ → $Z^{2}${M>0?"+":""}${M===1?"":M===-1?"-":M}Z${N}=0$.`,...solve2(1,M,N,"Z").st,
+          `**Quito el denominador:** multiplico **todos** los términos por $Z$ (si multiplicas los dos lados de una igualdad por lo mismo, sigue siendo cierta): $\\dfrac{${B**c}}{Z}\\cdot Z-Z\\cdot Z${d>0?"+":"-"}${Math.abs(d)}\\cdot Z=0\\cdot Z$`,
+          `$\\dfrac{${B**c}}{Z}\\cdot Z=${B**c}$ (la $Z$ de arriba y la de abajo se van), $Z\\cdot Z=Z^{2}$ y $0\\cdot Z=0$. Queda: $${B**c}-Z^{2}${seqTex([[d,"Z"]]).replace(/^(?=[^-])/,"+")}=0$`,
+          `Ordeno de mayor a menor grado: $-Z^{2}${seqTex([[d,"Z"]]).replace(/^(?=[^-])/,"+")}+${B**c}=0$`,
+          `Multiplico todo por $-1$ (es lo mismo que cambiar todos los signos) para que $Z^{2}$ quede positivo: $${seqTex([[1,"Z^{2}"],[M,"Z"],[N,""]])}=0$`,...solve2(1,M,N,"Z").st,
           `**Deshago el cambio:** ${Z.map(z=>z>0?`$Z=${z}$ → $${B}^{x}=${z}=${B}^{${Math.round(Math.log(z)/Math.log(B))}}$ → $x=${Math.round(Math.log(z)/Math.log(B))}$`:`$Z=${qtexN(z)}$ → $${B}^{x}=${qtexN(z)}$ → no tiene solución (una potencia de base positiva siempre es positiva)`).join(" ; ")}.`]}}
     const al=pick([-1,0,0,1,2]),be=pick([-1,0,0,1,2]),m=nz(-12,12),n=nz(-30,30);// B^{2x+al} + m B^{x+be} + n = 0  → B^al Z² + m B^be Z + n = 0
     const A=B**al,M=m*B**be,N=n;const D=M*M-4*A*N;if(D<0)continue;const s=Math.sqrt(D);const Z=[(-M+s)/(2*A),(-M-s)/(2*A)];const val=Z.filter(z=>z>1e-12);if(!val.length)continue;
@@ -425,7 +433,7 @@ function g_expcambio(){for(let t=0;t<3000;t++){const B=pick([2,3]);const form=pi
     const zEq=`${al===0?"Z^{2}":al>0?`${B**al}Z^{2}`:`\\dfrac{Z^{2}}{${B**-al}}`}${m>0?"+":"-"}${be===0?(Math.abs(m)===1?"":Math.abs(m))+"Z":be>0?`${Math.abs(m)*B**be}Z`:`\\dfrac{${Math.abs(m)===1?"":Math.abs(m)}Z}{${B**-be}}`}${n>0?"+":""}${n}=0`;
     return {enun:`Resuelve: $${enun}$`,tipo:"set",ans:xs.map(Math.round),pista:`Usa las propiedades de las potencias para que todo quede en función de ${B}^x, y haz el cambio ${B}^x = Z.`,
       pasos:[`**Propiedades de las potencias:** ${prop}.`,`**Cambio de variable:** $${B}^{x}=Z$ → $${zEq}$.`,
-        `**Resuelvo la ecuación${L>1?` (multiplico por ${L} para quitar denominadores)`:""}:** $${polyTex([Math.round(IA),Math.round(IM),Math.round(IN)],"Z")}=0$`,...Zs.st,
+        ...(L>1?[`**Quito denominadores:** multiplico **todos** los términos por ${L} (si multiplicas los dos lados de una igualdad por lo mismo, sigue siendo cierta). Cada fracción $\\dfrac{\\ldots}{${L}}$ multiplicada por ${L} pierde el denominador: queda $${polyTex([Math.round(IA),Math.round(IM),Math.round(IN)],"Z")}=0$`]:[`**Resuelvo** $${polyTex([Math.round(IA),Math.round(IM),Math.round(IN)],"Z")}=0$`]),...Zs.st,
         `**Deshago el cambio:** ${Z.map(z=>z>0?`$Z=${qtexN(z)}$ → $${B}^{x}=${qtexN(z)}=${B}^{${Math.round(Math.log(z)/Math.log(B))}}$ → $x=${Math.round(Math.log(z)/Math.log(B))}$`:`$Z=${qtexN(z)}$ → $${B}^{x}=${qtexN(z)}$ → no tiene solución`).join(" ; ")}.`]}}
   return g_expsimple()}
 function g_expvarios(){for(let t=0;t<500;t++){const B=pick([2,3]);const k=pick([2,3,3]);const offs=distinct(k,-2,2).sort((a,b)=>b-a);const x0=rnd(0,5);
@@ -775,7 +783,7 @@ function REPASO_build(){const S=(f,z,p,op)=>{const s=signStudy(f,z,p,op);return 
  {id:"L3c",tema:"logprop",enun:"Sabiendo que $\\log2\\approx0{,}3$ y $\\log3\\approx0{,}5$, calcula $\\log\\dfrac34$",tipo:"num",ans:-.1,tol:.011,ansTxt:"-0,1",pista:"4 = 2²",pasos:["$\\log\\dfrac34=\\log3-2\\log2=0{,}5-0{,}6=-0{,}1$."]}]}
 
 /* ===== App ===== */
-const APP_VERSION="2026-12-05.1";
+const APP_VERSION="2026-12-05.2";
 // Dirección del script de Google de E (Implementar > Aplicación web). Vacía = la app funciona sin cuenta y sin profe.
 const REGISTRO_URL="https://script.google.com/macros/s/AKfycbyESJCxtYv3xiYEX3lX1k08F7_S1Fg-ps8NTqlS412kt4aqQdSuDX-G44yjoqKkgp4Hzg/exec";
 const $=s=>document.querySelector(s);
@@ -1046,7 +1054,7 @@ function chipsFor(id,e){const P=PROF[id];const c=[];
   if(!P.cita)c.push("No sé por dónde empezar","No entiendo el enunciado");
   if(e._st&&e._st.tries.length)c.push("¿Dónde me he equivocado?");
   if(P.cita)c.push("¿Por qué se hace esto?","¿De dónde sale este resultado?");
-  if(P.n)c.push("Sigo sin entenderlo","Explícamelo de otra forma","Ponme un ejemplo más fácil");
+  if(P.n)c.push("Ve más despacio: te saltas pasos","Sigo sin entenderlo","Ponme un ejemplo más fácil");
   return [...new Set(c)].slice(0,5)}
 function drawChips(id,e){const box=document.getElementById(id+"p");if(!box)return;const ch=box.querySelector("[data-chips]");ch.innerHTML=chipsFor(id,e).map(t=>`<button type="button" class="chip">${esc(t)}</button>`).join("");
   ch.querySelectorAll(".chip").forEach(c=>c.onclick=()=>profeAsk(id,e,c.textContent))}

@@ -1116,6 +1116,7 @@ function viewQuiz(key){
   const q=qs[i];
   {const L=lessonFor(key);if(L&&!isPureTest()&&!state.answered){if(!state.lessonChk){state.lessonChk=true;if(lessonDue(L))state.lessonPending="al empezar"}
     if(state.lessonPending){const why=state.lessonPending;state.lessonPending=null;state.lessonShown=true;if(lessonN(L)<2)setTimeout(()=>showLesson(L,why,()=>{state.t0=Date.now()}),250)}}}
+  try{predHook(key,qs)}catch(e){}
   if(!isPureTest()&&!q.retry&&!q.vf&&!state.answered&&(state.stuckN||0)<2&&isStuck(q))return stuckCard(key,D,q);
   calmaApply(q);
   if(q.wr===undefined){const r0=q.o&&q.o[0]||"";q.wr=key==="biot"&&!isPureTest()&&!!q.o&&!q.retry||(key==="bio1"||key==="bio2")&&!isPureTest()&&!!q.o&&!q.vf&&!q.retry&&!q.gen&&r0.length<=28&&r0.split(" ").length<=3&&!/\d/.test(r0)&&!/^(sí|si|no|verdadero|falso)$/i.test(r0)&&!/^(sí|si|no)\b/i.test(r0)&&state.i%2===0}
@@ -1201,7 +1202,7 @@ function stuckCard(key,D,q){const right=q.o[0];const ex=EXPL[q.q]||esc(q.e||"");
   bindProfe("profe-s",D.title+" · "+q.t,()=>`Pregunta que se le resiste: ${q.q} | Respuesta correcta: ${right} | La ha fallado varias veces y la app ya le ha enseñado la respuesta: explícale directamente por qué es esa. | Aquí no tiene que contestar nada: cuando lo entienda, pulsa «Entendido, sigo».`);
   $("#sgo").addEventListener("click",()=>{stopSpeak();state.stuckN=(state.stuckN||0)+1;const cand=Math.random()<.5?right:q.o[1+Math.floor(Math.random()*(q.o.length-1))];
     state.qs.push(Object.assign({},q,{retry:true,vf:cand,opts:null}));state.ans.push("ns");logEvent({evento:"pregunta atascada explicada",materia:D.title,sub:q.q});state.i++;viewQuiz(key)});$("#sgo").focus()}
-function quizEnd(key,D){
+function quizEnd0(key,D){
   const all=state.qs,idx=all.map((q,j)=>j).filter(j=>!all[j].retry),qs=idx.map(j=>all[j]),ans=idx.map(j=>state.ans[j]),ok=ans.filter(a=>a==="ok").length,ns=ans.filter(a=>a==="ns").length;
   const fixed=all.filter((q,j)=>q.retry&&state.ans[j]==="ok").length,retr=all.filter(q=>q.retry).length;
   const temas={};qs.forEach((q,j)=>{temas[q.t]=temas[q.t]||{ok:0,total:0};temas[q.t].total++;if(ans[j]==="ok")temas[q.t].ok++});
@@ -1620,7 +1621,7 @@ function deviceInfo(){let id=LS.get("dev",null);if(!id){id="d"+Math.random().toS
   const ua=navigator.userAgent;const so=/CrOS/.test(ua)?"ChromeOS (Chromebook)":/Android/.test(ua)?"Android":/iPhone|iPad|iPod/.test(ua)?"iOS":/Windows/.test(ua)?"Windows":/Mac OS X/.test(ua)?"macOS":/Linux/.test(ua)?"Linux":"Otro";
   const nav=/Edg\//.test(ua)?"Edge":/OPR\//.test(ua)?"Opera":/Firefox\//.test(ua)?"Firefox":/Chrome\//.test(ua)?"Chrome":/Safari\//.test(ua)?"Safari":"Otro";
   return {id,so,nav,movil:/Mobi|Android|iPhone/.test(ua),pantalla:screen.width+"x"+screen.height,ver:APP_VERSION}}
-const APP_VERSION="2026-12-05.2";
+const APP_VERSION="2026-12-05.3";
 function authFailed(){LS.set("auth",null);showLogin("Tu contraseña ya no es válida. Vuelve a escribirla.")}
 function showLogin(msg){const m=$("#login");m.hidden=false;$("#infbtn").hidden=true;
   m.innerHTML=`<div class="login-box"><h1>Mi práctica diaria</h1><p>Escribe tu contraseña para empezar. Así tu progreso se guarda y puedes seguir en cualquier dispositivo.</p>
@@ -2859,7 +2860,7 @@ async function exCorrect(s){const X=state.ex;X.done=true;X.min=Math.round((Date.
     preguntas:X.items.map((it,n)=>`${n+1}) ${it.tema}: ${String(sc[it.id].p).replace(".",",")}/${String(it.pts).replace(".",",")}`+sc[it.id].det.filter(d=>d.ok!=="bien").map(d=>` [${String(d.l).replace(/<[^>]+>/g,"").slice(0,40)}: escribió «${String(d.v).slice(0,60)}»]`).join("")).join(" | "),
     fuera:state.awayN?state.awayN+" veces, "+Math.round(state.awayS||0)+" s en total":""});
   persist();exResult(s)}
-function exResult(s){const X=state.ex,sc=X.sc,a=$("#app");const prev=results.filter(r=>r.key==="ex-"+s).slice(1,4);
+function exResult0(s){const X=state.ex,sc=X.sc,a=$("#app");const prev=results.filter(r=>r.key==="ex-"+s).slice(1,4);
   const msg=X.nota>=7?"¡Muy bien! Así se aprueba con nota.":X.nota>=5?"¡Aprobado! Mira abajo qué te ha faltado para subir.":"Todavía no llega, pero ahora sabemos exactamente qué repasar.";
   a.innerHTML=`<div data-s="${X.s}" class="wrap" style="gap:16px"><button class="back" data-go="inicio">← Volver</button><span class="qtag">${SNAME[X.s]} · examen de práctica</span>
    <section class="card"><div class="row" style="gap:18px"><span class="big">${X.nota.toLocaleString("es-ES")}</span><p>${msg}</p></div>
@@ -3875,7 +3876,7 @@ setInterval(alarmWatch,1000);
 /* ---------- Inicio: la práctica de hoy y pocas opciones ---------- */
 let lastDay=todayStr();
 setInterval(()=>{const t=todayStr();if(t!==lastDay){lastDay=t;if(t>=CONT_FROM)contDay(t);if(NOTASK.test(curHash||"inicio"))render()}},30000);
-function viewHome(){
+function viewHome0(){
   const t=todayStr();const pd=planDay();let today="";
   if(pd){const d=pd.d;const nDone=d.b.filter((b,i)=>planDone[d.d+"#"+i]).length,tot=d.b.length;const ef=efmToday(),goal=goalMin(d.d);const pct=Math.min(100,Math.round(100*ef/goal));const allDone=tot&&nDone>=tot;
     today=xpHtml()+`<section class="card today">
@@ -4596,6 +4597,47 @@ function nrmD(t){return nrm(t).replace(/ch/g,"\u0001").replace(/h/g,"").replace(
   .replace(/c([ei])/g,"z$1").replace(/qu/g,"k").replace(/c(?=[aour]|l|$|[^eih])/g,"k").replace(/g([ei])/g,"j$1").replace(/gu([ei])/g,"g$1").replace(/x/g,"ks").replace(/(.)\1/g,"$1")}
 function dysEq(a,b){const A=nrmD(a),B=nrmD(b);if(!A||!B)return false;if(A===B)return true;return B.length>=8&&lev(A,B)<=1}
 function chkScore(k,v){if(k&&k.t==="near"&&state.ex&&state.ex.s!=="ing"&&v&&[].concat(k.v).some(o=>dysEq(v,o)))return 1;return chkScore1(k,v)}
+
+
+/* ====================== v19: perspectiva — predicción en cada prueba, nota estimada de examen y comparación con noviembre ====================== */
+/* ---------- 1) Antes de cada prueba dice cuántas cree que acertará; al final ve las dos cosas juntas ---------- */
+function askPred(n,done){if(document.querySelector(".modal.pred"))return;
+  const m=modalBox(`<h2>Antes de empezar</h2><p>Son <b>${n} preguntas</b>. ¿Cuántas crees que vas a acertar a la primera?</p>
+    <div class="row" style="flex-wrap:wrap;gap:6px">${Array.from({length:n+1},(_,k)=>`<button class="btn ghost small" data-p="${k}" style="min-width:44px">${k}</button>`).join("")}</div>
+    <p class="small muted">No pasa nada si fallas la predicción: sirve para que veas cómo lo llevas de verdad.</p>`);
+  m.classList.add("pred");m.querySelectorAll("[data-p]").forEach(b=>b.addEventListener("click",()=>{m.remove();done(+b.dataset.p)}))}
+function predHook(key,qs){if(state.pred!==undefined||state.answered||(state.ans||[]).length||state.i!==0)return;state.pred=null;
+  const n=qs.filter(q=>!q.retry).length,S0=state;const go=()=>{if(state!==S0||curHash!=="diag-"+key)return;if(document.querySelector(".modal.lesson")){setTimeout(go,600);return}askPred(n,p=>{if(state!==S0)return;state.pred=p;state.t0=Date.now();try{persist()}catch(e){}})};setTimeout(go,450)}
+function quizEnd(key,D){quizEnd0(key,D);try{const p=state.pred;if(p==null||state.predShown)return;state.predShown=true;
+  const all=state.qs,ok=all.filter((q,j)=>!q.retry&&state.ans[j]==="ok").length,n=all.filter(q=>!q.retry).length;
+  const diff=ok-p,msg=diff<=-2?"Te ha salido peor de lo que creías. Justo lo que has fallado es lo que más te conviene repasar.":diff>=2?"¡Mejor de lo que pensabas! Lo sabes más de lo que crees.":"Has calculado bien cómo lo llevas.";
+  const big=document.querySelector("#app .big");const html=`<div class="fb ${diff<=-2?"ko":diff>=2?"ok":"ns"}" style="margin-top:8px"><strong>Dijiste que acertarías ${p}. Has acertado ${ok} de ${n}.</strong>${msg}</div>`;
+  if(big&&big.parentElement)big.parentElement.insertAdjacentHTML("afterend",html);
+  logEvent({evento:"predicción",materia:D.title,sub:`dijo ${p} · acertó ${ok} de ${n}`})}catch(e){}}
+
+/* ---------- 2) Nota estimada del examen de recuperación (una vez al día, en Inicio) ---------- */
+const EXP={bio:{nov:3.65,items:[["b1","Preguntas cortas",4,.4],["b2","Clasifica",1,.6],["b3","Capas de la Tierra",1,.1],["b4","Rocas sedimentarias",1,.4],["b5","¿Qué es el ciclo del agua?",1,.35],["b6","Procesos del ciclo del agua",1,.35],["b7","Cuenta lo que sepas",1,.6]]},
+ mat:{nov:1.05,items:[["m1","Combinadas",2,0],["m2","MCD y mcm",1.25,.4],["m3","Potencias con exponente negativo",1.5,0],["m4","Valor absoluto y opuesto",.5,.5],["m5","Criterios de divisibilidad",1.25,0],["m6","Problemas de años",1,0],["m7","Problema de mcm",1,0],["m8","Problema de MCD",1,0],["m9","Primos y MCD",.5,.6]]}};
+const EXP_T0=Date.parse("2026-12-05T00:00:00");
+function expToday(){const t=todayStr();return results.filter(r=>r.ts&&new Date(r.ts).toISOString&&dsOf(r.ts)===t)}
+function dsOf(ts){const d=new Date(ts);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function expEstimate(s){const E=EXP[s];if(!E)return null;const base={},src={};E.items.forEach(([id,t,pts,nov])=>{base[id]=nov;src[id]="noviembre"});
+  const ex=results.find(r=>r.key==="ex-"+s&&r.ts>=EXP_T0&&r.temas);if(ex)E.items.forEach(([id,t,pts])=>{const v=ex.temas[t];if(v&&v.total){base[id]=v.ok/v.total;src[id]="examen de práctica"}});
+  const T=expToday();const acc=(keys,temas,min)=>{let ok=0,tot=0;T.forEach(r=>{if(!keys.includes(r.key))return;if(temas){temas.forEach(x=>{const v=r.temas&&r.temas[x];if(v){ok+=v.ok;tot+=v.total}})}else{ok+=r.ok||0;tot+=r.total||0}});return tot>=min?ok/tot:null};
+  const today=s==="bio"?{b1:acc(["bio1","bio2","bio3","biot","rocas"],null,8),b2:acc(["biot"],["Rocas"],3)}
+   :{m1:acc(["combinadas"],null,5),m2:acc(["mat1"],["MCD y mcm"],2),m3:acc(["mat3"],["Negativo"],3),m4:acc(["mat2"],["Valor absoluto y opuesto"],2),m5:acc(["mat1"],["Criterios"],2),m6:acc(["problemas"],null,3),m7:acc(["mat1"],["Problemas"],2),m8:acc(["mat1"],["Problemas"],2),m9:acc(["mat1"],["Primos y factores"],2)};
+  Object.entries(today).forEach(([id,v])=>{if(v!=null){base[id]=v;src[id]="lo de hoy"}});
+  let nota=0,gap=null;E.items.forEach(([id,t,pts])=>{nota+=pts*base[id];const miss=pts*(1-base[id]);if(!gap||miss>gap.miss)gap={t,miss,pts}});
+  return {nota:Math.round(nota*10)/10,gap,src,nov:E.nov}}
+function expCard(){const F=REC_FECHAS.filter(f=>f.fecha>=todayStr()&&EXP[f.s]);if(!F.length)return "";
+  const rows=F.map(f=>{const e=expEstimate(f.s);if(!e)return "";const d=new Date(f.fecha+"T12:00").toLocaleDateString("es-ES",{weekday:"long",day:"numeric"});
+    return `<p style="margin:4px 0"><b>${SNAME[f.s]}</b> (${d}): <b style="font-size:1.25rem">${e.nota.toLocaleString("es-ES")}</b> <span class="small muted">· en noviembre, ${e.nov.toLocaleString("es-ES")}</span><br><span class="small">Donde más puntos puedes ganar: <b>${esc(e.gap.t)}</b> (vale ${String(e.gap.pts).replace(".",",")}).</span></p>`}).join("");
+  return `<section class="card" id="expcard"><h3 style="margin:0 0 4px">Si el examen fuera hoy</h3>${rows}<p class="small muted" style="margin:6px 0 0">Es una estimación con lo que has hecho hoy a la primera, tu último examen de práctica y el de noviembre. En el examen hay que escribir más que en las pruebas de la app.</p></section>`}
+function viewHome(){viewHome0();try{if(document.querySelector("#expcard"))return;const c=expCard();if(!c)return;const first=document.querySelector("#app .wrap section.card")||document.querySelector("#app section");if(first)first.insertAdjacentHTML("beforebegin",c)}catch(e){}}
+
+/* ---------- 3) Examen de práctica: comparar con la nota de noviembre ---------- */
+function exResult(s){exResult0(s);try{const E=EXP[s];if(!E||!state.ex)return;const row=[...document.querySelectorAll("#app .row")].find(r=>r.querySelector(".big"));if(!row)return;
+  const n=state.ex.nota,d=Math.round((n-E.nov)*10)/10;row.insertAdjacentHTML("afterend",`<p><b>En noviembre, en el examen de verdad: ${E.nov.toLocaleString("es-ES")}. Hoy: ${n.toLocaleString("es-ES")}</b> (${d>=0?"+":""}${d.toLocaleString("es-ES")}).</p>`)}catch(e){}}
 
 bootV9();
 </script>

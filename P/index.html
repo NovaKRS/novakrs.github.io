@@ -1178,7 +1178,7 @@ function viewQuiz(key){
   function autoHelp(){if(isPureTest()||(state.rush||0)>=1)return;state.autoN=state.autoN||0;if(state.autoN>=1)return;const pb=document.getElementById("profe-q");if(!pb||!pb._ask||pb.dataset.auto)return;pb.dataset.auto=1;state.autoN++;pb._open();pb._ask(D.s==="mat"?"Enséñame cómo se hace":"Explícamelo")}
   if(q.vf){$("#opts").querySelectorAll("[data-vf]").forEach(b=>b.addEventListener("click",()=>{const said=b.dataset.vf==="1",truth=q.vf===right;const ok=said===truth;$("#opts").querySelectorAll(".opt").forEach(x=>x.disabled=true);b.classList.add(ok?"right":"wrong");finish(ok?"ok":"ko")}))}
   else if(q.wr&&$("#wf")){const wi=$("#win");wi.focus();$("#wf").addEventListener("submit",e=>{e.preventDefault();const v=wi.value.trim();if(!v)return;wi.disabled=true;state.pick=v;
-      const strip=t=>nrm(t).replace(/^(en |de )?(el |la |los |las |un |una )?/,"");const okW=near(strip(v),[strip(q.o[0])])||nrm(v).includes(strip(q.o[0]));
+      const strip=t=>nrm(t).replace(/^(en |de )?(el |la |los |las |un |una )?/,"");const okW=near(strip(v),[strip(q.o[0])])||nrm(v).includes(strip(q.o[0]))||(D.s!=="ing"&&dysEq(strip(v),strip(q.o[0])));
       finish(okW?"ok":"ko");if(okW&&!exact(strip(v),[strip(q.o[0])])){const f=$("#fb .fb");if(f)f.insertAdjacentHTML("beforeend",`<br><span class="small">Vale. Se escribe así: <b>${esc(q.o[0])}</b></span>`)}})}
   else if(q.opts){$("#opts").querySelectorAll(".opt").forEach(b=>b.addEventListener("click",()=>{
     const val=q.opts[+b.dataset.o];const ok=val===q.o[0];state.pick=val;
@@ -1620,7 +1620,7 @@ function deviceInfo(){let id=LS.get("dev",null);if(!id){id="d"+Math.random().toS
   const ua=navigator.userAgent;const so=/CrOS/.test(ua)?"ChromeOS (Chromebook)":/Android/.test(ua)?"Android":/iPhone|iPad|iPod/.test(ua)?"iOS":/Windows/.test(ua)?"Windows":/Mac OS X/.test(ua)?"macOS":/Linux/.test(ua)?"Linux":"Otro";
   const nav=/Edg\//.test(ua)?"Edge":/OPR\//.test(ua)?"Opera":/Firefox\//.test(ua)?"Firefox":/Chrome\//.test(ua)?"Chrome":/Safari\//.test(ua)?"Safari":"Otro";
   return {id,so,nav,movil:/Mobi|Android|iPhone/.test(ua),pantalla:screen.width+"x"+screen.height,ver:APP_VERSION}}
-const APP_VERSION="2026-12-05.1";
+const APP_VERSION="2026-12-05.2";
 function authFailed(){LS.set("auth",null);showLogin("Tu contraseña ya no es válida. Vuelve a escribirla.")}
 function showLogin(msg){const m=$("#login");m.hidden=false;$("#infbtn").hidden=true;
   m.innerHTML=`<div class="login-box"><h1>Mi práctica diaria</h1><p>Escribe tu contraseña para empezar. Así tu progreso se guarda y puedes seguir en cualquier dispositivo.</p>
@@ -4485,7 +4485,7 @@ function viewTipo(){viewTipo0();try{lessonAtStart(LESSONS.mcd)}catch(e){}}
 function viewCombinadas(){viewCombinadas0();try{lessonAtStart(LESSONS.esc)}catch(e){}}
 
 /* ---------- Comprobaciones nuevas para los exámenes de práctica ---------- */
-function chkScore(k,v){if(k&&k.t==="set"){const a=[...new Set(String(v||"").replace(/[.](?=\d{3})/g,"").match(/\d+/g)||[])].map(Number);if(!a.length)return 0;const ok=a.filter(x=>k.v.includes(x)).length,bad=a.length-ok;return ok===k.v.length&&!bad?1:ok>=k.v.length/2&&!bad?.5:0}
+function chkScore1(k,v){if(k&&k.t==="set"){const a=[...new Set(String(v||"").replace(/[.](?=\d{3})/g,"").match(/\d+/g)||[])].map(Number);if(!a.length)return 0;const ok=a.filter(x=>k.v.includes(x)).length,bad=a.length-ok;return ok===k.v.length&&!bad?1:ok>=k.v.length/2&&!bad?.5:0}
   if(k&&k.t==="anio"){const t=String(v||"").toLowerCase().replace(/[−–]/g,"-");let n=NaN;const m=t.match(/(\d+)\s*(a|d)\s*\.?\s*(de\s*)?c/);if(m)n=m[2]==="a"?-(+m[1]):+m[1];else n=nInt(t);return n===k.v?1:0}
   if(k&&k.t==="powpos"){const p=powParse(v);if(!p)return 0;const [B,E]=k.v;const same=p.e===E&&(p.b===B||(E%2===0&&Math.abs(p.b)===Math.abs(B)));if(!same)return 0;return E<0&&!p.pos?.5:1}
   return chkScore0(k,v)}
@@ -4589,6 +4589,13 @@ function exMat(){const it=[];
    it.push({id:"m9",tema:"Primos y MCD",pts:.5,enun:"Responde de forma justificada.",campos:[{l:`¿Cuál es el MCD de ${C[0]} y ${C[1]}?`,w:.25,chk:{t:"int",v:1},sol:`1: ${C[0]} = ${factorStr(C[0])} y ${C[1]} = ${factorStr(C[1])} no tienen factores comunes`}],
     preguntas:[{q:"Escribe un ejemplo de número primo e indica por qué lo es.",claves:["un número primo correcto (2, 3, 5, 7, 11, 13…)","solo se puede dividir entre 1 y entre sí mismo"],kw:[["2","3","5","7","11","13","17","19","23"],["1","si mismo","divisible","dividir"]],pts:.25}]})}
   return {s:"mat",title:"Examen de práctica: Matemáticas",sub:"Temas 1, 2 y 3 (como el examen adaptado)",items:it}}
+
+
+/* ====================== v18: la ortografía típica de la dislexia no cuenta como fallo (b/v, c/z, ll/y, h…) ====================== */
+function nrmD(t){return nrm(t).replace(/ch/g,"\u0001").replace(/h/g,"").replace(/\u0001/g,"ch").replace(/v/g,"b").replace(/w/g,"b").replace(/ll/g,"y").replace(/rr/g,"r")
+  .replace(/c([ei])/g,"z$1").replace(/qu/g,"k").replace(/c(?=[aour]|l|$|[^eih])/g,"k").replace(/g([ei])/g,"j$1").replace(/gu([ei])/g,"g$1").replace(/x/g,"ks").replace(/(.)\1/g,"$1")}
+function dysEq(a,b){const A=nrmD(a),B=nrmD(b);if(!A||!B)return false;if(A===B)return true;return B.length>=8&&lev(A,B)<=1}
+function chkScore(k,v){if(k&&k.t==="near"&&state.ex&&state.ex.s!=="ing"&&v&&[].concat(k.v).some(o=>dysEq(v,o)))return 1;return chkScore1(k,v)}
 
 bootV9();
 </script>

@@ -60,6 +60,7 @@ table.sgn{border-collapse:collapse;margin:6px 0;font-size:.92rem;max-width:100%;
 .qcita{font-size:.8rem;opacity:.85;border-left:3px solid rgba(255,255,255,.7);padding-left:6px;margin-bottom:4px}
 .pmsg p{margin:0 0 .75em}.pmsg p:last-child{margin:0}.pmsg.bot{white-space:normal;line-height:1.65;padding:12px 16px}.pmsg.bot .pstep{display:flex;gap:10px;margin:0 0 .8em}.pmsg.bot .pstep>div{flex:1;min-width:0}.pmsg{min-width:0;overflow-wrap:break-word}.pmsg.bot .pstep:last-child{margin:0}.pmsg.bot .pn{flex:none;width:1.6em;height:1.6em;border-radius:50%;background:var(--accent);color:#fff;font-size:.8rem;font-weight:600;display:flex;align-items:center;justify-content:center;margin-top:.15em}.pmsg.bot .peq{margin:.2em 0 .8em;overflow-x:auto}.pmsg.bot .peq .katex-display{margin:.3em 0}
 .plan summary{cursor:pointer;color:var(--accent);font-size:.9rem}.plan textarea{width:100%;margin-top:6px;font-family:var(--body)}
+.nota{font-family:var(--display);font-weight:700;font-size:1.8rem;padding:2px 14px;border-radius:12px}.nota.ap{background:var(--okbg);color:var(--ok)}.nota.sus{background:var(--kobg);color:var(--ko)}
 h2.grp{font-size:1.05rem;color:var(--soft);margin-top:8px}
 #selask{position:absolute;z-index:30;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 .sol .katex-display{overflow-x:auto;overflow-y:hidden}.steps .stx{overflow-x:auto}
@@ -790,7 +791,7 @@ function REPASO_build(){const S=(f,z,p,op)=>{const s=signStudy(f,z,p,op);return 
  {id:"L3c",tema:"logprop",enun:"Sabiendo que $\\log2\\approx0{,}3$ y $\\log3\\approx0{,}5$, calcula $\\log\\dfrac34$",tipo:"num",ans:-.1,tol:.011,ansTxt:"-0,1",pista:"4 = 2²",pasos:["$\\log\\dfrac34=\\log3-2\\log2=0{,}5-0{,}6=-0{,}1$."]}]}
 
 /* ===== App ===== */
-const APP_VERSION="2026-12-05.6";
+const APP_VERSION="2026-12-05.7";
 // Dirección del script de Google de E (Implementar > Aplicación web). Vacía = la app funciona sin cuenta y sin profe.
 const REGISTRO_URL="https://script.google.com/macros/s/AKfycbyESJCxtYv3xiYEX3lX1k08F7_S1Fg-ps8NTqlS412kt4aqQdSuDX-G44yjoqKkgp4Hzg/exec";
 const $=s=>document.querySelector(s);
@@ -976,6 +977,22 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 // Reloj: solo cuenta mientras la app está a la vista
 setInterval(()=>{if(document.visibilityState!=="visible")return;if(page==="simulacro"&&SIM&&!SIM.done)SIM.acc+=1000;else if(CUR&&CUR._st&&!CUR._st.done&&document.getElementById(CUR._id))CUR._st.acc+=1000},1000);
 
+/* ---------- Nota estimada: «si el examen fuera hoy» ---------- */
+// Cada apartado del simulacro vale lo mismo que en el examen; se multiplica por el acierto a la primera de ese tema (últimos 10).
+function notaEstimada(){let pts=0,cub=0;const flojos=[],sin=[];
+  SIM_PLAN.forEach(([n,list,w])=>list.forEach(([t],i)=>{const s=stats[t];const k=s?s.h.length:0;
+    if(k<2){sin.push(t);return}const a=acc(t);pts+=w[i]*a;cub+=w[i];if(a<.5)flojos.push([t,w[i]*(1-a)])}));
+  if(cub<2)return null;const nota=pts/cub*10;
+  return {nota,cub:cub/10,sin:[...new Set(sin)],flojos:[...new Map(flojos.sort((x,y)=>y[1]-x[1]).map(f=>[f[0],f])).keys()].slice(0,3)}}
+function notaHtml(){const N=notaEstimada();const last=sims[sims.length-1];
+  if(!N)return `<section class="card"><h2>Si el examen fuera hoy…</h2><p class="muted">Haz unos cuantos ejercicios de varios temas y aquí verás tu nota estimada.</p></section>`;
+  const n=N.nota.toFixed(1).replace(".",",");const pct=Math.round(N.cub*100);
+  return `<section class="card"><div class="top"><h2>Si el examen fuera hoy…</h2><span class="nota ${N.nota>=5?"ap":"sus"}">${n}</span></div>
+   <p class="small">Nota estimada sobre 10, con el reparto de puntos del examen y lo que aciertas <b>a la primera</b>. En el examen de verdad también puntúa el planteamiento, así que es una estimación exigente.</p>
+   <p class="small muted">Calculada con los temas que valen el ${pct} % de la nota${pct<60?" (todavía poco fiable: practica más temas)":""}.${N.sin.length?` Sin datos aún: ${N.sin.map(t=>TEMAS[t].n).join(", ")}.`:""}</p>
+   ${N.flojos.length?`<p class="small">Lo que más nota te quita: ${N.flojos.map(t=>`<button class="linkb" data-go="tema-${t}">${esc(TEMAS[t].n)}</button>`).join(", ")}.</p>`:""}
+   ${last?`<p class="small muted">Tu último simulacro: <b>${last.nota.toFixed(1).replace(".",",")}</b> (${last.f.slice(8,10)}/${last.f.slice(5,7)}). El simulacro es la medida más fiable.</p>`:`<p class="small muted">Para una medida más fiable, haz un simulacro.</p>`}</section>`}
+
 /* ---------- Navegación ---------- */
 let page="inicio";
 function go(p){if(SAVER)SAVER();SAVER=null;CUR=null;
@@ -992,6 +1009,7 @@ function renderInicio(a){const rec=recomendados(3);const bloques={};for(const k 
    <header class="top"><div><p class="eyebrow">Matemáticas · 4º ESO</p><h1>Preparar el examen</h1></div>${au&&!au.local?`<span class="pill">${esc(au.nombre||"Conectado")}</span>`:""}</header>
    ${PEND.r?`<section class="card hero"><h2>Tienes una ronda a medias</h2><p>${esc(PEND.r.title||"Práctica")}: vas por el ejercicio ${Math.min(PEND.r.i+1,PEND.r.q.length)} de ${PEND.r.q.length}.</p><div class="row"><button class="btn" id="seguir">Continuar</button><button class="btn ghost" id="descR">Descartar</button></div></section>`:""}
    ${PEND.s?`<section class="card hero"><h2>Tienes un simulacro a medias</h2><p>Te quedan ${Math.floor(Math.max(0,3000-(PEND.s.acc||0)/1000)/60)} minutos.</p><div class="row"><button class="btn" data-go="simulacro">Continuar</button></div></section>`:""}
+   ${notaHtml()}
    <section class="card ${PEND.r||PEND.s?"":"hero"}"><h2>Práctica recomendada</h2><p>10 ejercicios mezclados. Salen más los temas que más fallas; ahora mismo: ${rec.map(t=>`<b>${esc(TEMAS[t].n)}</b>`).join(", ")}.</p><button class="btn" data-go="mix">Empezar</button></section>
    <section class="card"><div class="top"><h2>Repaso de clase</h2><span class="muted small">${hechosR}/${RP.length} bien</span></div><p>Las hojas de repaso y de logaritmos que os dio el profesor, resueltas con el método de clase.</p><button class="btn ghost" data-go="repaso">Hacer el repaso</button></section>
    <section class="card"><div class="top"><h2>Tu control, corregido</h2><span class="muted small">${hechos}/${EXAMEN.length} bien</span></div><p>Repite los ${EXAMEN.length} apartados del control y mira qué pasó en cada uno.</p><button class="btn ghost" data-go="examen">Repasar el control</button></section>
@@ -1025,8 +1043,9 @@ function startSession(a,temas,n,RS){let S;
       if(!r.first&&!it.again&&!S.re.has(S.i)){S.re.add(S.i);S.q.push({t:it.t,again:true})}
       const b=document.createElement("button");b.className="btn";b.textContent=S.i+1<S.q.length?"Siguiente ejercicio":"Terminar";b.onclick=()=>{S.i++;step()};after.appendChild(b);snap()}});
     restoreCur=null;snap()};
-  const end=()=>{SAVER=null;PEND.r=null;savePend();const pct=S.tot?Math.round(S.ok1/S.tot*100):0;logEvent({evento:"ronda terminada",tema:temas?temas[0]:"",sub:temas?"por temas":"práctica recomendada",aciertos:S.ok1,total:S.tot});
-    a.innerHTML=`<div class="wrap"><section class="card hero"><h2>Hecho</h2><p>${S.ok1} de ${S.tot} a la primera (${pct} %).${S.re.size?` Los ${S.re.size} que fallaste han vuelto a salir con otros números al final.`:""}</p>
+  const end=()=>{SAVER=null;PEND.r=null;savePend();const pct=S.tot?Math.round(S.ok1/S.tot*100):0;const NE=notaEstimada();logEvent({evento:"ronda terminada",tema:temas?temas[0]:"",sub:(temas?"por temas":"práctica recomendada")+(NE?` · nota estimada ${NE.nota.toFixed(1).replace(".",",")} (con el ${Math.round(NE.cub*100)} % del examen)`:""),aciertos:S.ok1,total:S.tot});
+    const N=notaEstimada();
+    a.innerHTML=`<div class="wrap"><section class="card hero"><h2>Hecho</h2><p>${S.ok1} de ${S.tot} a la primera (${pct} %).${S.re.size?` Los ${S.re.size} que fallaste han vuelto a salir con otros números al final.`:""}</p>${N?`<p>Nota estimada si el examen fuera hoy: <b>${N.nota.toFixed(1).replace(".",",")}</b>.</p>`:""}
       <div class="row"><button class="btn" id="again">Otra ronda</button><button class="btn ghost" data-go="inicio">Inicio</button></div></section></div>`;
     $("#again").onclick=()=>startSession(a,temas,n);a.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.go)))};
   if(RS)logEvent({evento:"retoma una ronda pausada",sub:title});

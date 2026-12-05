@@ -149,7 +149,7 @@ function signStudy(f,zeros,poles,op,exprTex){const pts=[...new Set([...zeros,...
     const ok=op===">"||op==="≥"?v>0:v<0;if(ok)sol.push([a,b,false,false])}
   if(op==="≥"||op==="≤")zeros.forEach(z=>{if(!poles.includes(z))sol.push([z,z,true,true])});
   const html=`<table class="sgn"><tr><th>Intervalo</th>${rows.map(r=>`<td>${km_(ivTex(r.a,r.b))}</td>`).join("")}</tr><tr><th>Pruebo</th>${rows.map(r=>`<td>${km_("x="+qtexN(r.t))}</td>`).join("")}</tr><tr><th>Sale</th>${rows.map(r=>`<td>${km_(Math.abs(r.v)<1e4?qtexN(Math.round(r.v*1000)/1000):(r.v>0?"\\text{positivo}":"\\text{negativo}"))}</td>`).join("")}</tr><tr><th>Signo</th>${rows.map(r=>`<td class="${r.sg==="+"?"pos":"neg"}">${r.sg}</td>`).join("")}</tr></table>`;
-  const txt="Estudio de signos: "+rows.map(r=>`en ${ivTex(r.a,r.b).replace(/\\infty/g,"∞").replace(/\\ /g,"")} pruebo x=${qtexN(r.t)} y sale ${qtexN(Math.round(r.v*1000)/1000)}, signo ${r.sg}`).join("; ");
+  const txt="Estudio de signos: "+rows.map(r=>`en ${ivTex(r.a,r.b).replace(/\\infty/g,"∞").replace(/\\ /g,"")} pruebo x=${qtexN(r.t)} y sale ${(typeof plain==="function"?plain:(x=>x))(qtexN(Math.round(r.v*1000)/1000))}, signo ${r.sg}`).join("; ");
   return {rows,html,txt,sol:normInt(sol),pts}}
 const km_=t=>typeof km==="function"?km(t):t;   // en la app se dibuja con KaTeX
 
@@ -335,6 +335,10 @@ function g_potencias(){const B=pick([2,3,5]);const k=rnd(2,4);const L=[
   return {enun:`¿Verdadero o falso? $${s}$`,tipo:"tf",ans:ok,pista:"Repasa las propiedades: producto → se suman exponentes; cociente → se restan; potencia de potencia → se multiplican. Una suma no tiene propiedad.",pasos:[why]}}
 
 /* ================= INECUACIONES ================= */
+// Qué signo se busca: lo dice la desigualdad (no es como el dominio de una raíz)
+function busca(op){const w={">":["$>0$","**positivo**","los trozos con signo $+$"],"≥":["$\\geq0$","**positivo o cero**","los trozos con signo $+$ y los puntos frontera del numerador (ahí vale 0)"],
+  "<":["$<0$","**negativo**","los trozos con signo $-$"],"≤":["$\\leq0$","**negativo o cero**","los trozos con signo $-$ y los puntos frontera del numerador (ahí vale 0)"]}[op];
+  return `¿Qué trozos me quedo? Los que cumplen la desigualdad. Pide ${w[0]}, es decir, ${w[1]}: me quedo con ${w[2]}.${op==="<"||op==="≤"?" Ojo: no es como el dominio de una raíz, donde siempre se busca $\\geq0$ porque lo exige la raíz. Aquí el signo que buscas lo decide la desigualdad.":""}`}
 function seqTex(T){let s="";T.forEach(([c,v],i)=>{if(!c)return;const ab=Math.abs(c);s+=(s?(c<0?" - ":" + "):(c<0?"-":""))+(ab===1&&v?"":ab)+v});return s||"0"}
 const OPS=["<","≤",">","≥"];const opTex=o=>({"<":"<","≤":"\\leq ",">":">","≥":"\\geq "}[o]);const flip=o=>({"<":">","≤":"≥",">":"<","≥":"≤"}[o]);
 function g_ineq1(){const op=pick(OPS);const a=nz(-3,4),p=nz(-4,4),b=nz(-3,3),q=nz(-4,4),c=nz(-3,4),d=rnd(-8,8);
@@ -357,17 +361,17 @@ function g_ineq2(){const op=pick(OPS);const v=pick(["dos","dos","dos","neg","sin
   const S=signStudy(x=>evalPoly(C,x),zeros.slice().sort((a,b)=>a-b),[],opE);
   if(!zeros.length){const pos=evalPoly(C,0)>0;st.push(`Sin puntos frontera, el signo es el mismo en todo $\\mathbb{R}$: con $x=0$ vale $${evalPoly(C,0)}$, ${pos?"positivo":"negativo"}.`)}
   else st.push({html:S.html,txt:S.txt});
-  const ans=S.sol;st.push(`Busco $${opTex(opE)}0$${zeros.length&&(opE==="≥"||opE==="≤")?" (los puntos frontera entran porque ahí vale 0)":zeros.length?" (los puntos frontera no entran)":""}: $${intTex(ans)}$${!ans.length?" → no tiene solución":ans.length===1&&ans[0][0]===-Infinity&&ans[0][1]===Infinity?" → se cumple para cualquier número":""}.`);
+  const ans=S.sol;if(zeros.length)st.push(busca(opE));st.push(`Busco $${opTex(opE)}0$${zeros.length&&(opE==="≥"||opE==="≤")?" (los puntos frontera entran porque ahí vale 0)":zeros.length?" (los puntos frontera no entran)":""}: $${intTex(ans)}$${!ans.length?" → no tiene solución":ans.length===1&&ans[0][0]===-Infinity&&ans[0][1]===Infinity?" → se cumple para cualquier número":""}.`);
   return {enun:`Resuelve: $${polyTex(c)}${opTex(op)}0$`,tipo:"int",ans,pista:"Busca los puntos frontera (las raíces) y estudia el signo antes, entre y después de ellos probando un número de cada trozo.",pasos:st}}
 function g_ineqpol(){const op=pick(OPS);let r;do{r=distinct(3,-4,4)}while(false);const c=fromRoots(r);const F=factorSteps(c);const S=signStudy(x=>evalPoly(c,x),r.slice().sort((a,b)=>a-b),[],op);
   return {enun:`Resuelve: $${polyTex(c)}${opTex(op)}0$`,tipo:"int",ans:S.sol,pista:"Factoriza con Ruffini para encontrar los puntos frontera y haz el estudio de signos.",
-    pasos:[`Puntos frontera: raíces de $${polyTex(c)}$.`,...F.st,`Factorizado: $${factTex(r)}$.`,{html:S.html,txt:S.txt},`Solución: $${intTex(S.sol)}$.`]}}
+    pasos:[`Puntos frontera: raíces de $${polyTex(c)}$.`,...F.st,`Factorizado: $${factTex(r)}$.`,{html:S.html,txt:S.txt},busca(op),`Solución: $${intTex(S.sol)}$.`]}}
 function g_ineqrac(){const op=pick(OPS);const v=pick(["lin","lin","cuad"]);let N,D,zeros,poles,f;
   if(v==="lin"){const a=nz(-5,5);let b=nz(-5,5);if(a===-b)b++;N=lin(a);D=lin(-b);zeros=[-a];poles=[b];f=x=>(x+a)/(x-b)}
   else{const a=nz(-5,5),k=pick([2,3,4]);if(Math.abs(a)===k)return g_ineqrac();N=lin(-a);D=`x^{2}-${k*k}`;zeros=[a];poles=[-k,k];f=x=>(x-a)/(x*x-k*k)}
   const S=signStudy(f,zeros,poles,op);
   return {enun:`Resuelve: $\\dfrac{${N}}{${D}}${opTex(op)}0$`,tipo:"int",ans:S.sol,pista:"Puntos frontera: raíces del numerador y del denominador. Estudia el signo de toda la fracción. Las raíces del denominador nunca entran.",
-    pasos:[`Puntos frontera: numerador $=0$ en $x=${zeros.join(",")}$; denominador $=0$ en $x=${poles.join(",\\ ")}$.`,{html:S.html,txt:S.txt},
+    pasos:[`Puntos frontera: numerador $=0$ en $x=${zeros.join(",")}$; denominador $=0$ en $x=${poles.join(",\\ ")}$.`,{html:S.html,txt:S.txt},busca(op),
       `${op==="≥"||op==="≤"?`$x=${zeros[0]}$ entra (la fracción vale 0); `:""}${poles.map(p=>`$x=${p}$`).join(" y ")} nunca entra${poles.length>1?"n":""} (no se divide entre 0).`,`Solución: $${intTex(S.sol)}$.`]}}
 
 /* ================= ECUACIONES ================= */
@@ -561,7 +565,7 @@ const TEMAS={
 const PESO_EXAMEN={expcambio:3,graf:2,asin:3,cortes:3,expsimple:3,logprop:2,logdef:2,pol:2,expfun:2,frac:1,irr:2,dom:2,logeq:1,
   poldiv:2,polresto:2,ident:1.5,radical:1,fracop:1.5,fracsimp:1.5,fpol:2,ineq1:2,ineq2:3,ineqpol:2.5,ineqrac:3,expvarios:2,logexpr:2};
 function genEx(tema,o){const e=TEMAS[tema].g(o||{});e.tema=tema;return e}
-if(typeof module!=="undefined")module.exports={TEMAS,genEx,Q,FN,LOGS,LOGDATA,g_logprop,g_graf,PESO_EXAMEN,solve2,ruffini,signStudy,factTex,polyTex};
+if(typeof module!=="undefined")module.exports={busca,TEMAS,genEx,Q,FN,LOGS,LOGDATA,g_logprop,g_graf,PESO_EXAMEN,solve2,ruffini,signStudy,factTex,polyTex};
 
 /* ===== Escritura matemática: expresiones, intervalos y comprobación ===== */
 // Normaliza lo que escribe el alumno: ^, √, ∛, ², ·, :, decimales con coma…
@@ -747,13 +751,13 @@ function REPASO_build(){const S=(f,z,p,op)=>{const s=signStudy(f,z,p,op);return 
   pasos:["**Propiedades:** $2^{2-x}=\\dfrac{2^{2}}{2^{x}}=\\dfrac{4}{2^{x}}$.","**Cambio** $2^{x}=Z$: $\\dfrac4Z-Z+3=0$.","**Resuelvo:** multiplico por $Z$: $4-Z^{2}+3Z=0$ → $Z^{2}-3Z-4=0$ → $Z=\\dfrac{3\\pm5}{2}$ → $Z=4$ y $Z=-1$.","**Deshago el cambio:** $2^{x}=4$ → $x=2$ ; $2^{x}=-1$ no tiene solución."]},
  {grupo:"Ejercicio 5 · Inecuaciones"},
  {id:"5a",tema:"ineq2",enun:"Resuelve: $x^{2}-7x+12\\geq0$",tipo:"int",ans:[[-INF,3,false,true],[4,INF,true,false]],pista:"Puntos frontera: las raíces de x² − 7x + 12. Después estudia el signo.",
-  pasos:["Puntos frontera: $x=\\dfrac{7\\pm\\sqrt{49-48}}{2}=\\dfrac{7\\pm1}{2}$ → $x=3$ y $x=4$.",S(x=>x*x-7*x+12,[3,4],[],"≥"),"Busco $\\geq0$ (los puntos frontera entran): $(-\\infty,3]\\cup[4,+\\infty)$."]},
+  pasos:["Puntos frontera: $x=\\dfrac{7\\pm\\sqrt{49-48}}{2}=\\dfrac{7\\pm1}{2}$ → $x=3$ y $x=4$.",S(x=>x*x-7*x+12,[3,4],[],"≥"),busca("≥"),"Busco $\\geq0$ (los puntos frontera entran): $(-\\infty,3]\\cup[4,+\\infty)$."]},
  {id:"5b",tema:"ineq1",enun:"Resuelve: $3(x-4)-2x<3x-12$",tipo:"int",ans:[[0,INF,false,false]],pista:"Quita paréntesis y agrupa. Si divides entre un negativo, cambia el sentido.",
   pasos:["$3x-12-2x<3x-12$ → $x-12<3x-12$.","$x-3x<-12+12$ → $-2x<0$.","Divido entre $-2$ (negativo): cambia el sentido → $x>0$.","Solución: $(0,+\\infty)$."]},
  {id:"5c",tema:"ineqrac",enun:"Resuelve: $\\dfrac{x+2}{x-5}<0$",tipo:"int",ans:[[-2,5,false,false]],pista:"Puntos frontera: −2 (numerador) y 5 (denominador).",
-  pasos:["Puntos frontera: $x=-2$ y $x=5$.",S(x=>(x+2)/(x-5),[-2],[5],"<"),"Busco $<0$: $(-2,5)$ (ninguno de los dos entra)."]},
+  pasos:["Puntos frontera: $x=-2$ y $x=5$.",S(x=>(x+2)/(x-5),[-2],[5],"<"),busca("<"),"Busco $<0$: $(-2,5)$ (ninguno de los dos entra)."]},
  {id:"5d",tema:"ineqrac",enun:"Resuelve: $\\dfrac{x-4}{x^{2}-9}\\geq0$",tipo:"int",ans:[[-3,3,false,false],[4,INF,true,false]],pista:"Puntos frontera: 4 (numerador) y ±3 (denominador). Los del denominador nunca entran.",
-  pasos:["Puntos frontera: numerador $x=4$; denominador $x^{2}-9=0$ → $x=\\pm3$.",S(x=>(x-4)/(x*x-9),[4],[-3,3],"≥"),"Busco $\\geq0$: $x=4$ entra (vale 0), $\\pm3$ no. Solución: $(-3,3)\\cup[4,+\\infty)$."]},
+  pasos:["Puntos frontera: numerador $x=4$; denominador $x^{2}-9=0$ → $x=\\pm3$.",S(x=>(x-4)/(x*x-9),[4],[-3,3],"≥"),busca("≥"),"Busco $\\geq0$: $x=4$ entra (vale 0), $\\pm3$ no. Solución: $(-3,3)\\cup[4,+\\infty)$."]},
  {grupo:"Ejercicio 6 · Factorizar"},
  {id:"6",tema:"pol",enun:"Factoriza $P(x)=x^{4}-10x^{2}+9$ indicando sus raíces.",tipo:"set",ans:[1,-1,3,-3],pista:"Bicuadrada: cambio z = x².",
   pasos:["Cambio $x^{2}=z$: $z^{2}-10z+9=0$ → $z=\\dfrac{10\\pm\\sqrt{100-36}}{2}=\\dfrac{10\\pm8}{2}$ → $z=9$ y $z=1$.","$x^{2}=9$ → $x=\\pm3$ ; $x^{2}=1$ → $x=\\pm1$.","$P(x)=(x+3)(x+1)(x-1)(x-3)$."]},
@@ -784,7 +788,7 @@ function REPASO_build(){const S=(f,z,p,op)=>{const s=signStudy(f,z,p,op);return 
  {id:"L3c",tema:"logprop",enun:"Sabiendo que $\\log2\\approx0{,}3$ y $\\log3\\approx0{,}5$, calcula $\\log\\dfrac34$",tipo:"num",ans:-.1,tol:.011,ansTxt:"-0,1",pista:"4 = 2²",pasos:["$\\log\\dfrac34=\\log3-2\\log2=0{,}5-0{,}6=-0{,}1$."]}]}
 
 /* ===== App ===== */
-const APP_VERSION="2026-12-05.3";
+const APP_VERSION="2026-12-05.4";
 // Dirección del script de Google de E (Implementar > Aplicación web). Vacía = la app funciona sin cuenta y sin profe.
 const REGISTRO_URL="https://script.google.com/macros/s/AKfycbyESJCxtYv3xiYEX3lX1k08F7_S1Fg-ps8NTqlS412kt4aqQdSuDX-G44yjoqKkgp4Hzg/exec";
 const $=s=>document.querySelector(s);

@@ -127,13 +127,13 @@ function solve2(A,B,C,v="x"){const D=B*B-4*A*C;const st=[];
 function ruffini(c,r){const q=[c[0]],pr=[""];for(let i=1;i<c.length;i++){const m=q[i-1]*r;pr.push(m);q.push(c[i]+m)}const rest=q.pop();
   const td=v=>`<td>${v===""?"":String(v).replace("-","−")}</td>`;
   const html=`<table class="ruf"><tr><td class="rr"></td>${c.map(td).join("")}</tr><tr class="mid"><td class="rr">${String(r).replace("-","−")}</td>${pr.map(td).join("")}</tr><tr><td class="rr"></td>${q.map(td).join("")}<td class="rest">${String(rest).replace("-","−")}</td></tr></table>`;
-  return {q,rest,html,txt:`Ruffini con ${r}: coeficientes ${c.join(", ")} → cociente ${q.join(", ")} y resto ${rest}`}}
+  const txt=`Ruffini con ${r}: coeficientes ${c.join(", ")} → cociente ${q.join(", ")} y resto ${rest}`;return {q,rest,html,txt,step:{html,txt,rf:{c,r}}}}
 // Factoriza un polinomio de raíces enteras: pasos con Ruffini y fórmula
 function factorSteps(c){const st=[];let cur=c.slice();const roots=[];let k=0;
   while(cur.length>1&&cur[cur.length-1]===0){roots.push(0);cur.pop();k++}
   if(k)st.push(`Saco factor común $${k>1?"x^{"+k+"}":"x"}$: queda $${k>1?"x^{"+k+"}":"x"}(${polyTex(cur)})$.`);
   while(cur.length>3){const t=cur[cur.length-1];const cand=divisors(t).flatMap(d=>[d,-d]);const r=cand.find(x=>evalPoly(cur,x)===0);if(r===undefined)break;
-    const R=ruffini(cur,r);st.push(`Divisores del término independiente (${t}): $\\pm${divisors(t).join(",\\pm")}$. Pruebo $x=${r}$:`);st.push({html:R.html,txt:R.txt});
+    const R=ruffini(cur,r);st.push(`Divisores del término independiente (${t}): $\\pm${divisors(t).join(",\\pm")}$. Pruebo $x=${r}$:`);st.push(R.step);
     st.push(`Resto 0, así que $x=${r}$ es raíz. Queda $${fac(r)}(${polyTex(R.q)})$.`);roots.push(r);cur=R.q}
   if(cur.length===3){st.push(`Resuelvo $${polyTex(cur)}=0$:`);const s=solve2(cur[0],cur[1],cur[2]);st.push(...s.st);roots.push(...s.r)}
   else if(cur.length===2)roots.push(-cur[1]/cur[0]);
@@ -148,9 +148,10 @@ function signStudy(f,zeros,poles,op,exprTex){const pts=[...new Set([...zeros,...
   for(let i=0;i<bounds.length-1;i++){const a=bounds[i],b=bounds[i+1],t=testPt(a,b),v=f(t),sg=v>0?"+":"−";rows.push({a,b,t,v,sg});
     const ok=op===">"||op==="≥"?v>0:v<0;if(ok)sol.push([a,b,false,false])}
   if(op==="≥"||op==="≤")zeros.forEach(z=>{if(!poles.includes(z))sol.push([z,z,true,true])});
-  const html=`<table class="sgn"><tr><th>Intervalo</th>${rows.map(r=>`<td>${km_(ivTex(r.a,r.b))}</td>`).join("")}</tr><tr><th>Pruebo</th>${rows.map(r=>`<td>${km_("x="+qtexN(r.t))}</td>`).join("")}</tr><tr><th>Sale</th>${rows.map(r=>`<td>${km_(Math.abs(r.v)<1e4?qtexN(Math.round(r.v*1000)/1000):(r.v>0?"\\text{positivo}":"\\text{negativo}"))}</td>`).join("")}</tr><tr><th>Signo</th>${rows.map(r=>`<td class="${r.sg==="+"?"pos":"neg"}">${r.sg}</td>`).join("")}</tr></table>`;
+  const html=signHtml(rows);
   const txt="Estudio de signos: "+rows.map(r=>`en ${ivTex(r.a,r.b).replace(/\\infty/g,"∞").replace(/\\ /g,"")} pruebo x=${qtexN(r.t)} y sale ${(typeof plain==="function"?plain:(x=>x))(qtexN(Math.round(r.v*1000)/1000))}, signo ${r.sg}`).join("; ");
-  return {rows,html,txt,sol:normInt(sol),pts}}
+  return {rows,html,txt,sol:normInt(sol),pts,step:{html,txt,sg:rows}}}
+function signHtml(rows){return `<table class="sgn"><tr><th>Intervalo</th>${rows.map(r=>`<td>${km_(ivTex(r.a,r.b))}</td>`).join("")}</tr><tr><th>Pruebo</th>${rows.map(r=>`<td>${km_("x="+qtexN(r.t))}</td>`).join("")}</tr><tr><th>Sale</th>${rows.map(r=>`<td>${km_(Math.abs(r.v)<1e4?qtexN(Math.round(r.v*1000)/1000):(r.v>0?"\\text{positivo}":"\\text{negativo}"))}</td>`).join("")}</tr><tr><th>Signo</th>${rows.map(r=>`<td class="${r.sg==="+"?"pos":"neg"}">${r.sg}</td>`).join("")}</tr></table>`;}
 const km_=t=>typeof km==="function"?km(t):t;   // en la app se dibuja con KaTeX
 
 /* ================= POLINOMIOS ================= */
@@ -184,7 +185,7 @@ function g_poldiv(){const deg=pick([3,3,4]);const c=[nz(1,3),...Array.from({leng
   return {enun:`Divide por Ruffini $(${polyTex(c)}):(${dv})$. Escribe el cociente y el resto.`,tipo:"multi",
     fields:[{lab:"Cociente C(x) =",t:"expr",ans:qt.replace(/[{}]/g,""),opt:{noFrac:1},ansTex:qt},{lab:"Resto R =",t:"num",ans:R.rest}],
     pista:`Para dividir entre (${dv.replace(/[{}]/g,"")}) se pone ${r} a la izquierda. Baja el primer coeficiente, multiplica por ${r} y suma en cada columna. Ojo: si falta algún grado, va un 0.`,
-    pasos:[`Coeficientes de $${polyTex(c)}$ (con 0 en los grados que falten): $${c.join(",\\ ")}$. Divisor $${dv}$ → número de Ruffini: ${r}.`,{html:R.html,txt:R.txt},
+    pasos:[`Coeficientes de $${polyTex(c)}$ (con 0 en los grados que falten): $${c.join(",\\ ")}$. Divisor $${dv}$ → número de Ruffini: ${r}.`,R.step,
       `El grado baja uno: cociente $C(x)=${qt}$ y resto $R=${R.rest}$.`,`Comprobación con el teorema del resto: $P(${r})=${R.rest}$.`]}}
 
 function g_polresto(){const v=pick(["num","exacta","exacta","resto"]);
@@ -268,7 +269,7 @@ function g_dom(){const v=pick(["cociente","raiz","racional","racional3","raiz2",
   if(v==="cociente"){let a=rnd(-5,5),b=rnd(-5,5);if(-a>=b){[a,b]=[-b,-a];if(-a>=b)b=-a+rnd(1,4)}
     f=`\\sqrt{\\dfrac{${lin(a)}}{${lin(-b)}}}`;ans=[[-Infinity,-a,false,true],[b,Infinity,false,false]];
     const S=signStudy(x=>(x+a)/(x-b),[-a],[b],"≥");
-    st=[`Índice par: lo de dentro tiene que ser $\\geq0$, y el denominador $\\neq0$: $\\dfrac{${lin(a)}}{${lin(-b)}}\\geq0$.`,`Puntos frontera: numerador $=0$ en $x=${-a}$; denominador $=0$ en $x=${b}$.`,{html:S.html,txt:S.txt},
+    st=[`Índice par: lo de dentro tiene que ser $\\geq0$, y el denominador $\\neq0$: $\\dfrac{${lin(a)}}{${lin(-b)}}\\geq0$.`,`Puntos frontera: numerador $=0$ en $x=${-a}$; denominador $=0$ en $x=${b}$.`,S.step,
       `$x=${-a}$ sí entra (da 0); $x=${b}$ no (no se divide entre 0).`,`$\\mathrm{Dom}\\,f=(-\\infty,${-a}]\\cup(${b},+\\infty)$.`]}
   else if(v==="raiz"){const p=pick([1,2,-1,-2,3,4]),q=nz(-6,6);const x0=new Q(-q,p);
     f=`\\sqrt{${polyTex([p,q])}}`;ans=[p>0?[x0.v,Infinity,true,false]:[-Infinity,x0.v,false,true]];
@@ -279,10 +280,10 @@ function g_dom(){const v=pick(["cociente","raiz","racional","racional3","raiz2",
     st=[`Quito las raíces del denominador: $${polyTex(c)}=0$.`,...s.st,`$\\mathrm{Dom}\\,f=\\mathbb{R}-\\{${[r1,r2].sort((x,y)=>x-y).join(",\\,")}\\}$.`]}
   else if(v==="raiz2"){const k=rnd(1,5);f=`\\sqrt{${k*k}-x^{2}}`;ans=[[-k,k,true,true]];const S=signStudy(x=>x*x-k*k,[-k,k],[],"≤");
     st=[`Índice par: lo de dentro tiene que ser $\\geq0$: $${k*k}-x^{2}\\geq0$.`,`Ordeno: $-x^{2}+${k*k}\\geq0$. El coeficiente de $x^{2}$ es negativo: como en clase, cambio el signo a **todo** y también el sentido de la desigualdad: $x^{2}-${k*k}\\leq0$.`,
-      `Puntos frontera: $x^{2}-${k*k}=0$ → $x^{2}=${k*k}$ → $x=${k}$ y $x=-${k}$.`,`Pruebo un número de cada trozo en $x^{2}-${k*k}$:`,{html:S.html,txt:S.txt},
+      `Puntos frontera: $x^{2}-${k*k}=0$ → $x^{2}=${k*k}$ → $x=${k}$ y $x=-${k}$.`,`Pruebo un número de cada trozo en $x^{2}-${k*k}$:`,S.step,
       `Busco $\\leq0$: el trozo con signo $-$, y los puntos frontera entran porque ahí vale 0 (corchete). $\\mathrm{Dom}\\,f=[-${k},${k}]$.`]}
   else{const r=distinct(2,-4,4).sort((x,y)=>x-y);const c=fromRoots(r);f=`\\sqrt{${polyTex(c)}}`;ans=[[-Infinity,r[0],false,true],[r[1],Infinity,true,false]];const S=signStudy(x=>evalPoly(c,x),r,[],"≥");
-    st=[`$${polyTex(c)}\\geq0$. Puntos frontera: raíces $${r[0]}$ y $${r[1]}$.`,{html:S.html,txt:S.txt},`Las raíces entran (dan 0). $\\mathrm{Dom}\\,f=(-\\infty,${r[0]}]\\cup[${r[1]},+\\infty)$.`]}
+    st=[`$${polyTex(c)}\\geq0$. Puntos frontera: raíces $${r[0]}$ y $${r[1]}$.`,S.step,`Las raíces entran (dan 0). $\\mathrm{Dom}\\,f=(-\\infty,${r[0]}]\\cup[${r[1]},+\\infty)$.`]}
   return {enun:`Calcula el dominio de $f(x)=${f}$`,tipo:"int",ans:normInt(ans),pista:"¿Qué no se puede hacer? Dividir entre 0 y hacer una raíz cuadrada de un negativo. Escribe el resultado como intervalo, por ejemplo (-∞,2]∪(5,+∞) o ℝ-{3}.",pasos:st}}
 
 function g_asin(){const v=pick(["cociente","hiper","examen","expo","menor"]);let f,av,ah,st;
@@ -294,7 +295,7 @@ function g_asin(){const v=pick(["cociente","hiper","examen","expo","menor"]);let
     st=[`Simplifico: $h(x)=\\dfrac{${lin(a)}}{${lin(-b)}}$.`,`Vertical: $${lin(-b)}=0$ → $x=${b}$.`,`Horizontal: mismo grado → $y=\\dfrac11=1$.`]}
   else if(v==="menor"){const r=nz(-3,3);const cc=pick([1,2,4]);let den=mulPoly(fromRoots([r]),[1,0,cc]);const n=nz(-4,4);if(n===-r)return g_asin();
     f=`h(x)=\\dfrac{${lin(n)}}{${polyTex(den)}}`;av=[r];ah=0;
-    const RR=ruffini(den,r);st=[`Vertical: raíces del denominador. Pruebo $x=${r}$ por Ruffini:`,{html:RR.html,txt:RR.txt},`$${polyTex(den)}=(${lin(-r)})(x^{2}+${cc})$, y $x^{2}+${cc}$ no tiene raíces reales.`,`Asíntota vertical $x=${r}$.`,`Horizontal: el grado de arriba es menor que el de abajo → $y=0$.`]}
+    const RR=ruffini(den,r);st=[`Vertical: raíces del denominador. Pruebo $x=${r}$ por Ruffini:`,RR.step,`$${polyTex(den)}=(${lin(-r)})(x^{2}+${cc})$, y $x^{2}+${cc}$ no tiene raíces reales.`,`Asíntota vertical $x=${r}$.`,`Horizontal: el grado de arriba es menor que el de abajo → $y=0$.`]}
   else{const B=pick([2,3]),s=nz(-3,3),k=nz(-4,4);f=`i(x)=${B}^{${lin(s)}}${k>0?"+":""}${k}`;av=[];ah=k;
     st=[`Exponencial: definida en todo $\\mathbb{R}$, sin asíntotas verticales.`,`$${B}^{${lin(s)}}$ se acerca a 0 cuando $x\\to-\\infty$, así que la función se acerca a ${k}: asíntota horizontal $y=${k}$.`]}
   return {enun:`Calcula las asíntotas de $${f}$`,tipo:"multi",fields:[{lab:"Asíntota vertical: x =",t:"set",ans:av},{lab:"Asíntota horizontal: y =",t:"num",ans:ah}],
@@ -338,7 +339,8 @@ function g_potencias(){const B=pick([2,3,5]);const k=rnd(2,4);const L=[
 // Qué signo se busca: lo dice la desigualdad (no es como el dominio de una raíz)
 function busca(op){const w={">":["$>0$","**positivo**","los trozos con signo $+$"],"≥":["$\\geq0$","**positivo o cero**","los trozos con signo $+$ y los puntos frontera del numerador (ahí vale 0)"],
   "<":["$<0$","**negativo**","los trozos con signo $-$"],"≤":["$\\leq0$","**negativo o cero**","los trozos con signo $-$ y los puntos frontera del numerador (ahí vale 0)"]}[op];
-  return `¿Qué trozos me quedo? Los que cumplen la desigualdad. Pide ${w[0]}, es decir, ${w[1]}: me quedo con ${w[2]}.${op==="<"||op==="≤"?" Ojo: no es como el dominio de una raíz, donde siempre se busca $\\geq0$ porque lo exige la raíz. Aquí el signo que buscas lo decide la desigualdad.":""}`}
+  const lee={">":["es mayor que 0","0 es menor que la expresión"],"≥":["es mayor o igual que 0","0 es menor o igual que la expresión"],"<":["es menor que 0","0 es mayor que la expresión"],"≤":["es menor o igual que 0","0 es mayor o igual que la expresión"]}[op];
+  return `¿Qué trozos me quedo? Los que cumplen la desigualdad. Se lee empezando por lo que tiene $x$: «la expresión ${lee[0]}» (es lo mismo que «${lee[1]}»; el 0 no cambia, lo que se mira es el signo de la expresión). Pide ${w[0]}, es decir, ${w[1]}: me quedo con ${w[2]}.${op==="<"||op==="≤"?" Ojo: no es como el dominio de una raíz, donde siempre se busca $\\geq0$ porque lo exige la raíz. Aquí el signo que buscas lo decide la desigualdad.":""}`}
 function seqTex(T){let s="";T.forEach(([c,v],i)=>{if(!c)return;const ab=Math.abs(c);s+=(s?(c<0?" - ":" + "):(c<0?"-":""))+(ab===1&&v?"":ab)+v});return s||"0"}
 const OPS=["<","≤",">","≥"];const opTex=o=>({"<":"<","≤":"\\leq ",">":">","≥":"\\geq "}[o]);const flip=o=>({"<":">","≤":"≥",">":"<","≥":"≤"}[o]);
 function g_ineq1(){const op=pick(OPS);const a=nz(-3,4),p=nz(-4,4),b=nz(-3,3),q=nz(-4,4),c=nz(-3,4),d=rnd(-8,8);
@@ -360,18 +362,18 @@ function g_ineq2(){const op=pick(OPS);const v=pick(["dos","dos","dos","neg","sin
   if(v==="comun")st.push(`Factor común: $x(${polyTex([C[0],C[1]])})=0$ → $x=0$ y $x=${qtexN(zeros[1])}$.`);else st.push(...solve2(C[0],C[1],C[2]).st);
   const S=signStudy(x=>evalPoly(C,x),zeros.slice().sort((a,b)=>a-b),[],opE);
   if(!zeros.length){const pos=evalPoly(C,0)>0;st.push(`Sin puntos frontera, el signo es el mismo en todo $\\mathbb{R}$: con $x=0$ vale $${evalPoly(C,0)}$, ${pos?"positivo":"negativo"}.`)}
-  else st.push({html:S.html,txt:S.txt});
+  else st.push(S.step);
   const ans=S.sol;if(zeros.length)st.push(busca(opE));st.push(`Busco $${opTex(opE)}0$${zeros.length&&(opE==="≥"||opE==="≤")?" (los puntos frontera entran porque ahí vale 0)":zeros.length?" (los puntos frontera no entran)":""}: $${intTex(ans)}$${!ans.length?" → no tiene solución":ans.length===1&&ans[0][0]===-Infinity&&ans[0][1]===Infinity?" → se cumple para cualquier número":""}.`);
   return {enun:`Resuelve: $${polyTex(c)}${opTex(op)}0$`,tipo:"int",ans,pista:"Busca los puntos frontera (las raíces) y estudia el signo antes, entre y después de ellos probando un número de cada trozo.",pasos:st}}
 function g_ineqpol(){const op=pick(OPS);let r;do{r=distinct(3,-4,4)}while(false);const c=fromRoots(r);const F=factorSteps(c);const S=signStudy(x=>evalPoly(c,x),r.slice().sort((a,b)=>a-b),[],op);
   return {enun:`Resuelve: $${polyTex(c)}${opTex(op)}0$`,tipo:"int",ans:S.sol,pista:"Factoriza con Ruffini para encontrar los puntos frontera y haz el estudio de signos.",
-    pasos:[`Puntos frontera: raíces de $${polyTex(c)}$.`,...F.st,`Factorizado: $${factTex(r)}$.`,{html:S.html,txt:S.txt},busca(op),`Solución: $${intTex(S.sol)}$.`]}}
+    pasos:[`Puntos frontera: raíces de $${polyTex(c)}$.`,...F.st,`Factorizado: $${factTex(r)}$.`,S.step,busca(op),`Solución: $${intTex(S.sol)}$.`]}}
 function g_ineqrac(){const op=pick(OPS);const v=pick(["lin","lin","cuad"]);let N,D,zeros,poles,f;
   if(v==="lin"){const a=nz(-5,5);let b=nz(-5,5);if(a===-b)b++;N=lin(a);D=lin(-b);zeros=[-a];poles=[b];f=x=>(x+a)/(x-b)}
   else{const a=nz(-5,5),k=pick([2,3,4]);if(Math.abs(a)===k)return g_ineqrac();N=lin(-a);D=`x^{2}-${k*k}`;zeros=[a];poles=[-k,k];f=x=>(x-a)/(x*x-k*k)}
   const S=signStudy(f,zeros,poles,op);
   return {enun:`Resuelve: $\\dfrac{${N}}{${D}}${opTex(op)}0$`,tipo:"int",ans:S.sol,pista:"Puntos frontera: raíces del numerador y del denominador. Estudia el signo de toda la fracción. Las raíces del denominador nunca entran.",
-    pasos:[`Puntos frontera: numerador $=0$ en $x=${zeros.join(",")}$; denominador $=0$ en $x=${poles.join(",\\ ")}$.`,{html:S.html,txt:S.txt},busca(op),
+    pasos:[`Puntos frontera: numerador $=0$ en $x=${zeros.join(",")}$; denominador $=0$ en $x=${poles.join(",\\ ")}$.`,S.step,busca(op),
       `${op==="≥"||op==="≤"?`$x=${zeros[0]}$ entra (la fracción vale 0); `:""}${poles.map(p=>`$x=${p}$`).join(" y ")} nunca entra${poles.length>1?"n":""} (no se divide entre 0).`,`Solución: $${intTex(S.sol)}$.`]}}
 
 /* ================= ECUACIONES ================= */
@@ -565,7 +567,7 @@ const TEMAS={
 const PESO_EXAMEN={expcambio:3,graf:2,asin:3,cortes:3,expsimple:3,logprop:2,logdef:2,pol:2,expfun:2,frac:1,irr:2,dom:2,logeq:1,
   poldiv:2,polresto:2,ident:1.5,radical:1,fracop:1.5,fracsimp:1.5,fpol:2,ineq1:2,ineq2:3,ineqpol:2.5,ineqrac:3,expvarios:2,logexpr:2};
 function genEx(tema,o){const e=TEMAS[tema].g(o||{});e.tema=tema;return e}
-if(typeof module!=="undefined")module.exports={busca,TEMAS,genEx,Q,FN,LOGS,LOGDATA,g_logprop,g_graf,PESO_EXAMEN,solve2,ruffini,signStudy,factTex,polyTex};
+if(typeof module!=="undefined")module.exports={signHtml,busca,TEMAS,genEx,Q,FN,LOGS,LOGDATA,g_logprop,g_graf,PESO_EXAMEN,solve2,ruffini,signStudy,factTex,polyTex};
 
 /* ===== Escritura matemática: expresiones, intervalos y comprobación ===== */
 // Normaliza lo que escribe el alumno: ^, √, ∛, ², ·, :, decimales con coma…
@@ -641,7 +643,7 @@ function previewTex(raw,kind){raw=String(raw||"").trim();if(!raw)return "";if(is
     return raw.split(/;/).map(p=>p.trim()).filter(Boolean).map(p=>{const m=p.match(/^([xy]\d?)\s*=\s*(.*)$/i);return (m?m[1]+"=":"")+astTex(parseExpr(m?m[2]:p))}).join(";\\quad ")}catch(e){return null}}
 
 // TeX → texto legible (para la hoja y el profe)
-function plain(t){t=String(t).replace(/\$/g,"").replace(/\\\{/g,"«").replace(/\\\}/g,"»");let o;const w=a=>/^\d+([.,]\d+)?$/.test(a)||/^[a-zA-Z]$/.test(a)?a:"("+a+")";
+function plain(t){t=String(t).replace(/\$/g,"").replace(/\\text\{([^}]*)\}/g," $1 ").replace(/\\quad/g," | ").replace(/\\approx/g,"≈").replace(/\\varnothing/g,"∅").replace(/\\ldots/g,"…").replace(/\\\{/g,"«").replace(/\\\}/g,"»");let o;const w=a=>/^\d+([.,]\d+)?$/.test(a)||/^[a-zA-Z]$/.test(a)?a:"("+a+")";
   const grp="\\{((?:[^{}]|\\{[^{}]*\\})*)\\}";
   for(let i=0;i<6&&o!==t;i++){o=t;t=t.replace(new RegExp("\\\\d?frac"+grp+grp,"g"),(m,a,b)=>w(a)+"/"+w(b)).replace(new RegExp("\\\\sqrt\\[3\\]"+grp,"g"),"∛($1)").replace(new RegExp("\\\\sqrt"+grp,"g"),"√($1)").replace(new RegExp("\\^"+grp,"g"),(m,a)=>"^"+w(a)).replace(new RegExp("_"+grp,"g"),(m,a)=>"_"+w(a)+" ")}
   return t.replace(/\\left|\\right/g,"").replace(/\\cdot/g,"·").replace(/\\infty/g,"∞").replace(/\\cup/g,"∪").replace(/\\mathbb\{R\}/g,"ℝ").replace(/\\neq/g,"≠").replace(/\\geq/g,"≥").replace(/\\leq/g,"≤").replace(/\\pm/g,"±")
@@ -788,7 +790,7 @@ function REPASO_build(){const S=(f,z,p,op)=>{const s=signStudy(f,z,p,op);return 
  {id:"L3c",tema:"logprop",enun:"Sabiendo que $\\log2\\approx0{,}3$ y $\\log3\\approx0{,}5$, calcula $\\log\\dfrac34$",tipo:"num",ans:-.1,tol:.011,ansTxt:"-0,1",pista:"4 = 2²",pasos:["$\\log\\dfrac34=\\log3-2\\log2=0{,}5-0{,}6=-0{,}1$."]}]}
 
 /* ===== App ===== */
-const APP_VERSION="2026-12-05.4";
+const APP_VERSION="2026-12-05.6";
 // Dirección del script de Google de E (Implementar > Aplicación web). Vacía = la app funciona sin cuenta y sin profe.
 const REGISTRO_URL="https://script.google.com/macros/s/AKfycbyESJCxtYv3xiYEX3lX1k08F7_S1Fg-ps8NTqlS412kt4aqQdSuDX-G44yjoqKkgp4Hzg/exec";
 const $=s=>document.querySelector(s);
@@ -849,6 +851,7 @@ function plot(g,size=300){const R=8,S=size/(2*R),X=x=>(x+R)*S,Y=y=>(R-y)*S;const
 const near=(a,b,t=1e-6)=>Math.abs(a-b)<=t;
 const MSG_MAL="No entiendo cómo está escrito. Revisa paréntesis y símbolos (mira la vista previa debajo).";
 function checkVal(t,raw,ans,o={}){raw=String(raw==null?"":raw).trim();const tol=o.tol||1e-6;
+  if(o.coord!=null)raw=raw.replace(/\(\s*([^(),;]+?)\s*[,;]\s*([^(),;]+?)\s*\)/g,(m,a,b)=>o.coord?b:a);   // (5,0) en el eje OX → 5
   if(t==="num"){if(ans===null)return {ok:isNo(raw),msg:isNo(raw)?"":"Aquí no hay: escribe «no»."};if(isNo(raw))return {ok:false,msg:"Sí que hay un valor. Revísalo."};
     const v=parseNum(raw);if(isNaN(v))return {ok:false,bad:1,msg:MSG_MAL};if(near(v,ans,tol))return {ok:true};if(near(-v,ans,tol))return {ok:false,msg:"Te sale con el signo cambiado."};return {ok:false}}
   if(t==="set"){const vs=parseSet(raw);if(vs.some(isNaN))return {ok:false,bad:1,msg:"No entiendo la respuesta. Si hay varias, sepáralas con ; (punto y coma). Si no hay ninguna, escribe «no»."};
@@ -866,7 +869,7 @@ function checkVal(t,raw,ans,o={}){raw=String(raw==null?"":raw).trim();const tol=
     let A;try{A=parseExpr(raw)}catch(e){return {ok:false,bad:1,msg:MSG_MAL}}return {ok:sameExpr(A,parseExpr(ans))}}
   return {ok:false}}
 function check(e,r){if(e.tipo==="tf"||e.tipo==="mc")return {ok:r===true};
-  if(e.tipo==="multi"){const res=e.fields.map((f,i)=>checkVal(f.t||"num",r[i],f.ans,Object.assign({tol:e.tol},f.opt||{})));const bad=res.find(x=>x.bad);if(bad)return {ok:false,bad:1,msg:bad.msg};
+  if(e.tipo==="multi"){const res=e.fields.map((f,i)=>checkVal(f.t||"num",r[i],f.ans,Object.assign({tol:e.tol,coord:/OX/.test(f.lab)?0:/OY/.test(f.lab)?1:null},f.opt||{})));const bad=res.find(x=>x.bad);if(bad)return {ok:false,bad:1,msg:bad.msg};
     if(res.every(x=>x.ok))return {ok:true};const malos=e.fields.filter((f,i)=>!res[i].ok).map(f=>f.lab.replace(/\s*[:=]+\s*$/,"").replace(/:.*$/,""));
     return {ok:false,parcial:res.filter(x=>x.ok).length/res.length,msg:`Revisa: ${malos.join(", ")}.`}}
   return checkVal(e.tipo,r,e.ans,Object.assign({tol:e.tol,extra:e.extra},e.exprOpt||{}))}
@@ -892,7 +895,7 @@ function bindInputs(root){const kbd=root.querySelector(".kbd");let cur=null;
 
 /* ---------- Un ejercicio en pantalla ---------- */
 let exSeq=0;
-function mountEx(box,e,opt={}){const id="ex"+(++exSeq);const st={fails:0,shown:false,done:false,resp:null,tries:[],pista:false,t0:Date.now(),steps:0};e._st=st;e._id=id;
+function mountEx(box,e,opt={}){const id="ex"+(++exSeq);const st={fails:0,shown:false,done:false,resp:null,tries:[],pista:false,acc:0,steps:0};e._st=st;e._id=id;if(!opt.exam)CUR=e;
   const examMode=!!opt.exam;const typed=!["tf","mc"].includes(e.tipo);
   let inp="";
   if(e.tipo==="tf")inp=`<div class="row opts tf"><button class="opt" data-v="1">Verdadero</button><button class="opt" data-v="0">Falso</button></div>`;
@@ -925,7 +928,7 @@ function mountEx(box,e,opt={}){const id="ex"+(++exSeq);const st={fails:0,shown:f
     if(ok){fb.className="fb ok";fb.innerHTML=first?"¡Correcto!":"Correcto."+(st.shown?"":" Repasa por qué fallaste antes.");
       const b=document.createElement("button");b.className="btn ghost small";b.textContent="Ver cómo se hace";b.onclick=()=>{e._showSol(true);b.remove()};root.querySelector(".after").appendChild(b)}
     else{st.steps=1;drawSol()}
-    if(opt.onDone)opt.onDone({ok,first,fails:st.fails,shown:st.shown,tries:st.tries,pista:st.pista,seg:Math.round((Date.now()-st.t0)/1000)},root.querySelector(".after"))};
+    if(opt.onDone)opt.onDone({ok,first,fails:st.fails,shown:st.shown,tries:st.tries,pista:st.pista,seg:Math.round(st.acc/1000)},root.querySelector(".after"))};
   const submit=()=>{if(st.done)return;const r=getResp();
     if(typed&&e._empty()){fb.className="fb";fb.textContent="Escribe tu respuesta primero.";return}
     const val=e.tipo==="tf"?(r===e.ans):e.tipo==="mc"?!!e.opts[r].ok:r;const c=check(e,val);st.resp=e._raw();
@@ -943,13 +946,42 @@ function mountEx(box,e,opt={}){const id="ex"+(++exSeq);const st={fails:0,shown:f
     root.querySelector("[data-pista]").addEventListener("click",()=>{st.pista=true;pis.hidden=false;pis.innerHTML=mt(e.pista)});
     root.querySelector("[data-sol]").addEventListener("click",()=>{st.shown=true;finish(false)});
     bindProfe(id,e)}
-  const f=root.querySelector(".txtin");if(f&&!opt.noFocus&&!matchMedia("(pointer:coarse)").matches)setTimeout(()=>f.focus({preventScroll:true}),50);
+  if(opt.restore)restoreEx(e,root,opt.restore,examMode);
+  const f=root.querySelector(".txtin");if(f&&!opt.noFocus&&!opt.restore&&!matchMedia("(pointer:coarse)").matches)setTimeout(()=>f.focus({preventScroll:true}),50);
   return root}
+function restoreEx(e,root,R,examMode){const st=e._st,S=R.st||{};Object.assign(st,{fails:S.fails||0,shown:!!S.shown,pista:!!S.pista,tries:S.tries||[],steps:S.steps||0,resp:S.resp||null,acc:S.acc||0});
+  const ins=root.querySelectorAll(".inp .txtin");(R.inputs||[]).forEach((v,i)=>{if(ins[i]&&v){ins[i].value=v;ins[i].dispatchEvent(new Event("input"))}});
+  (R.wrong||[]).forEach(i=>{const b=root.querySelector(`.opt[data-i="${i}"]`);if(b){b.classList.add("wrong");b.disabled=true}});
+  if(R.pick!=null&&examMode){st.pick=R.pick;const b=root.querySelector(e.tipo==="tf"?`.opt[data-v="${R.pick?1:0}"]`:`.opt[data-i="${R.pick}"]`);if(b)b.classList.add("sel")}
+  const pis=root.querySelector(".pis"),fb=root.querySelector(".fb");if(st.pista||st.fails){pis.hidden=false;pis.innerHTML=mt(e.pista)}
+  if(st.fails&&!examMode){fb.className="fb ko";fb.textContent="Lo dejaste aquí, con un intento fallido. Prueba otra vez con la pista."}
+  const P=PROF[e._id];if(R.profe&&P){P.hist=R.profe.hist||[];P.n=R.profe.n||0;const box=document.getElementById(e._id+"p");
+    if(box){const pl=box.querySelector("[data-plan]");if(pl&&R.profe.plan)pl.value=R.profe.plan;if((R.profe.msgs||[]).length){box.querySelector("[data-po]").hidden=true;box.querySelector("[data-pb]").hidden=false;
+      box.querySelector("[data-pl]").innerHTML=R.profe.msgs.map(m=>`<div class="${esc(m.c)}">${m.h}</div>`).join("");drawChips(e._id,e)}}}}
+
+/* ---------- Pausa: todo se guarda solo y se puede seguir más tarde ---------- */
+const ser=o=>JSON.stringify(o,function(k,v){if(k&&k[0]==="_")return undefined;if(k==="html"&&this&&(this.sg||this.rf))return undefined;return v===Infinity?"__+inf":v===-Infinity?"__-inf":v});
+const deser=s=>JSON.parse(s,(k,v)=>v==="__+inf"?Infinity:v==="__-inf"?-Infinity:v);
+function rebuildEx(e){(e.pasos||[]).forEach(p=>{if(p&&typeof p==="object"&&!p.html){if(p.rf)p.html=ruffini(p.rf.c,p.rf.r).html;else if(p.sg)p.html=signHtml(p.sg)}});return e}
+let PEND=(()=>{try{const s=localStorage.getItem("e4:pend");const o=s?deser(s):{};return o&&typeof o==="object"?o:{}}catch(e){return {}}})();PEND.d=PEND.d||{};
+function savePend(){PEND.ts=Date.now();try{localStorage.setItem("e4:pend",ser(PEND))}catch(e){}syncSoon()}
+let CUR=null,SAVER=null,saveT=null;
+function exSnap(e){const root=document.getElementById(e._id);if(!root||!e._st)return null;const st=e._st;const P=PROF[e._id];
+  return {inputs:[...root.querySelectorAll(".inp .txtin")].map(x=>x.value),pick:st.pick==null?null:st.pick,wrong:[...root.querySelectorAll(".opt.wrong")].map(b=>+b.dataset.i),
+    st:{fails:st.fails,shown:st.shown,pista:st.pista,tries:st.tries,steps:st.steps,resp:st.resp,acc:st.acc},
+    profe:P&&P.n?{hist:P.hist,n:P.n,plan:(root.querySelector("[data-plan]")||{}).value||"",msgs:[...root.querySelectorAll(".plog .pmsg")].map(m=>({c:m.className,h:m.innerHTML}))}:null}}
+const autosave=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{if(SAVER)SAVER()},500)};
+document.addEventListener("input",autosave,true);document.addEventListener("click",autosave,true);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&SAVER)SAVER()});window.addEventListener("pagehide",()=>{if(SAVER)SAVER()});
+// Reloj: solo cuenta mientras la app está a la vista
+setInterval(()=>{if(document.visibilityState!=="visible")return;if(page==="simulacro"&&SIM&&!SIM.done)SIM.acc+=1000;else if(CUR&&CUR._st&&!CUR._st.done&&document.getElementById(CUR._id))CUR._st.acc+=1000},1000);
 
 /* ---------- Navegación ---------- */
 let page="inicio";
-function go(p){page=p;window.scrollTo(0,0);render()}
-function render(){const a=$("#app");hideSelAsk();
+function go(p){if(SAVER)SAVER();SAVER=null;CUR=null;
+  if((p==="mix"||p.startsWith("tema-"))&&PEND.r&&!window.confirm("Tienes una ronda a medias. Si empiezas otra, se descarta. ¿Seguro?"))return;
+  page=p;window.scrollTo(0,0);render()}
+function render(){const a=$("#app");hideSelAsk();if(page==="seguir"&&PEND.r)return startSession(a,null,0,PEND.r);
   if(page==="inicio")return renderInicio(a);if(page==="examen")return renderSet(a,EXAMEN,"Tu control, corregido","Hazlo primero sin mirar. Al terminar cada apartado verás cómo se hace y qué pasó en tu examen.","control");
   if(page==="repaso")return renderSet(a,REPASO,"Repaso de clase","La hoja de repaso de la 1ª evaluación y la de logaritmos que os dio el profesor, resueltas paso a paso con el método de clase.","repaso");
   if(page==="teoria")return renderTeoria(a);if(page==="simulacro")return renderSimulacro(a);if(page.startsWith("tema-"))return startSession(a,[page.slice(5)],8);if(page==="mix")return startSession(a,null,10)}
@@ -958,7 +990,9 @@ function renderInicio(a){const rec=recomendados(3);const bloques={};for(const k 
   const hechos=EXAMEN.filter(x=>exam[x.id]&&exam[x.id].ok).length;const RP=REPASO.filter(x=>!x.grupo);const hechosR=RP.filter(x=>exam["R"+x.id]&&exam["R"+x.id].ok).length;const last=sims.slice(-3).reverse();const au=auth();
   a.innerHTML=`<div class="wrap">
    <header class="top"><div><p class="eyebrow">Matemáticas · 4º ESO</p><h1>Preparar el examen</h1></div>${au&&!au.local?`<span class="pill">${esc(au.nombre||"Conectado")}</span>`:""}</header>
-   <section class="card hero"><h2>Práctica recomendada</h2><p>10 ejercicios mezclados. Salen más los temas que más fallas; ahora mismo: ${rec.map(t=>`<b>${esc(TEMAS[t].n)}</b>`).join(", ")}.</p><button class="btn" data-go="mix">Empezar</button></section>
+   ${PEND.r?`<section class="card hero"><h2>Tienes una ronda a medias</h2><p>${esc(PEND.r.title||"Práctica")}: vas por el ejercicio ${Math.min(PEND.r.i+1,PEND.r.q.length)} de ${PEND.r.q.length}.</p><div class="row"><button class="btn" id="seguir">Continuar</button><button class="btn ghost" id="descR">Descartar</button></div></section>`:""}
+   ${PEND.s?`<section class="card hero"><h2>Tienes un simulacro a medias</h2><p>Te quedan ${Math.floor(Math.max(0,3000-(PEND.s.acc||0)/1000)/60)} minutos.</p><div class="row"><button class="btn" data-go="simulacro">Continuar</button></div></section>`:""}
+   <section class="card ${PEND.r||PEND.s?"":"hero"}"><h2>Práctica recomendada</h2><p>10 ejercicios mezclados. Salen más los temas que más fallas; ahora mismo: ${rec.map(t=>`<b>${esc(TEMAS[t].n)}</b>`).join(", ")}.</p><button class="btn" data-go="mix">Empezar</button></section>
    <section class="card"><div class="top"><h2>Repaso de clase</h2><span class="muted small">${hechosR}/${RP.length} bien</span></div><p>Las hojas de repaso y de logaritmos que os dio el profesor, resueltas con el método de clase.</p><button class="btn ghost" data-go="repaso">Hacer el repaso</button></section>
    <section class="card"><div class="top"><h2>Tu control, corregido</h2><span class="muted small">${hechos}/${EXAMEN.length} bien</span></div><p>Repite los ${EXAMEN.length} apartados del control y mira qué pasó en cada uno.</p><button class="btn ghost" data-go="examen">Repasar el control</button></section>
    <section class="card"><h2>Practicar por temas</h2><p class="small muted">Los temas del examen. La barra es tu acierto a la primera en los últimos 10 ejercicios de cada uno.</p>
@@ -968,62 +1002,78 @@ function renderInicio(a){const rec=recomendados(3);const bloques={};for(const k 
    <section class="card"><h2>Chuleta</h2><p>Los métodos de clase y lo que hay que saber de memoria.</p><button class="btn ghost" data-go="teoria">Ver la chuleta</button></section>
    <footer class="small muted">${REGISTRO_URL?(au&&!au.local?`Progreso guardado en la nube. <button class="linkb" id="salir">Cerrar sesión</button>`:""):"Progreso guardado en este navegador."} · v${APP_VERSION}</footer></div>`;
   a.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.go)));
+  const sg=$("#seguir");if(sg)sg.onclick=()=>{page="seguir";window.scrollTo(0,0);render()};
+  const dr=$("#descR");if(dr)dr.onclick=()=>{if(!window.confirm("¿Descartar la ronda a medias?"))return;PEND.r=null;savePend();render()};
   const s=$("#salir");if(s)s.addEventListener("click",()=>{LS.set("auth",null);showLogin()})}
 
 /* ---------- Sesión de práctica ---------- */
 function pickTemas(n){const out=[];const ks=Object.keys(TEMAS);for(let i=0;i<n;i++){const pool=ks.filter(k=>k!==out[out.length-1]);const tot=pool.reduce((s,k)=>s+weight(k),0);let r=Math.random()*tot;
   for(const k of pool){r-=weight(k);if(r<=0){out.push(k);break}}if(out.length<i+1)out.push(pool[0])}return out}
-function startSession(a,temas,n){const seq=temas?Array(n).fill(temas[0]):pickTemas(n);const S={q:seq.map(t=>({t})),i:0,ok1:0,tot:0,re:new Set()};
-  const title=temas?TEMAS[temas[0]].n:"Práctica recomendada";const t0=Date.now();
+function startSession(a,temas,n,RS){let S;
+  if(RS){temas=RS.temas;n=RS.n;S={q:RS.q.map(it=>({t:it.t,again:it.again,done:it.done,e:it.e?rebuildEx(it.e):null})),i:RS.i,ok1:RS.ok1,tot:RS.tot,re:new Set(RS.re||[]),acc:RS.acc||0};if(S.q[S.i]&&S.q[S.i].done)S.i++}
+  else{const seq=temas?Array(n).fill(temas[0]):pickTemas(n);S={q:seq.map(t=>({t})),i:0,ok1:0,tot:0,re:new Set(),acc:0}}
+  const title=temas?TEMAS[temas[0]].n:"Práctica recomendada";let restoreCur=RS&&RS.cur&&RS.curI===S.i?RS.cur:null;
+  const snap=()=>{PEND.r={temas,n,title,q:S.q.map((it,k)=>({t:it.t,again:it.again,done:it.done,e:k>=S.i&&it.e?it.e:null})),i:S.i,ok1:S.ok1,tot:S.tot,re:[...S.re],acc:S.acc,curI:S.i,cur:CUR&&CUR===S.q[S.i].e&&!CUR._st.done?exSnap(CUR):null};savePend()};
+  SAVER=snap;
   const step=()=>{if(S.i>=S.q.length)return end();const it=S.q[S.i];const e=it.e||genEx(it.t);it.e=e;
-    a.innerHTML=`<div class="wrap"><div class="top"><button class="back" id="bk">← Salir</button><span class="muted small">${S.i+1} de ${S.q.length}</span></div>
-      <div class="prog"><i style="width:${S.i/S.q.length*100}%"></i></div><p class="eyebrow">${esc(title)}${temas?"":" · "+esc(TEMAS[it.t].n)}${it.again?" · otra vez":""}</p><div id="exbox"></div></div>`;
-    $("#bk").onclick=()=>go("inicio");
-    mountEx($("#exbox"),e,{onDone:(r,after)=>{if(!it.again){rec(it.t,r.first);S.tot++;if(r.first)S.ok1++}
+    a.innerHTML=`<div class="wrap"><div class="top"><button class="back" id="bk">← Pausar y salir</button><span class="muted small">${S.i+1} de ${S.q.length}</span></div>
+      <div class="prog"><i style="width:${S.i/S.q.length*100}%"></i></div><p class="eyebrow">${esc(title)}${temas?"":" · "+esc(TEMAS[it.t].n)}${it.again?" · otra vez":""}</p><div id="exbox"></div>
+      <p class="small muted">Se guarda solo: puedes cerrar y seguir en otro momento desde el inicio.</p></div>`;
+    $("#bk").onclick=()=>{snap();go("inicio")};
+    mountEx($("#exbox"),e,{restore:restoreCur,onDone:(r,after)=>{it.done=true;if(!it.again){rec(it.t,r.first);S.tot++;if(r.first)S.ok1++}
       logEx("ejercicio",e,r,{sub:(temas?"por temas":"práctica recomendada")+(it.again?" · repetición de uno fallado":"")});
       if(!r.first&&!it.again&&!S.re.has(S.i)){S.re.add(S.i);S.q.push({t:it.t,again:true})}
-      const b=document.createElement("button");b.className="btn";b.textContent=S.i+1<S.q.length?"Siguiente ejercicio":"Terminar";b.onclick=()=>{S.i++;step()};after.appendChild(b)}})};
-  const end=()=>{const pct=S.tot?Math.round(S.ok1/S.tot*100):0;logEvent({evento:"ronda terminada",tema:temas?temas[0]:"",sub:temas?"por temas":"práctica recomendada",aciertos:S.ok1,total:S.tot,min:Math.round((Date.now()-t0)/60000)});
+      const b=document.createElement("button");b.className="btn";b.textContent=S.i+1<S.q.length?"Siguiente ejercicio":"Terminar";b.onclick=()=>{S.i++;step()};after.appendChild(b);snap()}});
+    restoreCur=null;snap()};
+  const end=()=>{SAVER=null;PEND.r=null;savePend();const pct=S.tot?Math.round(S.ok1/S.tot*100):0;logEvent({evento:"ronda terminada",tema:temas?temas[0]:"",sub:temas?"por temas":"práctica recomendada",aciertos:S.ok1,total:S.tot});
     a.innerHTML=`<div class="wrap"><section class="card hero"><h2>Hecho</h2><p>${S.ok1} de ${S.tot} a la primera (${pct} %).${S.re.size?` Los ${S.re.size} que fallaste han vuelto a salir con otros números al final.`:""}</p>
       <div class="row"><button class="btn" id="again">Otra ronda</button><button class="btn ghost" data-go="inicio">Inicio</button></div></section></div>`;
     $("#again").onclick=()=>startSession(a,temas,n);a.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.go)))};
+  if(RS)logEvent({evento:"retoma una ronda pausada",sub:title});
   step()}
 
 /* ---------- Conjuntos fijos: el control y el repaso de clase ---------- */
-function renderSet(a,list,title,intro,kind){a.innerHTML=`<div class="wrap"><button class="back" data-go="inicio">← Inicio</button><h1>${esc(title)}</h1><p class="muted">${esc(intro)}</p>
+let SETX=[];
+function renderSet(a,list,title,intro,kind){SETX=[];SAVER=()=>{SETX.forEach(([k,e])=>{if(!e._st||e._st.done)return;const sn=exSnap(e);if(sn&&(sn.inputs.some(v=>v.trim())||sn.st.fails||sn.st.pista))PEND.d[k]={inputs:sn.inputs,wrong:sn.wrong,st:sn.st};});savePend()};
+  a.innerHTML=`<div class="wrap"><button class="back" data-go="inicio">← Inicio</button><h1>${esc(title)}</h1><p class="muted">${esc(intro)}</p>
   <div id="exlist" class="stack"></div><button class="btn ghost" data-go="inicio">Volver al inicio</button></div>`;
   a.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.go)));const L=$("#exlist");
   list.forEach(x=>{if(x.grupo){const h=document.createElement("h2");h.className="grp";h.textContent=x.grupo;L.appendChild(h);return}
     const key=(kind==="repaso"?"R":"")+x.id;const d=document.createElement("section");d.className="card";L.appendChild(d);const e=Object.assign({},x);const prev=exam[key];
-    mountEx(d,e,{noFocus:true,head:`<b>${esc(x.id.replace(/^(\d)([a-z]+)$/,"$1 $2)").replace(/^(\d)(I+)$/,"$1 $2)"))}</b> <span class="muted small">${x.pts?String(x.pts).replace(".",",")+" puntos":""}${prev?` · ${prev.ok?"✓ bien la última vez":"repasar"}`:""}</span>`,
-      onDone:(r)=>{exam[key]={ok:r.first,f:todayStr()};if(x.tema)rec(x.tema,r.first);else save();logEx(kind,e,r,{sub:"apartado "+x.id})}})})}
+    const dr=!(prev&&prev.ok)&&PEND.d[key]?PEND.d[key]:null;SETX.push([key,e]);
+    mountEx(d,e,{noFocus:true,restore:dr,head:`<b>${esc(x.id.replace(/^(\d)([a-z]+)$/,"$1 $2)").replace(/^(\d)(I+)$/,"$1 $2)"))}</b> <span class="muted small">${x.pts?String(x.pts).replace(".",",")+" puntos":""}${prev?` · ${prev.ok?"✓ bien la última vez":"repasar"}`:""}</span>`,
+      onDone:(r)=>{delete PEND.d[key];savePend();exam[key]={ok:r.first,f:todayStr()};if(x.tema)rec(x.tema,r.first);else save();logEx(kind,e,r,{sub:"apartado "+x.id})}})})}
 
 /* ---------- Simulacro ---------- */
 const SIM_PLAN=[["1",[["pol",{v:"tf"}],["polresto"],["frac",{v:"tf"}],["expfun"]],[.5,.5,.5,.5]],["2",[["dom"],["asin"],["cortes"]],[1,.75,.75]],
   ["3",[["expcambio"],["irr"],["expsimple"],["logdef",{v:"base"}]],[1,1,.5,.5]],["4",[["ineq2"],["ineqrac"]],[.75,.75]],["5",[["logprop"],["logexpr"]],[.5,.5]]];
 let SIM=null;
-function renderSimulacro(a){if(!SIM){a.innerHTML=`<div class="wrap"><button class="back" data-go="inicio">← Inicio</button><h1>Simulacro de examen</h1>
-   <section class="card"><p>5 ejercicios, 15 apartados, 10 puntos: verdadero o falso, funciones, ecuaciones, inecuaciones y logaritmos.</p><ul><li>Tienes 50 minutos. El reloj se ve arriba, pero no te corta.</li><li>No sabrás si aciertas hasta que lo entregues.</li><li>Ten papel a mano, como en el examen de verdad.</li></ul>
+function simLeft(){return Math.max(0,50*60-Math.round(SIM.acc/1000))}
+function renderSimulacro(a){if(!SIM&&PEND.s){SIM={items:PEND.s.items.map(rebuildEx),acc:PEND.s.acc||0,done:false,restore:PEND.s.snaps||[]};logEvent({evento:"retoma un simulacro pausado"})}
+  if(!SIM){a.innerHTML=`<div class="wrap"><button class="back" data-go="inicio">← Inicio</button><h1>Simulacro de examen</h1>
+   <section class="card"><p>5 ejercicios, 15 apartados, 10 puntos: verdadero o falso, funciones, ecuaciones, inecuaciones y logaritmos.</p><ul><li>Tienes 50 minutos. El reloj se ve arriba, pero no te corta.</li><li>Puedes pausarlo y seguir otro día: el reloj se para mientras no lo tienes abierto.</li><li>No sabrás si aciertas hasta que lo entregues.</li><li>Ten papel a mano, como en el examen de verdad.</li></ul>
    <button class="btn" id="go">Empezar el simulacro</button></section></div>`;
    a.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.go)));
-   $("#go").onclick=()=>{const items=[];SIM_PLAN.forEach(([n,list,w])=>list.forEach(([t,o],i)=>{const e=genEx(t,o);e._pts=w[i];e._lab=n+" "+"abcd"[i]+")";items.push(e)}));
-     SIM={items,t0:Date.now(),done:false};logEvent({evento:"simulacro empezado"});renderSimulacro(a)};return}
-  a.innerHTML=`<div class="wrap"><div class="top sticky"><button class="back" id="bk">← Salir</button><span class="clock" id="clk"></span></div><h1>Simulacro</h1><div id="sl" class="stack"></div>
-    <div class="row"><button class="btn" id="ent">Entregar</button></div><div id="res"></div></div>`;
-  $("#bk").onclick=()=>{if(SIM.done||window.confirm("Si sales, se pierde este simulacro. ¿Salir?")){SIM=null;go("inicio")}};
-  const L=$("#sl");SIM.items.forEach(e=>{const d=document.createElement("section");d.className="card";L.appendChild(d);mountEx(d,e,{exam:true,noFocus:true,head:`<b>${e._lab}</b> <span class="muted small">${String(e._pts).replace(".",",")} p.</span>`})});
-  const tick=()=>{if(!SIM||SIM.done)return;const s=Math.max(0,50*60-Math.round((Date.now()-SIM.t0)/1000));const el=$("#clk");if(!el)return;el.textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;el.classList.toggle("late",s<300);setTimeout(tick,1000)};tick();
+   $("#go").onclick=()=>{const items=[];SIM_PLAN.forEach(([n,list,w])=>list.forEach(([t,o],i)=>{const e=genEx(t,o);e._pts=w[i];e.pts=w[i];e.lab=n+" "+"abcd"[i]+")";items.push(e)}));
+     SIM={items,acc:0,done:false};logEvent({evento:"simulacro empezado"});renderSimulacro(a)};return}
+  a.innerHTML=`<div class="wrap"><div class="top sticky"><button class="back" id="bk">← Pausar y salir</button><span class="clock" id="clk"></span></div><h1>Simulacro</h1><p class="small muted">Se guarda solo. Si sales, el reloj se para y puedes seguir otro día desde el inicio.</p><div id="sl" class="stack"></div>
+    <div class="row"><button class="btn" id="ent">Entregar</button><button class="btn ghost" id="desc">Descartar el simulacro</button></div><div id="res"></div></div>`;
+  const snap=()=>{if(!SIM||SIM.done)return;PEND.s={items:SIM.items,acc:SIM.acc,snaps:SIM.items.map(exSnap)};savePend()};SAVER=snap;
+  $("#bk").onclick=()=>{if(!SIM.done)snap();SIM=null;go("inicio")};
+  $("#desc").onclick=()=>{if(!window.confirm("¿Descartar este simulacro? Se pierde lo que llevas."))return;PEND.s=null;savePend();SIM=null;SAVER=null;go("inicio")};
+  const L=$("#sl");const rs=SIM.restore||[];SIM.items.forEach((e,i)=>{const d=document.createElement("section");d.className="card";L.appendChild(d);mountEx(d,e,{exam:true,noFocus:true,restore:rs[i]||null,head:`<b>${e.lab}</b> <span class="muted small">${String(e.pts).replace(".",",")} p.</span>`})});SIM.restore=null;
+  const tick=()=>{if(!SIM||SIM.done||page!=="simulacro")return;const s=simLeft();const el=$("#clk");if(!el)return;el.textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;el.classList.toggle("late",s<300);setTimeout(tick,1000)};tick();snap();
   $("#ent").onclick=()=>{const vac=SIM.items.filter(e=>e._empty()).length;
     if(vac&&!window.confirm(`Tienes ${vac} apartado${vac>1?"s":""} sin contestar. ¿Entregar igualmente?`))return;
-    SIM.done=true;let nota=0;const porTema={};
+    SIM.done=true;SAVER=null;PEND.s=null;savePend();let nota=0;const porTema={};
     document.querySelectorAll("#sl .ex").forEach((root,i)=>{const e=SIM.items[i];const vacio=e._empty();const c=vacio?{ok:false}:check(e,e._get());
-      nota+=c.ok?e._pts:(c.parcial||0)*e._pts;(porTema[e.tema]=porTema[e.tema]||[]).push(c.ok);rec(e.tema,c.ok);
-      logEvent({evento:"simulacro: apartado",tema:e.tema,ok:c.ok,sub:e._lab+" · "+String(e._pts).replace(".",",")+" p."+(c.parcial?" · a medias":""),ejercicio:plain(e.enun)+(e.graf?" [gráfica: "+plain(fnTex(e.graf.t,e.graf.p))+"]":""),respuestas:vacio?"(sin contestar)":plain(e._raw()),correcta:ansPlain(e)});
+      nota+=c.ok?e.pts:(c.parcial||0)*e.pts;(porTema[e.tema]=porTema[e.tema]||[]).push(c.ok);rec(e.tema,c.ok);
+      logEvent({evento:"simulacro: apartado",tema:e.tema,ok:c.ok,sub:e.lab+" · "+String(e.pts).replace(".",",")+" p."+(c.parcial?" · a medias":""),ejercicio:plain(e.enun)+(e.graf?" [gráfica: "+plain(fnTex(e.graf.t,e.graf.p))+"]":""),respuestas:vacio?"(sin contestar)":plain(e._raw()),correcta:ansPlain(e)});
       root.querySelectorAll(".inp .opt,.inp .txtin").forEach(x=>x.disabled=true);const kb=root.querySelector(".kbd");if(kb)kb.hidden=true;const fb=root.querySelector(".fb");fb.className="fb "+(c.ok?"ok":"ko");
       fb.innerHTML=c.ok?"Bien.":(c.parcial?"A medias. ":"Mal o sin contestar. ")+`Respuesta: ${km(ansTex(e))}`;e._showSol(true)});
-    const min=Math.round((Date.now()-SIM.t0)/60000);nota=Math.round(nota*100)/100;sims.push({f:todayStr(),nota,min});save();
+    const min=Math.round(SIM.acc/60000);nota=Math.round(nota*100)/100;sims.push({f:todayStr(),nota,min});save();
     logEvent({evento:"simulacro entregado",nota,min,detalle:Object.entries(porTema).map(([k,v])=>TEMAS[k].n+" "+v.filter(Boolean).length+"/"+v.length).join(" · ")});
-    $("#ent").remove();$("#res").innerHTML=`<section class="card hero"><h2>Nota: ${nota.toFixed(2).replace(".",",")}</h2><p>${min} minutos. Debajo de cada apartado tienes la solución. Los temas que has fallado ya cuentan para la práctica recomendada.</p><button class="btn" id="fin">Volver al inicio</button></section>`;
+    $("#ent").remove();$("#desc").remove();$("#res").innerHTML=`<section class="card hero"><h2>Nota: ${nota.toFixed(2).replace(".",",")}</h2><p>${min} minutos. Debajo de cada apartado tienes la solución. Los temas que has fallado ya cuentan para la práctica recomendada.</p><button class="btn" id="fin">Volver al inicio</button></section>`;
     $("#fin").onclick=()=>{SIM=null;go("inicio")};$("#res").scrollIntoView({behavior:"smooth"})}}
 
 /* ---------- Chuleta ---------- */
@@ -1061,9 +1111,10 @@ function merge(d){if(!d)return;for(const t in d.stats||{}){const a=stats[t],b=d.
   const seen=new Set(sims.map(s=>s.f+"|"+s.nota));(d.sims||[]).forEach(s=>{if(!seen.has(s.f+"|"+s.nota))sims.push(s)});sims.sort((x,y)=>x.f<y.f?-1:1);
   for(const k in d.exam||{}){if(!exam[k]||(d.exam[k].f||"")>(exam[k].f||""))exam[k]=d.exam[k]}}
 async function syncPull(){if(!online())return;try{const j=await api({tipo:"progreso",acc:"leer"});if(j.error==="clave"){LS.set("auth",null);showLogin("Tu contraseña ya no es válida.");return}
-  if(j.datos){merge(j.datos);LS.set("stats",stats);LS.set("sims",sims);LS.set("exam",exam)}}catch(e){}}
+  if(j.datos){merge(j.datos);LS.set("stats",stats);LS.set("sims",sims);LS.set("exam",exam)}
+  if(j.pend){try{const o=deser(j.pend);if(o&&(o.ts||0)>(PEND.ts||0)){PEND=o;PEND.d=PEND.d||{};localStorage.setItem("e4:pend",ser(PEND))}}catch(e){}}}catch(e){}}
 let syncT=null;function syncSoon(){if(!online())return;clearTimeout(syncT);syncT=setTimeout(syncPush,15000)}
-async function syncPush(){if(!online()||!navigator.onLine)return;try{await api({tipo:"progreso",acc:"guardar",datos:{stats,sims,exam}})}catch(e){}}
+async function syncPush(){if(!online()||!navigator.onLine)return;try{await api({tipo:"progreso",acc:"guardar",datos:{stats,sims,exam},pend:ser(PEND)})}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&syncT){clearTimeout(syncT);syncT=null;syncPush()}});
 
 /* ---------- El profe: señalar la duda antes de preguntar ---------- */

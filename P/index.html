@@ -1118,7 +1118,7 @@ function viewQuiz(key){
     if(state.lessonPending){const why=state.lessonPending;state.lessonPending=null;state.lessonShown=true;if(lessonN(L)<2)setTimeout(()=>showLesson(L,why,()=>{state.t0=Date.now()}),250)}}}
   if(!isPureTest()&&!q.retry&&!q.vf&&!state.answered&&(state.stuckN||0)<2&&isStuck(q))return stuckCard(key,D,q);
   calmaApply(q);
-  if(q.wr===undefined){const r0=q.o&&q.o[0]||"";q.wr=(key==="bio1"||key==="bio2")&&!isPureTest()&&!!q.o&&!q.vf&&!q.retry&&!q.gen&&r0.length<=28&&r0.split(" ").length<=3&&!/\d/.test(r0)&&!/^(sí|si|no|verdadero|falso)$/i.test(r0)&&!/^(sí|si|no)\b/i.test(r0)&&state.i%2===0}
+  if(q.wr===undefined){const r0=q.o&&q.o[0]||"";q.wr=key==="biot"&&!isPureTest()&&!!q.o&&!q.retry||(key==="bio1"||key==="bio2")&&!isPureTest()&&!!q.o&&!q.vf&&!q.retry&&!q.gen&&r0.length<=28&&r0.split(" ").length<=3&&!/\d/.test(r0)&&!/^(sí|si|no|verdadero|falso)$/i.test(r0)&&!/^(sí|si|no)\b/i.test(r0)&&state.i%2===0}
   const prog=qs.map((x,j)=>`<i class="${j<state.ans.length?state.ans[j]:j===i?"cur":""}${x.retry?" re":""}"></i>`).join("");
   $("#app").innerHTML=`<div data-s="${D.s}" class="wrap" style="gap:16px">
     <div class="qhead"><button class="back" data-go="inicio">← Pausar (se guarda)</button><span class="small muted">${i+1} de ${qs.length}${lessonFor(key)&&!isPureTest()?' · <button class="linkbtn" id="qlesson">📘 Explicación</button>':""}${i>0?` · <button class="linkbtn" id="qrestart">Empezar de nuevo</button>`:""}</span></div>
@@ -1310,7 +1310,7 @@ function prodVal(str){let t=String(str).trim();if(t.includes("="))t=t.split("=")
   if(!/^\d+(\^\d+)?(\*\d+(\^\d+)?)*$/.test(t))return 0;return t.split("*").reduce((acc,f)=>{const [b,e]=f.split("^");return acc*Math.pow(+b,e?+e:1)},1)}
 const PAIRS=[[12,18],[36,84],[30,45],[24,36],[20,30],[40,60],[18,27],[50,75],[16,24],[42,56],[60,90],[150,180],[28,42],[48,72],[10,15],[36,30],[84,30]];
 const CRIT={2:"Se puede dividir entre 2 si acaba en 0, 2, 4, 6 u 8.",3:"Entre 3 si al sumar sus cifras sale 3, 6, 9, 12, 15…",5:"Entre 5 si acaba en 0 o en 5.",7:"Entre 7: prueba a dividir. Si no sale ninguno de los otros, prueba el 7."};
-function viewMCD(){
+function viewMCD0(){
   if(!state.m){const p=shuffle(PAIRS)[0];state.m={nums:p,idx:0,cur:p[0],rows:[[],[]],phase:"fact",pend:null,tablas:false,errs:0}}
   const m=state.m,[A,B]=m.nums;
   const ladder=(k)=>{const rows=m.rows[k];let cur=m.nums[k];let html="";rows.forEach(r=>{html+=`<div>${cur}</div><div>${r}</div>`;cur=cur/r});if(m.idx>k||m.phase!=="fact")html+=`<div>1</div><div></div>`;else if(m.idx===k)html+=`<div>${cur}</div><div>${m.pend?m.pend+"?":""}</div>`;return `<div class="ladder" aria-label="Escalera de ${m.nums[k]}">${html}</div>`};
@@ -1378,7 +1378,7 @@ function mcmVal(a,b){return factVal(mcmF(a,b))}
 function mulSteps(f){const parts=[];Object.keys(f).map(Number).sort((a,b)=>a-b).forEach(p=>{for(let k=0;k<f[p];k++)parts.push(p)});if(parts.length<2)return "";let acc=parts[0],s=[];for(let k=1;k<parts.length;k++){s.push(acc+" × "+parts[k]+" = "+(acc*parts[k]));acc*=parts[k]}return "Multiplica de dos en dos:<br>"+s.join("<br>")}
 
 /* ---------- ¿MCD o mcm? ---------- */
-function viewTipo(){
+function viewTipo0(){
   if(!state.t){state.t={items:shuffle(TIPO),i:0,ok:0}}
   const t=state.t;
   const head=`<button class="back" data-go="inicio">← Volver</button><h1>¿MCD o mcm?</h1>
@@ -1620,7 +1620,7 @@ function deviceInfo(){let id=LS.get("dev",null);if(!id){id="d"+Math.random().toS
   const ua=navigator.userAgent;const so=/CrOS/.test(ua)?"ChromeOS (Chromebook)":/Android/.test(ua)?"Android":/iPhone|iPad|iPod/.test(ua)?"iOS":/Windows/.test(ua)?"Windows":/Mac OS X/.test(ua)?"macOS":/Linux/.test(ua)?"Linux":"Otro";
   const nav=/Edg\//.test(ua)?"Edge":/OPR\//.test(ua)?"Opera":/Firefox\//.test(ua)?"Firefox":/Chrome\//.test(ua)?"Chrome":/Safari\//.test(ua)?"Safari":"Otro";
   return {id,so,nav,movil:/Mobi|Android|iPhone/.test(ua),pantalla:screen.width+"x"+screen.height,ver:APP_VERSION}}
-const APP_VERSION="2026-11-29.3";
+const APP_VERSION="2026-12-05.1";
 function authFailed(){LS.set("auth",null);showLogin("Tu contraseña ya no es válida. Vuelve a escribirla.")}
 function showLogin(msg){const m=$("#login");m.hidden=false;$("#infbtn").hidden=true;
   m.innerHTML=`<div class="login-box"><h1>Mi práctica diaria</h1><p>Escribe tu contraseña para empezar. Así tu progreso se guarda y puedes seguir en cualquier dispositivo.</p>
@@ -2481,7 +2481,7 @@ function cbHints(a,op,b){const A=Math.abs(a),B=Math.abs(b);
   const bb=op==="+"?b:-b;const pre=op==="−"&&b<0?`Restar un negativo es sumar: ${fmtZ(a)} − (${fmtZ(b)}) es ${fmtZ(a)} + ${B}. `:op==="−"?`Restar ${B} es lo mismo que sumar −${B}. `:"";
   const same=(a<0)===(bb<0)||!a||!bb;return [pre+(same?`Van hacia el mismo lado: se suman (${A} + ${Math.abs(bb)}) y se deja el signo.`:`Signos distintos: se restan (${Math.max(A,Math.abs(bb))} − ${Math.min(A,Math.abs(bb))}) y gana el signo del que tiene más valor.`),
     `Piensa en la recta: empiezas en ${fmtZ(a)} y ${bb>=0?"subes "+bb:"bajas "+(-bb)}.`]}
-function viewCombinadas(){const a=$("#app");
+function viewCombinadas0(){const a=$("#app");
   {const bp=takeParams("combinadas");if(bp||!state.cb){const prevAtt=state.cb&&state.cb.attempt;const pf=cbPick(CB_BANK.facil),pe=cbPick(CB_BANK.examen);state.cb={list:[pf,pe],e:0,T:cbTok(pf),lines:[],phase:"pick",tries:0,steps:0,okSteps:0,fails:[],done:[],modo:(bp&&bp.modo)||cbModeDefault()}}}
   const c=state.cb;if(!c.modo)c.modo="guiado";
   if(c.modo==="escrito"&&c.e<c.list.length&&c.T.length>1)return viewCbEscrito();
@@ -2749,7 +2749,7 @@ function powNorm(s){let t=supToCaret(String(s)).replace(/[−–]/g,"-").replace
 function nNum(s){let t=String(s||"").replace(/[−–]/g,"-").replace(/\s+/g,"");if(!t)return NaN;
   if(/^-?\d{1,3}([.,]\d{3})+$/.test(t))t=t.replace(/[.,]/g,"");else if(/^-?\d{1,3}(\.\d{3})+,\d+$/.test(t))t=t.replace(/\./g,"").replace(",",".");else t=t.replace(",",".");return /^-?\d+(\.\d+)?$/.test(t)?parseFloat(t):NaN}
 function nInt(s){const v=nNum(s);return Number.isInteger(v)?v:NaN}
-function chkScore(k,v){v=String(v||"").trim();if(!v||!k)return 0;switch(k.t){
+function chkScore0(k,v){v=String(v||"").trim();if(!v||!k)return 0;switch(k.t){
   case "near":return near(v,k.v)?1:0;case "eq":return v===k.v?1:0;case "int":return nInt(v)===k.v?1:0;case "intin":return k.v.includes(nInt(v))?1:0;
   case "abs":return Math.abs(nInt(v)-k.v)<=(k.tol||0)?1:0;case "fact":{const f=factParse(v);return f&&f.v===k.v&&f.primes?1:0}
   case "pow":{const a=powNorm(v);return a&&a===powNorm(k.v)?1:0}
@@ -4331,6 +4331,264 @@ function ensureRestas(d){if(!d||!d.cont||!d.b||d.d<todayStr()||d.b.some(b=>b[3]=
   d.b.splice(pos,0,["mat","Sumas y restas con negativos",4,"restas",1,{},1]);saveCont(d)}
 function contDay(ds){const d=contDay0(ds);try{ensureRestas(d)}catch(e){}return d}
 function lessonN(L){const N=LS.get("lessonN",{});return N.d===todayStr()?(N[L.id]||0):0}
+
+
+/* ====================== v17: recuperaciones (Bio 10/12, GeH 11/12, Mates 15/12) ====================== */
+/* ---------- Fechas de recuperación ya puestas en la app, y los festivos con dos sesiones ---------- */
+const REC_FECHAS=[{id:"rec-bio",fecha:"2026-12-10",s:"bio",tipo:"Recuperación",units:["1ev-bio"],nota:"",builtin:true},
+ {id:"rec-gh",fecha:"2026-12-11",s:"gh",tipo:"Recuperación",units:["1ev-gh"],nota:"",builtin:true},
+ {id:"rec-mat",fecha:"2026-12-15",s:"mat",tipo:"Recuperación",units:["1ev-mat"],nota:"",builtin:true}];
+function fechasVivas(){const own=agenda().fechas.filter(f=>!f.del);const add=REC_FECHAS.filter(r=>r.fecha>=todayStr()&&!own.some(f=>f.s===r.s&&f.fecha===r.fecha));
+  return own.concat(add).sort((a,b)=>a.fecha<b.fecha?-1:1)}
+const FESTIVOS=["2026-12-07","2026-12-08"];
+function isWeekend(ds){const w=new Date(ds+"T12:00").getDay();return w===0||w===6||FESTIVOS.includes(ds)}
+
+/* ---------- Plan de cada día hasta las recuperaciones: Bio primero, luego GeH, luego Mates ---------- */
+const RB=(s,t,m,g,n,p)=>[s,t,m,g,n,p||{}];
+const T_BIOT="Términos de Biología (escríbelos)",T_BIO3="Repaso: la hidrosfera",T_BIO1="Repaso: la Tierra, minerales y rocas",T_BIO2="Repaso: la atmósfera",T_COMB="Combinadas: escribe cada línea";
+const REC_PLAN={
+ "2026-12-05":[RB("bio",T_BIOT,8,"diag:biot",1),RB("bio",T_BIO3,8,"diag:bio3",1),RB("bio",T_BIO1,8,"diag:bio1",1),RB("bio","Rocas por foto",6,"rocas",1),
+   RB("bio",T_BIO2,8,"diag:bio2",2),RB("bio","Explica las capas de la Tierra",6,"oral:tierra",2),RB("mat",T_COMB,10,"combinadas",2,{modo:"escrito"}),RB("mat","Potencias",7,"diag:mat3",2)],
+ "2026-12-06":[RB("bio","Examen de práctica de Biología (como el de verdad)",30,"ex-bio",1),
+   RB("gh","Repaso: Prehistoria",8,"diag:gh1",2),RB("gh","Tarjetas de la Prehistoria",6,"tarjetas-gh",2),RB("gh","Repaso: Mesopotamia",8,"diag:gh3",2),RB("gh","Mapas de España y Europa",8,"mapas",2)],
+ "2026-12-07":[RB("bio",T_BIOT,8,"diag:biot",1),RB("bio",T_BIO3,8,"diag:bio3",1),RB("bio","Explica las capas de la atmósfera",6,"oral:atmosfera",1),RB("mat","MCD y mcm paso a paso",8,"mcd",1),
+   RB("gh","Repaso: Edad de los Metales",8,"diag:gh2",2),RB("gh","Palabras de Mesopotamia",6,"tarjetas-meso",2),RB("gh","Explica Paleolítico y Neolítico",6,"oral:prehistoria",2),RB("mat","Problemas con negativos",8,"problemas",2)],
+ "2026-12-08":[RB("bio","Examen de práctica de Biología (como el de verdad)",30,"ex-bio",1),
+   RB("gh","Examen de práctica de Geografía e Historia",25,"ex-gh",2),RB("gh","Mapas de España y Europa",6,"mapas",2)],
+ "2026-12-09":[RB("bio",T_BIOT,8,"diag:biot",1),RB("bio",T_BIO1,8,"diag:bio1",1),RB("bio",T_BIO2,8,"diag:bio2",1),RB("gh","Palabras de Mesopotamia",6,"tarjetas-meso",1)],
+ "2026-12-10":[RB("gh","Repaso: Prehistoria",8,"diag:gh1",1),RB("gh","Repaso: Mesopotamia",8,"diag:gh3",1),RB("gh","Repaso: Edad de los Metales",8,"diag:gh2",1),RB("gh","Mapas de España y Europa",6,"mapas",1)],
+ "2026-12-11":[RB("mat","MCD y mcm paso a paso",8,"mcd",1),RB("mat","¿MCD o mcm?",8,"tipo",1),RB("mat",T_COMB,10,"combinadas",1,{modo:"escrito"})],
+ "2026-12-12":[RB("mat","Examen de práctica de Matemáticas (como el de verdad)",35,"ex-mat",1),
+   RB("mat","Potencias",7,"diag:mat3",2),RB("mat","Números naturales (tema 1)",8,"diag:mat1",2),RB("mat","Problemas con negativos",8,"problemas",2),RB("mat",T_COMB,10,"combinadas",2,{modo:"escrito"})],
+ "2026-12-13":[RB("mat","Números naturales (tema 1)",8,"diag:mat1",1),RB("mat","Potencias",7,"diag:mat3",1),RB("mat","¿MCD o mcm?",8,"tipo",1),RB("mat","Números enteros (tema 2)",8,"diag:mat2",1),
+   RB("mat","Examen de práctica de Matemáticas (como el de verdad)",35,"ex-mat",2)],
+ "2026-12-14":[RB("mat",T_COMB,10,"combinadas",1,{modo:"escrito"}),RB("mat","Potencias",7,"diag:mat3",1),RB("mat","MCD y mcm paso a paso",8,"mcd",1),RB("mat","Problemas con negativos",6,"problemas",1)]};
+function recApply(d){const R=REC_PLAN[d&&d.d];if(!R||!d.cont||d.d<todayStr())return;if(d.b.some(b=>b[5]&&b[5].rec))return;
+  if(d.b.some((b,i)=>planDone[d.d+"#"+i]||prog[d.d+"#"+i]))return;const act=LS.get("act",null);if(act&&act.d===d.d&&!act.finished)return;
+  d.b=R.map(x=>[x[0],x[1],x[2],x[3],1,Object.assign({rec:1},x[5]),x[4]]);saveCont(d)}
+function contDay(ds){const d=contDay0(ds);try{recApply(d)}catch(e){}try{ensureRestas(d)}catch(e){}return d}
+CAT.push({s:"bio",t:T_BIO3,m:8,g:"diag:bio3"},{s:"bio",t:T_BIOT,m:8,g:"diag:biot",base:1});
+CB_BANK.examen.push("(-5+3)*(-4)-(-8)-12/(-2)*(-3)-2","-1-4*[2+(-3)]+24/[(-8)+2*(-2)]");
+
+/* ---------- Biología: la hidrosfera y los términos del examen (escritos) ---------- */
+DIAG.bio3={s:"bio",title:"Biología 3",sub:"La hidrosfera",qs:[
+{t:"La molécula de agua",q:"La molécula de agua, con una zona positiva y otra negativa, constituye un…",o:["Dipolo","Lado","Ion"],e:"Por la forma de la molécula (ángulo de 105º), el oxígeno queda negativo y los hidrógenos positivos: es un dipolo."},
+{t:"La molécula de agua",q:"La molécula de agua está formada por…",o:["2 átomos de hidrógeno y 1 de oxígeno","1 átomo de hidrógeno y 2 de oxígeno","2 átomos de hidrógeno y 2 de oxígeno"],e:"H₂O: dos hidrógenos unidos a un oxígeno."},
+{t:"Estados del agua",q:"¿Dónde encontramos agua en estado sólido en la Tierra?",o:["En los casquetes polares y en la alta montaña","En los acuíferos","En las nubes"],e:"El hielo está en los casquetes polares y en las zonas de alta montaña."},
+{t:"Estados del agua",q:"El agua con más sal que la dulce y menos que la salada se llama…",o:["Salobre","Potable","Mineral"],e:"Agua salobre: entre la dulce y la salada."},
+{t:"Propiedades",q:"El agua es el «disolvente universal» porque…",o:["Es el líquido que más sustancias disuelve","No disuelve nada","Solo disuelve la sal"],e:"Por eso en ella ocurren las reacciones de los seres vivos y transporta nutrientes y desechos."},
+{t:"Propiedades",q:"Que el agua necesite mucha energía para calentarse se llama…",o:["Elevado calor específico","Densidad anómala","Cohesión"],e:"Por eso el agua guarda el frío y el calor, y el clima de la costa es más suave."},
+{t:"Propiedades",q:"El hielo flota sobre el agua líquida. Esta propiedad se llama…",o:["Densidad anómala","Calor específico","Poder disolvente"],e:"Al congelarse, el agua aumenta de volumen y se hace menos densa: el hielo flota y protege la vida que hay debajo."},
+{t:"Propiedades",q:"Gracias a la fuerza de cohesión del agua…",o:["Algunos animales pequeños andan sobre el agua sin hundirse","El agua pura conduce la electricidad","El hielo se hunde"],e:"La cohesión une con fuerza las moléculas: sube la savia, las células mantienen su forma…"},
+{t:"Distribución",q:"¿Qué porcentaje del agua de la Tierra es salada?",o:["97 %","3 %","70 %"],e:"El 97 % está en mares y océanos; solo el 3 % es dulce."},
+{t:"Distribución",q:"La mayor parte del agua dulce está en…",o:["Los casquetes glaciares","Los ríos","La atmósfera"],e:"Del agua dulce: 79 % en casquetes glaciares, 20 % subterránea y 1 % superficial."},
+{t:"Ciclo del agua",q:"El Sol calienta el agua de mares y ríos y pasa a gas. Es la…",o:["Evaporación","Condensación","Infiltración"],e:"Evaporación: el agua líquida pasa a gas y sube al aire."},
+{t:"Ciclo del agua",q:"El vapor de agua del aire se enfría y forma las nubes. Es la…",o:["Condensación","Evaporación","Precipitación"],e:"Condensación: el vapor se enfría y forma nubes."},
+{t:"Ciclo del agua",q:"El agua cae de las nubes como lluvia, nieve o granizo. Es la…",o:["Precipitación","Condensación","Transpiración"],e:"Precipitación: lluvia, nieve o granizo."},
+{t:"Ciclo del agua",q:"La lluvia se mete en el terreno y llega a las aguas subterráneas. Es la…",o:["Infiltración","Escorrentía","Evaporación"],e:"Infiltración. ¡Ojo! La escorrentía es el agua que corre por la superficie formando ríos."},
+{t:"Ciclo del agua",q:"El agua que baja por las laderas y forma ríos que llegan al mar es el agua de…",o:["Escorrentía","Infiltración","Transpiración"],e:"Escorrentía: corre por la superficie, a favor de la gravedad."},
+{t:"Ciclo del agua",q:"Las plantas devuelven a la atmósfera parte del agua que absorben por las raíces. Es la…",o:["Transpiración","Precipitación","Infiltración"],e:"Transpiración: las plantas sueltan vapor de agua."},
+{t:"Ciclo del agua",q:"«La escorrentía es cuando el agua se mete en el terreno y llega a las aguas subterráneas.»",o:["Falso: eso es la infiltración","Verdadero"],e:"La escorrentía corre por la superficie. Meterse en el terreno es la infiltración. (Esta salió en el examen.)"},
+{t:"Usos y contaminación",q:"El agua de las casas se limpia antes de volver al ciclo del agua en las…",o:["Depuradoras (EDAR)","Potabilizadoras","Presas"],e:"EDAR: estaciones de depuración de aguas residuales."},
+{t:"Usos y contaminación",q:"Los contaminantes del agua pueden ser químicos, físicos y…",o:["Biológicos (bacterias)","Volcánicos","Metálicos"],e:"Químicos (detergentes), físicos (radiaciones) y biológicos (bacterias)."}]};
+DIAG.biot={s:"bio",title:"Biología: términos",sub:"Términos del examen (escríbelos)",qs:[
+{t:"Atmósfera",q:"Líneas de los mapas del tiempo que unen los puntos con la misma presión:",o:["Isobaras","Isotermas","Meridianos"],e:"Isobaras: unen puntos de igual presión atmosférica. (Salió en el examen.)"},
+{t:"Atmósfera",q:"Aparato que mide la presión atmosférica:",o:["Barómetro","Piranómetro","Anemómetro"],e:"Barómetro → presión."},
+{t:"Atmósfera",q:"Aparato que mide la radiación solar:",o:["Piranómetro","Pluviómetro","Barómetro"],e:"Piranómetro → radiación del Sol (piro = fuego)."},
+{t:"Atmósfera",q:"Aparato que mide la velocidad del viento:",o:["Anemómetro","Veleta","Higrómetro"],e:"Anemómetro → velocidad del viento. La veleta marca la dirección."},
+{t:"Atmósfera",q:"Aparato que mide la cantidad de lluvia:",o:["Pluviómetro","Barómetro","Termómetro"],e:"Pluviómetro → lluvia (pluvia = lluvia)."},
+{t:"Atmósfera",q:"Aparato que mide la humedad del aire:",o:["Higrómetro","Anemómetro","Pluviómetro"],e:"Higrómetro → humedad."},
+{t:"Atmósfera",q:"Nombre de la primera atmósfera, sin oxígeno:",o:["Protoatmósfera","Exosfera","Termosfera"],e:"Protoatmósfera: vapor de agua, CO₂ y nitrógeno, pero sin oxígeno. (Salió en el examen.)"},
+{t:"Atmósfera",q:"Primeros seres vivos que soltaron oxígeno con la fotosíntesis:",o:["Cianobacterias","Bacterias","Algas"],e:"Las cianobacterias, en los primeros océanos."},
+{t:"Atmósfera",q:"Capa de la atmósfera donde se ven las auroras:",o:["Termosfera","Estratosfera","Mesosfera"],e:"Termosfera (o ionosfera)."},
+{t:"Atmósfera",q:"Capa de la atmósfera donde está la capa de ozono:",o:["Estratosfera","Troposfera","Exosfera"],e:"Estratosfera."},
+{t:"Atmósfera",q:"Gas más abundante del aire:",o:["Nitrógeno","Oxígeno","Ozono"],e:"Nitrógeno, el 78 %."},
+{t:"Atmósfera",q:"Zonas de altas presiones:",o:["Anticiclones","Borrascas","Isobaras"],e:"Anticiclones: el aire frío baja. Las bajas presiones son borrascas."},
+{t:"Atmósfera",q:"Zonas de bajas presiones:",o:["Borrascas","Anticiclones","Isobaras"],e:"Borrascas (ciclones)."},
+{t:"Hidrosfera",q:"La molécula de agua tiene una zona positiva y otra negativa: es un…",o:["Dipolo","Lado","Ion"],e:"Dipolo. (Salió en el examen.)"},
+{t:"Hidrosfera",q:"Agua que corre por la superficie y forma los ríos:",o:["Escorrentía","Infiltración","Evaporación"],e:"Escorrentía."},
+{t:"Hidrosfera",q:"El agua de lluvia se mete en el terreno:",o:["Infiltración","Escorrentía","Condensación"],e:"Infiltración."},
+{t:"Hidrosfera",q:"El vapor de agua se enfría y forma las nubes:",o:["Condensación","Evaporación","Precipitación"],e:"Condensación."},
+{t:"Hidrosfera",q:"El agua líquida pasa a gas por el calor del Sol:",o:["Evaporación","Condensación","Transpiración"],e:"Evaporación."},
+{t:"Hidrosfera",q:"Lluvia, nieve o granizo que cae de las nubes:",o:["Precipitación","Condensación","Infiltración"],e:"Precipitación."},
+{t:"Hidrosfera",q:"Las plantas sueltan vapor de agua a la atmósfera:",o:["Transpiración","Evaporación","Precipitación"],e:"Transpiración."},
+{t:"Hidrosfera",q:"Propiedad del agua por la que el hielo flota:",o:["Densidad anómala","Cohesión","Calor específico"],e:"Densidad anómala."},
+{t:"Geosfera",q:"Resistencia de un mineral a ser rayado:",o:["Dureza","Raya","Brillo"],e:"Dureza (escala de Mohs: del talco, 1, al diamante, 10)."},
+{t:"Geosfera",q:"Color del polvo de un mineral:",o:["Raya","Brillo","Dureza"],e:"La raya. La pirita es amarilla, pero su raya es negra."},
+{t:"Geosfera",q:"Grupo de minerales formados por silicio y oxígeno:",o:["Silicatos","No silicatos","Carbonatos"],e:"Silicatos: más del 75 % de la corteza (cuarzo, ortosa, micas, olivino…)."},
+{t:"Geosfera",q:"Zonas planas del fondo del océano, entre 4.000 y 6.000 m de profundidad:",o:["Llanuras abisales","Fosas abisales","Dorsales oceánicas"],e:"Llanuras abisales. (Salió en el examen.)"},
+{t:"Geosfera",q:"Zonas estrechas y muy profundas del fondo del océano:",o:["Fosas abisales","Llanuras abisales","Dorsales oceánicas"],e:"Fosas abisales: hasta 11.000 m."},
+{t:"Geosfera",q:"Fracturas submarinas con volcanes que forman basalto:",o:["Dorsales oceánicas","Fosas abisales","Llanuras abisales"],e:"Dorsales oceánicas."},
+{t:"Geosfera",q:"Grandes trozos en que está dividida la corteza:",o:["Placas tectónicas","Dorsales","Estratos"],e:"Placas tectónicas: en sus bordes hay más volcanes y terremotos."},
+{t:"Geosfera",q:"Capa de la Tierra entre la corteza y el núcleo:",o:["Manto","Núcleo externo","Corteza"],e:"El manto llega hasta los 2.900 km."},
+{t:"Rocas",q:"Roca magmática que se enfría despacio, dentro de la corteza:",o:["Plutónica","Volcánica","Metamórfica"],e:"Plutónica: granito, sienita, gabro."},
+{t:"Rocas",q:"Roca magmática que se enfría rápido, fuera:",o:["Volcánica","Plutónica","Detrítica"],e:"Volcánica: basalto, pumita, obsidiana."},
+{t:"Rocas",q:"Roca que viene de restos de seres vivos, como el carbón:",o:["Orgánica","Química","Detrítica"],e:"Sedimentaria orgánica: carbón y petróleo."},
+{t:"Rocas",q:"Roca que viene de otra roca transformada por presión y temperatura:",o:["Metamórfica","Plutónica","Química"],e:"Metamórfica: pizarra, esquisto, gneis."},
+{t:"Rocas",q:"Roca sedimentaria formada por una reacción química, como la caliza:",o:["Química","Orgánica","Detrítica"],e:"Sedimentaria química: caliza y yeso."},
+{t:"Rocas",q:"Roca sedimentaria hecha de trozos (sedimentos) compactados, como la arenisca:",o:["Detrítica","Química","Orgánica"],e:"Sedimentaria detrítica: conglomerado, arenisca, arcilla."}]};
+
+/* ---------- Mates: exponentes negativos, MCD/mcm, criterios y años ---------- */
+DIAG.mat3.qs.push(
+{t:"Negativo",q:"2⁻³ =",o:["1/2³ = 1/8","−8","−6"],e:"Un exponente negativo no hace negativo el número: le da la vuelta. 2⁻³ = 1/2³ = 1/8."},
+{t:"Negativo",q:"5⁻² · 5⁻⁴ =",o:["5⁻⁶","5⁸","5²"],e:"Producto: se suman los exponentes con su signo: −2 + (−4) = −6."},
+{t:"Negativo",q:"3⁻⁵ : 3⁻² =",o:["3⁻³","3⁻⁷","3³"],e:"Cociente: se restan: −5 − (−2) = −5 + 2 = −3."},
+{t:"Negativo",q:"(2⁻³)⁻² =",o:["2⁶","2⁻⁶","2⁻⁵"],e:"Potencia de potencia: se multiplican: (−3) · (−2) = 6."},
+{t:"Negativo",q:"7⁻⁴ con exponente positivo es…",o:["(1/7)⁴","7⁴","−7⁴"],e:"7⁻⁴ = 1/7⁴ = (1/7)⁴."},
+{t:"Negativo",q:"(3⁻⁶ : 3⁻⁵)² =",o:["3⁻²","3²","3⁻²²"],e:"Dentro: −6 − (−5) = −1. Después, por 2: 3⁻²."},
+{t:"Negativo",q:"(−5)⁻⁸ · (−5)⁻⁶ =",o:["(−5)⁻¹⁴","(−5)⁴⁸","(−5)²"],e:"Se suman: −8 + (−6) = −14."},
+{t:"Negativo",q:"2⁵ · 2⁻⁷ =",o:["2⁻²","2¹²","2⁻³⁵"],e:"5 + (−7) = −2."});
+DIAG.mat1.qs.push(
+{t:"MCD y mcm",q:"90 = 2 · 3² · 5. ¿Qué quiere decir?",o:["90 = 2 · 3 · 3 · 5 (se multiplican)","90 = 2 + 3 + 3 + 5","90 = 2 · 3 · 2 · 5"],e:"La descomposición es una MULTIPLICACIÓN: 2 · 3 · 3 · 5 = 90. Los factores nunca se suman."},
+{t:"MCD y mcm",q:"MCD de 8 y 15",o:["1","2 · 3","120"],e:"8 = 2³ y 15 = 3 · 5: no tienen ningún factor común. Cuando no hay comunes, el MCD es 1. (Salió en el examen.)"},
+{t:"MCD y mcm",q:"MCD de 90, 120 y 162",o:["6","2 · 3² · 5","3.240"],e:"90 = 2 · 3² · 5; 120 = 2³ · 3 · 5; 162 = 2 · 3⁴. Comunes a los tres, con el exponente más pequeño: 2 · 3 = 6."},
+{t:"MCD y mcm",q:"mcm de 90, 120 y 162",o:["3.240","6","1.080"],e:"Todos los factores, con el exponente más grande: 2³ · 3⁴ · 5 = 3.240."},
+{t:"Problemas",q:"360 barras normales y 315 baguettes, en cajas iguales con el mayor número posible de barras y sin mezclar. ¿Cuántas barras van en cada caja?",o:["45","5","2.520"],e:"Repartir en partes iguales lo más grandes posible → MCD(360, 315) = 45."},
+{t:"Problemas",q:"Si caben 45 barras por caja, ¿cuántas cajas de baguettes (315) habrá?",o:["7","45","8"],e:"315 : 45 = 7 cajas."},
+{t:"Problemas",q:"Entre 300 y 380 monedas, que se pueden repartir en bolsas de 8, de 10 o de 12 sin que sobre ninguna. ¿Cuántas hay?",o:["360","120","380"],e:"Es múltiplo de 8, de 10 y de 12 → mcm(8, 10, 12) = 120. Entre 300 y 380, el múltiplo de 120 es 360."},
+{t:"Criterios",q:"¿Es 574 divisible por 7? (Quita la última cifra y réstale el doble.)",o:["Sí: 57 − 2 · 4 = 49, que es 7 · 7","No: 5 + 7 + 4 = 16","No, porque acaba en 4"],e:"57 − 8 = 49 → sí. En el examen hay que escribir el criterio, no solo la división."},
+{t:"Criterios",q:"Múltiplos de 9 entre 92 y 125",o:["99, 108 y 117","101, 110 y 119","90, 99 y 108"],e:"9 · 11 = 99, 9 · 12 = 108, 9 · 13 = 117. Empieza por un múltiplo de 9, no por el 92."},
+{t:"Criterios",q:"¿Qué cifra (de 0 a 4) va en _9764 para que sea divisible por 11?",o:["4","2","0"],e:"(4 + 7 + _) − (6 + 9) tiene que dar 0: 11 + 4 − 15 = 0 → un 4."},
+{t:"Criterios",q:"¿Qué cifra va en _6536 para que sea divisible por 3 y no por 9?",o:["1 o 4","7","2"],e:"6 + 5 + 3 + 6 = 20. Con 1 suma 21 y con 4 suma 24: múltiplos de 3 pero no de 9. Con 7 sumaría 27, que sí es múltiplo de 9."});
+DIAG.mat2.qs.push(
+{t:"Valor absoluto y opuesto",q:"El opuesto de −(−10) es…",o:["−10","10","∓10"],e:"−(−10) = 10, y el opuesto de 10 es −10. Escribe un solo signo."},
+{t:"Problemas",q:"En el año 22 d. C., un romano cumplió 46 años. ¿En qué año nació?",o:["En el 24 a. C.","En el 24 d. C.","En el 68 d. C."],e:"22 − 46 = −24 → año 24 antes de Cristo."},
+{t:"Problemas",q:"Del año 27 a. C. al año 476 d. C., ¿cuántos años pasaron?",o:["503","449","476"],e:"476 − (−27) = 476 + 27 = 503."});
+PROBS.push(
+{q:"En el año 22 d. C., un romano cumplió 46 años. ¿En qué año nació? (Si es antes de Cristo, escríbelo en negativo.)",ans:-24,u:"(año 24 a. C.)",sol:"22 − 46 = −24 → año 24 a. C.",tip:"Año en que nació = año en que cumple − años que cumple. Si sale negativo, es antes de Cristo."},
+{q:"El Imperio romano empezó en el año 27 a. C. El Imperio de Occidente cayó en el año 476 d. C. ¿Cuántos años pasaron?",ans:503,u:"años",sol:"476 − (−27) = 503 años",tip:"Antes de Cristo es negativo: −27. Años que pasan = el final − el principio."},
+{q:"Un niño cumplió 10 años en el año 6 d. C. ¿En qué año nació? (Si es antes de Cristo, escríbelo en negativo.)",ans:-4,u:"(año 4 a. C.)",sol:"6 − 10 = −4 → año 4 a. C.",tip:"Año en que nació = año en que cumple − años que cumple."},
+{q:"Una ciudad se fundó en el año 120 a. C. y se abandonó en el año 230 d. C. ¿Cuántos años duró?",ans:350,u:"años",sol:"230 − (−120) = 350 años",tip:"Final − principio, con el principio en negativo."});
+
+/* ---------- Explicaciones nuevas: exponentes negativos, MCD/mcm/criterios y cómo se escriben las combinadas ---------- */
+LESSONS.pot.temas.push("Negativo");
+LESSONS.pot.steps.push(["Exponentes negativos",["Un exponente negativo NO hace negativo el número: le da la vuelta.","2⁻³ = 1/2³ = 1/8","Las reglas son las mismas, con cuidado con los signos:","5⁻² · 5⁻⁴ = 5⁻⁶ (se suman: −2 + (−4))","3⁻⁵ : 3⁻² = 3⁻³ (se restan: −5 − (−2) = −3)","(2⁻³)⁻² = 2⁶ (se multiplican: (−3) · (−2) = 6)"]],
+ ["El resultado, con exponente positivo",["Si al final el exponente es negativo, dale la vuelta:","5⁻² = 1/5² = (1/5)²","(−5)⁻² = 1/(−5)²"]]);
+LESSONS.pot.check.push({q:"2⁻³ · 2⁻⁴ = 2 elevado a…",a:"-7",why:"Se suman: −3 + (−4) = −7."});
+LESSONS.mcd={id:"mcd",keys:["mat1"],temas:["MCD y mcm","Problemas","Criterios"],title:"MCD, mcm y divisibilidad",steps:[
+  ["Descomponer es MULTIPLICAR",["90 = 2 · 3² · 5 quiere decir 90 = 2 · 3 · 3 · 5.","Los factores nunca se suman: 2 + 3 + 3 + 5 no es 90.","Se divide entre 2, 3, 5, 7… hasta llegar a 1."]],
+  ["MCD: los comunes, con el exponente más pequeño",["90 = 2 · 3² · 5","120 = 2³ · 3 · 5","MCD = 2 · 3 · 5 = 30","Si no hay ningún factor común, el MCD es 1 (8 y 15 → MCD = 1)."]],
+  ["mcm: todos, con el exponente más grande",["90 = 2 · 3² · 5","120 = 2³ · 3 · 5","mcm = 2³ · 3² · 5 = 360"]],
+  ["¿MCD o mcm en un problema?",["Repartir en partes iguales lo más grandes posible (cajas, trozos, grupos) → MCD.","Volver a coincidir, o un número que se puede repartir en bolsas de 8, de 10 o de 12 → mcm.","Escribe siempre las descomposiciones: si no hay procedimiento, no puntúa."]],
+  ["Criterios de divisibilidad",["Por 2: acaba en cifra par. Por 5: acaba en 0 o en 5.","Por 3: la suma de sus cifras es múltiplo de 3. Por 9: múltiplo de 9.","Por 6: por 2 y por 3 a la vez.","Por 11: cifras de lugar impar menos las de lugar par da 0 o múltiplo de 11.","Por 7: quita la última cifra y réstale el doble: 574 → 57 − 8 = 49 = 7 · 7, sí."]],
+  ["Número primo",["Solo se puede dividir entre 1 y entre sí mismo: 2, 3, 5, 7, 11, 13…","En el examen escribe el porqué: «7 es primo porque solo es divisible entre 1 y entre 7»."]]],
+  check:[{q:"MCD de 8 y 15 =",a:"1",why:"8 = 2³ y 15 = 3 · 5: no tienen factores comunes."},{q:"mcm de 4 y 6 =",a:"12",why:"4 = 2² y 6 = 2 · 3 → 2² · 3 = 12."},{q:"Repartir en cajas iguales lo más grandes posible: ¿MCD o mcm?",a:"mcd",why:"Partes iguales lo más grandes posible → MCD."}]};
+LESSONS.esc={id:"esc",keys:[],temas:[],title:"Cómo se escriben las combinadas en el examen",steps:[
+  ["Una línea, una cuenta",["Cada renglón empieza con = y copia TODA la operación.","En cada renglón haces una parte: primero paréntesis, luego · y :, al final + y −."]],
+  ["Así no: encadenar",["12 : (−2) = −6 · (−3) = 18 − 2 = 15 ✗","Eso dice que −6 es igual que 18. El profesor lo marca «mal escrito» y vale 0."]],
+  ["Así sí (el del examen)",["(−5 + 3) · (−4) − (−8) − 12 : (−2) · (−3) − 2","= (−2) · (−4) − (−8) − 12 : (−2) · (−3) − 2","= 8 − (−8) − (−6) · (−3) − 2","= 8 − (−8) − 18 − 2","= 8 + 8 − 18 − 2 = −4"]],
+  ["Los negativos, entre paréntesis",["Si un negativo va detrás de un signo, lleva paréntesis: 12 : (−2), no 12 : −2.","Restar un negativo es sumar: 8 − (−8) = 8 + 8 = 16."]]],
+  check:[{q:"8 − (−8) =",a:"16",why:"Restar un negativo es sumar: 8 + 8."},{q:"(−6) · (−3) =",a:"18",why:"Menos por menos, más."},{q:"12 : (−2) =",a:"-6",why:"Más entre menos, menos."}]};
+function lessonAtStart(L){if(!L||state.lessonChk)return;state.lessonChk=true;if(lessonDue(L)&&lessonN(L)<2)setTimeout(()=>showLesson(L,"al empezar"),350)}
+function viewMCD(){viewMCD0();try{lessonAtStart(LESSONS.mcd)}catch(e){}}
+function viewTipo(){viewTipo0();try{lessonAtStart(LESSONS.mcd)}catch(e){}}
+function viewCombinadas(){viewCombinadas0();try{lessonAtStart(LESSONS.esc)}catch(e){}}
+
+/* ---------- Comprobaciones nuevas para los exámenes de práctica ---------- */
+function chkScore(k,v){if(k&&k.t==="set"){const a=[...new Set(String(v||"").replace(/[.](?=\d{3})/g,"").match(/\d+/g)||[])].map(Number);if(!a.length)return 0;const ok=a.filter(x=>k.v.includes(x)).length,bad=a.length-ok;return ok===k.v.length&&!bad?1:ok>=k.v.length/2&&!bad?.5:0}
+  if(k&&k.t==="anio"){const t=String(v||"").toLowerCase().replace(/[−–]/g,"-");let n=NaN;const m=t.match(/(\d+)\s*(a|d)\s*\.?\s*(de\s*)?c/);if(m)n=m[2]==="a"?-(+m[1]):+m[1];else n=nInt(t);return n===k.v?1:0}
+  if(k&&k.t==="powpos"){const p=powParse(v);if(!p)return 0;const [B,E]=k.v;const same=p.e===E&&(p.b===B||(E%2===0&&Math.abs(p.b)===Math.abs(B)));if(!same)return 0;return E<0&&!p.pos?.5:1}
+  return chkScore0(k,v)}
+function powParse(s){const t=supToCaret(String(s||"")).replace(/[−–]/g,"-").replace(/\s+/g,"").replace(/[·*]/g,"");let m;
+  if((m=t.match(/^\(?(-?\d+)\)?\^\(?(-?\d+)\)?$/)))return {b:+m[1],e:+m[2],pos:+m[2]>0};
+  if((m=t.match(/^\((-?)1\/\(?(-?\d+)\)?\)\^(\d+)$/)))return {b:(m[1]?-1:1)*(+m[2]),e:-(+m[3]),pos:true};
+  if((m=t.match(/^1\/\(?(-?\d+)\)?\^(\d+)$/)))return {b:+m[1],e:-(+m[2]),pos:true};return null}
+function genNeg(){const bs=[2,3,5,7,-2,-3,-5];for(let g=0;g<300;g++){const b=bs[rnd(0,bs.length-1)],B=b<0?"(−"+(-b)+")":String(b),P=e=>B+supT(e);const k=rnd(1,3);let q,E;
+  if(k===1){const a=-rnd(2,8),c=-rnd(2,8),d=rnd(2,4),e=-rnd(2,4),f=[2,-2][rnd(0,1)];E=a+c-f*(d-e);q=`[${P(a)} · ${P(c)}] : [${P(d)} : ${P(e)}]${supT(f)}`}
+  else if(k===2){const a=-rnd(3,7),c=-rnd(2,6),f=[2,3,-2][rnd(0,2)],d=rnd(2,5);if(a===c)continue;E=f*(a-c)+d;q=`(${P(a)} : ${P(c)})${supT(f)} · (${P(0)} · ${P(d)})`}
+  else{const a=rnd(2,3),c=-rnd(2,4),d=rnd(3,6),f=-rnd(2,4);E=a*c+d-(2*f+1);q=`[(${P(a)})${supT(c)} · ${P(d)}] : [(${P(2)})${supT(f)} · ${B}]`}
+  if(E===0||Math.abs(E)>24)continue;return {q:q+" =",b,B,E,sol:E>0?B+supT(E):"1/"+B+supT(-E)+" = (1/"+(b<0?"(−"+(-b)+")":b)+")"+supT(-E)}}
+  return {q:"5⁻² · 5⁻⁴ =",b:5,B:"5",E:-6,sol:"1/5⁶"}}
+
+/* ---------- Examen de práctica de Biología, con el formato del examen adaptado ---------- */
+const BIO_CORTAS=[
+ {l:"Las placas tectónicas las localizamos en:",opts:["Manto","Corteza","Núcleo externo","Núcleo interno"],v:"Corteza"},
+ {l:"El núcleo externo está formado por:",opts:["Hierro y azufre","Hierro y níquel","Solo hierro","Hierro, níquel y azufre"],v:"Hierro, níquel y azufre"},
+ {l:"El núcleo interno está formado por:",opts:["Hierro y níquel","Hierro, níquel y azufre","Silicatos","Basalto"],v:"Hierro y níquel"},
+ {l:"Las rocas plutónicas son un tipo de roca:",opts:["Sedimentaria","Metamórfica","Magmática","Orgánica"],v:"Magmática"},
+ {l:"¿A qué llamamos dureza de un mineral?",opts:["La resistencia a ser golpeado","La resistencia a ser moldeado","La resistencia a ser rayado","La resistencia a ser pintado"],v:"La resistencia a ser rayado"},
+ {l:"Un ejemplo de mineral no silicato es:",opts:["Halita","Olivino","Ortosa","Mica"],v:"Halita"},
+ {l:"¿Qué tipo de roca es la caliza?",opts:["Volcánica","Plutónica","Metamórfica","Sedimentaria"],v:"Sedimentaria"},
+ {l:"¿Cuál de estos minerales es un silicato?",opts:["Mica","Yeso","Calcita","Halita"],v:"Mica"},
+ {l:"La corteza oceánica está formada sobre todo por:",opts:["Basalto","Granito","Caliza","Pizarra"],v:"Basalto"},
+ {l:"¿Dónde hay más volcanes y terremotos?",opts:["En los bordes entre placas","En el centro de las placas","En el núcleo","En las llanuras abisales"],v:"En los bordes entre placas"},
+ {l:"¿Qué son las llanuras abisales?",opts:["Zonas planas del fondo del océano","Zonas estrechas y muy profundas","Fracturas con volcanes submarinos","Montañas del continente"],v:"Zonas planas del fondo del océano"},
+ {l:"El aparato que mide la radiación solar:",opts:["Anemómetro","Barómetro","Piranómetro","Pluviómetro"],v:"Piranómetro"},
+ {l:"El aparato que mide la presión atmosférica:",opts:["Anemómetro","Barómetro","Piranómetro","Pluviómetro"],v:"Barómetro"},
+ {l:"El aparato que mide la velocidad del viento:",opts:["Anemómetro","Veleta","Higrómetro","Barómetro"],v:"Anemómetro"},
+ {l:"La escorrentía es cuando el agua se mete en el terreno y llega a las aguas subterráneas.",opts:["Verdadero","Falso"],v:"Falso"},
+ {l:"¿Qué porcentaje del agua de la Tierra es salada?",opts:["3 %","50 %","70 %","97 %"],v:"97 %"},
+ {l:"El gas más abundante de la atmósfera es el…",t:["nitrogeno"],sol:"Nitrógeno (78 %)"},
+ {l:"Las líneas que unen puntos de igual presión en los mapas del tiempo son las…",t:["isobaras"],sol:"Isobaras"},
+ {l:"La molécula de agua constituye un ______ con una zona positiva y otra negativa.",t:["dipolo"],sol:"Dipolo"},
+ {l:"¿Cómo se llama la atmósfera que se formó sin oxígeno?",t:["protoatmosfera","atmosfera primitiva"],sol:"Protoatmósfera"},
+ {l:"¿Qué microorganismos aportaron el oxígeno a la atmósfera?",t:["cianobacterias"],sol:"Cianobacterias (con la fotosíntesis)"},
+ {l:"¿En qué capa de la atmósfera se producen las auroras?",t:["termosfera","ionosfera"],sol:"Termosfera"},
+ {l:"¿En qué capa de la atmósfera está la capa de ozono?",t:["estratosfera"],sol:"Estratosfera"},
+ {l:"El agua en estado sólido, ¿dónde la encontramos?",t:["casquetes polares","en los casquetes polares","polos","alta montaña","glaciares"],sol:"En los casquetes polares y en la alta montaña"},
+ {l:"El hielo flota sobre el agua líquida por su…",t:["densidad anomala"],sol:"Densidad anómala"},
+ {l:"Una roca formada por restos de seres vivos, como el carbón, es sedimentaria…",t:["organica"],sol:"Orgánica"}];
+const CLASIF=[["Aragonito","Mineral no silicato"],["Halita","Mineral no silicato"],["Calcita","Mineral no silicato"],["Galena","Mineral no silicato"],["Cuarzo","Mineral silicato"],["Ortosa","Mineral silicato"],["Olivino","Mineral silicato"],["Mica","Mineral silicato"],
+ ["Petróleo","Sedimentaria orgánica"],["Carbón","Sedimentaria orgánica"],["Arenisca","Sedimentaria detrítica"],["Conglomerado","Sedimentaria detrítica"],["Arcilla","Sedimentaria detrítica"],["Caliza","Sedimentaria química"],
+ ["Sienita","Magmática plutónica"],["Granito","Magmática plutónica"],["Gabro","Magmática plutónica"],["Basalto","Magmática volcánica"],["Pumita","Magmática volcánica"],["Obsidiana","Magmática volcánica"],["Pizarra","Metamórfica"],["Esquisto","Metamórfica"],["Gneis","Metamórfica"]];
+const CLASIF_OPTS=["Mineral silicato","Mineral no silicato","Magmática plutónica","Magmática volcánica","Sedimentaria detrítica","Sedimentaria química","Sedimentaria orgánica","Metamórfica"];
+function exBio(){const it=[];
+  {const C=shuffle(BIO_CORTAS.filter(x=>x.opts)).slice(0,12).concat(shuffle(BIO_CORTAS.filter(x=>x.t)).slice(0,8));
+   it.push({id:"b1",tema:"Preguntas cortas",pts:4,enun:"Contesta a las 20 preguntas.<div class='fb ns' style='margin:8px 0'><b>En el examen de papel: rodea UNA sola respuesta.</b> Si cambias de idea, tacha la que no vale con una X grande. Con dos rodeadas, la pregunta cuenta como mal aunque una esté bien. En el examen de la 1ª evaluación perdiste así 1,5 puntos.</div>",
+    campos:C.map(x=>x.opts?{l:x.l,w:.2,opts:x.opts,chk:{t:"eq",v:x.v},sol:x.v}:{l:x.l,w:.2,chk:{t:"near",v:x.t},sol:x.sol})})}
+  {const C=shuffle(CLASIF).slice(0,5);it.push({id:"b2",tema:"Clasifica",pts:1,enun:"Clasifica en mineral, roca magmática, sedimentaria o metamórfica. <b>No olvides el grupo y el subgrupo.</b>",campos:C.map(([n,t])=>({l:n,w:.2,opts:CLASIF_OPTS,chk:{t:"eq",v:t},sol:t}))})}
+  {const MAT=["Rocas: granito (continental) y basalto (oceánica)","Minerales de hierro y magnesio (olivino)","Hierro, níquel y azufre, en estado líquido","Hierro y níquel, en estado sólido"];const N=[["corteza"],["manto"],["nucleo externo"],["nucleo interno"]],NS=["Corteza","Manto","Núcleo externo","Núcleo interno"];
+   it.push({id:"b3",tema:"Capas de la Tierra",pts:1,enun:"Escribe las capas de la Tierra de fuera hacia dentro, con su <b>profundidad</b> y los <b>materiales</b> que la forman.",
+    campos:NS.flatMap((s,k)=>[{l:(k+1)+".ª capa",w:.1,chk:{t:"near",v:N[k]},sol:s},{l:"Materiales de la "+(k+1)+".ª capa",w:.1,opts:shuffle(MAT.slice()),chk:{t:"eq",v:MAT[k]},sol:MAT[k]}]).concat([
+     {l:"¿Hasta qué profundidad llega el manto? (km)",w:.1,chk:{t:"abs",v:2900,tol:100},sol:"Hasta los 2.900 km"},{l:"¿Hasta qué profundidad llega el núcleo externo? (km)",w:.1,chk:{t:"abs",v:5100,tol:100},sol:"Hasta los 5.100 km"}])})}
+  it.push({id:"b4",tema:"Rocas sedimentarias",pts:1,enun:"Haz el esquema de los <b>tipos de rocas sedimentarias</b> con un ejemplo de cada uno.",
+    campos:[{l:"Tipo 1",w:.15,chk:{t:"near",v:["detriticas","detritica","sedimentarias detriticas"]},sol:"Detríticas"},{l:"Ejemplo de detrítica",w:.15,opts:["Arenisca","Caliza","Carbón","Granito"],chk:{t:"eq",v:"Arenisca"},sol:"Arenisca (o conglomerado, arcilla)"},
+     {l:"Tipo 2",w:.15,chk:{t:"near",v:["quimicas","quimica","sedimentarias quimicas"]},sol:"Químicas"},{l:"Ejemplo de química",w:.15,opts:["Caliza","Arenisca","Petróleo","Basalto"],chk:{t:"eq",v:"Caliza"},sol:"Caliza (o yeso)"},
+     {l:"Tipo 3",w:.15,chk:{t:"near",v:["organicas","organica","sedimentarias organicas"]},sol:"Orgánicas"},{l:"Ejemplo de orgánica",w:.15,opts:["Carbón","Arcilla","Caliza","Pizarra"],chk:{t:"eq",v:"Carbón"},sol:"Carbón (o petróleo)"},
+     {l:"Las detríticas se forman…",w:.1,opts:["Cuando los sedimentos que llevan ríos, viento o mar se depositan y se compactan","Por una reacción química","Con restos de seres vivos","Cuando el magma se enfría"],chk:{t:"eq",v:"Cuando los sedimentos que llevan ríos, viento o mar se depositan y se compactan"},sol:"Sedimentos que se depositan y se compactan"}]});
+  it.push({id:"b5",tema:"¿Qué es el ciclo del agua?",pts:1,enun:"¿Qué es el <b>ciclo del agua</b>?",abierta:{claves:["el agua cambia continuamente de estado (líquido, gas, sólido) y de lugar","circula entre los mares, la atmósfera, la tierra y los seres vivos","la cantidad total de agua no cambia: solo cambia dónde está"],kw:[["estado","cambia","gas","liquido"],["mar","atmosfera","nubes","rios","circula","lugar"],["cantidad","misma","no cambia"]]}});
+  {const PR=[["El Sol calienta el agua de mares y ríos y pasa a gas.",["evaporacion"],"Evaporación"],["El vapor de agua se enfría y forma las nubes.",["condensacion"],"Condensación"],["El agua cae como lluvia, nieve o granizo.",["precipitacion"],"Precipitación"],["El agua corre por las laderas y forma ríos que llegan al mar.",["escorrentia","agua de escorrentia"],"Escorrentía"],["La lluvia se mete en el terreno.",["infiltracion"],"Infiltración"],["Las plantas devuelven agua a la atmósfera.",["transpiracion"],"Transpiración"]];
+   it.push({id:"b6",tema:"Procesos del ciclo del agua",pts:1,enun:"Escribe el <b>nombre de cada proceso</b> del ciclo del agua. En el examen tendrás que ponerlos en un dibujo y explicar dos.",campos:shuffle(PR).map(([d,v,s])=>({l:d,w:1/6,chk:{t:"near",v},sol:s}))})}
+  {const T=shuffle([{q:"Efecto invernadero",claves:["la atmósfera deja pasar el calor del Sol pero le cuesta salir: se queda dentro","el CO₂ y el vapor de agua hacen que se retenga más calor","es natural y necesario para que haya vida","las actividades humanas (coches, industrias, calefacciones) sueltan más gases y la Tierra se calienta: calentamiento global"],kw:[["calor","retien","salir"],["co2","dioxido","vapor"],["necesario","natural","vida"],["calentamiento","contamina","humanas","coches","industria"]]},
+    {q:"Lluvia ácida",claves:["los óxidos de nitrógeno y de azufre (de industrias, coches, calefacciones)","reaccionan con el vapor de agua y forman sustancias ácidas","caen con la lluvia y dañan los bosques"],kw:[["oxido","nitrogeno","azufre"],["vapor","acid","reaccion"],["bosque","arbol","dañ"]]},
+    {q:"Destrucción de la capa de ozono",claves:["la capa de ozono está en la estratosfera y nos protege de los rayos ultravioleta","los CFC reaccionan con el ozono y lo destruyen"],kw:[["estratosfera","ultravioleta","protege","rayos"],["cfc","clorofluoro"]]},
+    {q:"Contaminación del agua",claves:["los contaminantes pueden ser químicos (detergentes), físicos (radiaciones) y biológicos (bacterias)","afecta a ríos, mares y aguas subterráneas","soluciones: depuradoras (EDAR), no tirar toallitas ni plásticos al inodoro, menos productos químicos"],kw:[["quimic","fisic","biologic","detergente","bacteria"],["rio","mar","subterran","oceano"],["depura","edar","toallita","reciclar","residuos"]]}]).slice(0,2);
+   it.push({id:"b7",tema:"Cuenta lo que sepas",pts:1,enun:"Cuenta lo que sepas de estos dos temas. Usa las palabras de clase.",preguntas:T.map(x=>({q:x.q,claves:x.claves,kw:x.kw,pts:.5}))})}
+  return {s:"bio",title:"Examen de práctica: Biología",sub:"Geosfera, atmósfera e hidrosfera",items:it}}
+
+/* ---------- Examen de práctica de Matemáticas, con el formato del examen adaptado ---------- */
+function exMat(){const it=[];
+  it.push({id:"m1",tema:"Combinadas",pts:2,enun:"Realiza las operaciones combinadas respetando la jerarquía. <b>Una línea por renglón</b>, empezando con =, y copiando toda la operación. Si encadenas cuentas (12 : (−2) = −6 · (−3) = …), en el examen vale 0.",combis:shuffle(CB_BANK.examen.slice()).slice(0,2)});
+  {const S=shuffle([[90,120,162],[84,36,30],[60,90,48],[24,36,60],[72,48,40],[42,56,70],[18,24,30],[45,60,75]])[0];const g=S.reduce((a,b)=>gcd(a,b)),l=S.reduce((a,b)=>a*b/gcd(a,b));
+   it.push({id:"m2",tema:"MCD y mcm",pts:1.25,enun:`Calcula el MCD y el mcm de <b>${S.join(", ")}</b>. Escribe primero cada número como producto de factores primos (multiplicando, nunca sumando).`,
+    campos:S.map(n=>({l:n+" =",ph:"p. ej. 2·3^2·5",keys:"^ ·",w:.5/S.length,chk:{t:"fact",v:n},sol:factorStr(n)})).concat([{l:"MCD =",keys:"^ ·",w:.375,chk:{t:"factint",v:g},sol:String(g)},{l:"mcm =",keys:"^ ·",w:.375,chk:{t:"factint",v:l},sol:String(l)}])})}
+  {const G=[genNeg(),genNeg(),genNeg()];
+   it.push({id:"m3",tema:"Potencias con exponente negativo",pts:1.5,enun:"Calcula aplicando las propiedades de las potencias y escribe el resultado como <b>potencia de exponente positivo</b>. Puedes escribir 5^3, y si el exponente sale negativo, dale la vuelta: 1/5^3.",
+    campos:G.map(g=>({l:g.q,w:.5,keys:"^ ( ) − /",chk:{t:"powpos",v:[g.b,g.E]},sol:g.sol}))})}
+  {const a=rnd(5,19),b=rnd(5,15);it.push({id:"m4",tema:"Valor absoluto y opuesto",pts:.5,enun:"Contesta con un solo número (y un solo signo).",
+    campos:[{l:`¿Cuál es el valor absoluto de −${a}?`,w:.25,keys:"−",chk:{t:"int",v:a},sol:String(a)},{l:`¿Cuál es el opuesto de −(−${b})?`,w:.25,keys:"−",chk:{t:"int",v:-b},sol:`−(−${b}) = ${b}; su opuesto es −${b}`}]})}
+  {const F=[["divisible por 11",n=>{const d=String(n).split("").reverse().map(Number);let x=0,y=0;d.forEach((c,i)=>i%2?y+=c:x+=c);return (x-y)%11===0}],["divisible por 3 y no por 9",n=>n%3===0&&n%9!==0],["divisible por 6",n=>n%6===0]];
+   const gap=([k,f])=>{let base,pos,valid=[];for(let g=0;g<300;g++){const len=rnd(4,5);base=String(rnd(Math.pow(10,len-1),Math.pow(10,len)-1));pos=rnd(0,len-1);valid=[];for(let dg=pos===0?1:0;dg<10;dg++){const n=+(base.slice(0,pos)+dg+base.slice(pos+1));if(f(n))valid.push(dg)}if(valid.length&&valid.length<5)break}
+     return {l:`Pon una cifra en el hueco para que ${base.slice(0,pos)}_${base.slice(pos+1)} sea ${k}`,w:.2,chk:{t:"intin",v:valid},sol:valid.join(" o ")}};
+   const n7=rnd(0,1)?7*rnd(15,140):7*rnd(15,140)+rnd(1,6);const d7=Math.floor(n7/10)-2*(n7%10);
+   const lo=rnd(60,140),hi=lo+rnd(25,40),m9=[];for(let x=lo+1;x<hi;x++)if(x%9===0)m9.push(x);
+   it.push({id:"m5",tema:"Criterios de divisibilidad",pts:1.25,enun:"Responde aplicando los <b>criterios de divisibilidad</b>.",
+    campos:F.map(gap).concat([{l:`Aplicando el criterio, ¿es ${n7} divisible por 7?`,w:.25,opts:["Sí","No"],chk:{t:"eq",v:n7%7===0?"Sí":"No"},sol:`${Math.floor(n7/10)} − 2 · ${n7%10} = ${d7} → ${n7%7===0?"sí es":"no es"} múltiplo de 7`},
+     {l:`Escribe todos los múltiplos de 9 entre ${lo} y ${hi}`,w:.4,chk:{t:"set",v:m9},sol:m9.join(", ")}])})}
+  {const y=rnd(5,40),age=y+rnd(5,40),a=rnd(10,60),b=rnd(200,500);
+   it.push({id:"m6",tema:"Problemas de años",pts:1,enun:"Responde usando <b>números negativos</b> y la operación adecuada.",
+    campos:[{l:`En el año ${y} d. C., un romano cumplió ${age} años. ¿En qué año nació? (escribe −${age-y} o «${age-y} a. C.»)`,w:.5,keys:"−",chk:{t:"anio",v:y-age},sol:`${y} − ${age} = ${y-age} → año ${age-y} a. C.`},
+     {l:`Algo empezó en el año ${a} a. C. y terminó en el año ${b} d. C. ¿Cuántos años pasaron?`,w:.5,keys:"−",chk:{t:"int",v:a+b},sol:`${b} − (−${a}) = ${a+b} años`}]})}
+  {const S=shuffle([[[8,10,12],300,380],[[6,8,10],200,260],[[4,6,9],60,90],[[6,9,15],150,200],[[10,12,15],100,150]])[0];const L=S[0].reduce((a,b)=>a*b/gcd(a,b));let ans=0;for(let x=S[1];x<=S[2];x++)if(x%L===0){ans=x;break}
+   it.push({id:"m7",tema:"Problema de mcm",pts:1,enun:`Un comerciante colecciona monedas: tiene entre ${S[1]} y ${S[2]}. Puede repartirlas en bolsas de ${S[0].join(", de ").replace(/, de (\d+)$/," o de $1")} sin que sobre ninguna. ¿Cuántas monedas tiene exactamente?`,
+    campos:[{l:"¿MCD o mcm?",w:.3,opts:["MCD","mcm"],chk:{t:"eq",v:"mcm"},sol:"mcm("+S[0].join(", ")+") = "+L},{l:"Monedas",w:.7,chk:{t:"int",v:ans},sol:ans+" (el múltiplo de "+L+" que está entre "+S[1]+" y "+S[2]+")"}]})}
+  {const P=shuffle([[360,315],[240,180],[126,90],[150,120],[84,126]])[0];const G=gcd(P[0],P[1]);
+   it.push({id:"m8",tema:"Problema de MCD",pts:1,enun:`En un horno se han hecho ${P[0]} barras de pan normales y ${P[1]} barras tipo baguette. Se quieren empaquetar todas en cajas idénticas, con el mayor número posible de barras en cada una, sin mezclar tipos.`,
+    campos:[{l:"a) ¿Cuántas barras habrá en cada caja?",w:.5,chk:{t:"int",v:G},sol:`MCD(${P[0]}, ${P[1]}) = ${G}`},{l:"b) ¿Cuántas cajas de baguettes habrá?",w:.5,chk:{t:"int",v:P[1]/G},sol:`${P[1]} : ${G} = ${P[1]/G}`}]})}
+  {const C=shuffle([[8,15],[9,14],[10,21],[16,25],[12,35]])[0];
+   it.push({id:"m9",tema:"Primos y MCD",pts:.5,enun:"Responde de forma justificada.",campos:[{l:`¿Cuál es el MCD de ${C[0]} y ${C[1]}?`,w:.25,chk:{t:"int",v:1},sol:`1: ${C[0]} = ${factorStr(C[0])} y ${C[1]} = ${factorStr(C[1])} no tienen factores comunes`}],
+    preguntas:[{q:"Escribe un ejemplo de número primo e indica por qué lo es.",claves:["un número primo correcto (2, 3, 5, 7, 11, 13…)","solo se puede dividir entre 1 y entre sí mismo"],kw:[["2","3","5","7","11","13","17","19","23"],["1","si mismo","divisible","dividir"]],pts:.25}]})}
+  return {s:"mat",title:"Examen de práctica: Matemáticas",sub:"Temas 1, 2 y 3 (como el examen adaptado)",items:it}}
 
 bootV9();
 </script>

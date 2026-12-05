@@ -7,6 +7,7 @@
 <script src="https://cdn.jsdelivr.net/npm/katex@0.16.47/dist/katex.min.js"></script>
 <style>
 [hidden]{display:none!important}
+.katex{white-space:nowrap}.eqb{display:block;overflow-x:auto;overflow-y:hidden;margin:.35em 0;padding:2px 0}.eqb .katex-display{margin:0;text-align:left}.enun{overflow-x:auto}
 :root{color-scheme:light;--bg:#EEF1F6;--card:#FFF;--ink:#16202E;--soft:#556273;--line:#D5DCE6;--accent:#3346C8;--accent2:#E9ECFB;--ok:#1E8A52;--okbg:#E2F5EA;--ko:#C9452B;--kobg:#FBE7E2;--warm:#B7791F;--warmbg:#FBF0DA;
   --display:"Space Grotesk",system-ui,sans-serif;--body:"Inter",system-ui,sans-serif}
 *{box-sizing:border-box}
@@ -57,7 +58,7 @@ table.sgn{border-collapse:collapse;margin:6px 0;font-size:.92rem;max-width:100%;
 .pbox{display:flex;flex-direction:column;gap:10px;border:1px solid var(--line);border-radius:12px;padding:12px;background:#FAFBFD}
 .cita{background:#fff;border-left:4px solid var(--accent);border-radius:8px;padding:8px 12px;display:flex;flex-direction:column;gap:4px}
 .qcita{font-size:.8rem;opacity:.85;border-left:3px solid rgba(255,255,255,.7);padding-left:6px;margin-bottom:4px}
-.pmsg p{margin:0 0 .5em}.pmsg p:last-child{margin:0}.pmsg.bot{white-space:normal}
+.pmsg p{margin:0 0 .75em}.pmsg p:last-child{margin:0}.pmsg.bot{white-space:normal;line-height:1.65;padding:12px 16px}.pmsg.bot .pstep{display:flex;gap:10px;margin:0 0 .8em}.pmsg.bot .pstep>div{flex:1;min-width:0}.pmsg{min-width:0;overflow-wrap:break-word}.pmsg.bot .pstep:last-child{margin:0}.pmsg.bot .pn{flex:none;width:1.6em;height:1.6em;border-radius:50%;background:var(--accent);color:#fff;font-size:.8rem;font-weight:600;display:flex;align-items:center;justify-content:center;margin-top:.15em}.pmsg.bot .peq{margin:.2em 0 .8em;overflow-x:auto}.pmsg.bot .peq .katex-display{margin:.3em 0}
 .plan summary{cursor:pointer;color:var(--accent);font-size:.9rem}.plan textarea{width:100%;margin-top:6px;font-family:var(--body)}
 h2.grp{font-size:1.05rem;color:var(--soft);margin-top:8px}
 #selask{position:absolute;z-index:30;box-shadow:0 4px 14px rgba(0,0,0,.18)}
@@ -783,7 +784,7 @@ function REPASO_build(){const S=(f,z,p,op)=>{const s=signStudy(f,z,p,op);return 
  {id:"L3c",tema:"logprop",enun:"Sabiendo que $\\log2\\approx0{,}3$ y $\\log3\\approx0{,}5$, calcula $\\log\\dfrac34$",tipo:"num",ans:-.1,tol:.011,ansTxt:"-0,1",pista:"4 = 2²",pasos:["$\\log\\dfrac34=\\log3-2\\log2=0{,}5-0{,}6=-0{,}1$."]}]}
 
 /* ===== App ===== */
-const APP_VERSION="2026-12-05.2";
+const APP_VERSION="2026-12-05.3";
 // Dirección del script de Google de E (Implementar > Aplicación web). Vacía = la app funciona sin cuenta y sin profe.
 const REGISTRO_URL="https://script.google.com/macros/s/AKfycbyESJCxtYv3xiYEX3lX1k08F7_S1Fg-ps8NTqlS412kt4aqQdSuDX-G44yjoqKkgp4Hzg/exec";
 const $=s=>document.querySelector(s);
@@ -792,11 +793,32 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 function km(t,disp){try{return katex.renderToString(t,{throwOnError:false,displayMode:!!disp})}catch(e){return esc(t)}}
 // texto con $tex$ y **negrita**
 function mt(s){return String(s).split(/(\$[^$]+\$)/).map(p=>p.startsWith("$")&&p.endsWith("$")&&p.length>1?km(p.slice(1,-1)):esc(p).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>")).join("")}
-const stepHtml=p=>typeof p==="string"?mt(p):p.html;
+// Texto con fórmulas: las largas van solas en su línea, centradas, para que nunca se partan
+const visLen=t=>t.replace(/\\(dfrac|frac|sqrt|left|right|cdot|text|mathrm|quad|pm|geq|leq|infty|cup)/g,"#").replace(/[{}\\ ]/g,"").length;
+function mtLong(s,lim=22){let prevBlock=false;return String(s).split(/(\$[^$]+\$)/).map(p=>{if(p.startsWith("$")&&p.endsWith("$")&&p.length>1){const t=p.slice(1,-1);const L=visLen(t);
+    prevBlock=L>lim||(/frac/.test(t)&&L>12);if(!prevBlock)return km(t);
+    const parts=splitEq(t);if(parts.length>2){const lines=[parts[0]+"="+parts[1],...parts.slice(2).map(x=>"="+x)];return lines.map(x=>`<span class="eqb">${km(x,true)}</span>`).join("")}
+    return `<span class="eqb">${km(t,true)}</span>`}
+  if(prevBlock)p=p.replace(/^\s*[.,;:]\s*/,"");prevBlock=false;return esc(p).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>")}).join("")}
+const stepHtml=p=>typeof p==="string"?mtLong(p):p.html;
+// Parte una cadena de igualdades por los "=" de primer nivel (fuera de llaves)
+function splitEq(t){const out=[];let d=0,cur="";for(const ch of t){if(ch==="{")d++;if(ch==="}")d--;if(ch==="="&&d===0){out.push(cur);cur=""}else cur+=ch}out.push(cur);return out}
+// Si una fórmula no cabe a lo ancho, se reduce un poco en vez de partirse
+function fitEqs(root){(root||document).querySelectorAll(".eqb").forEach(b=>{const k=b.querySelector(".katex-display");if(!k)return;b.style.fontSize="";const w=b.clientWidth,sw=b.scrollWidth;if(sw>w+1&&w>0)b.style.fontSize=Math.max(.72,w/sw).toFixed(3)+"em"})}
+window.addEventListener("resize",()=>fitEqs());
 const stepTxt=p=>typeof p==="string"?plain(p):p.txt;
-// Respuesta del profe: fórmulas entre $…$ (o \( \)), párrafos y listas numeradas
-function mtReply(s){s=String(s).replace(/\\\(|\\\)/g,"$").replace(/\\\[|\\\]/g,"$").replace(/\$\$/g,"$");
-  return s.split(/\n{2,}/).map(par=>`<p>${par.split(/\n/).map(mt).join("<br>")}</p>`).join("")}
+// Respuesta del profe, fácil de leer: cada paso en su línea, frases largas partidas y fórmulas solas en grande
+function splitOutsideMath(t,fn){return t.split(/(\$[^$]+\$)/).map(x=>x.startsWith("$")?x:fn(x)).join("")}
+function mtReply(s){s=String(s).replace(/\\\(|\\\)/g,"$").replace(/\\\[|\\\]/g,"$").replace(/\$\$/g,"$").replace(/\r/g,"");
+  // pasos numerados que vienen seguidos en la misma línea → uno por línea
+  s=splitOutsideMath(s,x=>x.replace(/([.:;!?])\s+(\d{1,2}[.)]\s)/g,"$1\n$2").replace(/\s+(Paso \d+[:.])/g,"\n$1"));
+  const out=[];s.split(/\n/).forEach(raw=>{const line=raw.trim();if(!line){out.push({k:"gap"});return}
+    if(/^\$[^$]+\$[.,;:]?$/.test(line)){out.push({k:"eq",h:km(line.replace(/[.,;:]$/,"").slice(1,-1),true)});return}
+    const num=line.match(/^(\d{1,2})[.)]\s+(.*)$/);const body=num?num[2]:line;
+    // frases largas: una por línea
+    const parts=body.length>180?splitOutsideMath(body,x=>x.replace(/([.!?])\s+(?=[A-ZÁÉÍÓÚÑ¿¡])/g,"$1\u0001")).split("\u0001"):[body];
+    out.push({k:num?"step":"p",n:num&&num[1],h:parts.map(x=>mtLong(x)).join("<br>")})});
+  let h="";out.forEach(o=>{if(o.k==="gap")return;if(o.k==="eq")h+=`<div class="peq">${o.h}</div>`;else if(o.k==="step")h+=`<div class="pstep"><span class="pn">${o.n}</span><div>${o.h}</div></div>`;else h+=`<p>${o.h}</p>`});return h}
 const todayStr=()=>new Date().toISOString().slice(0,10);
 
 /* ---------- Estado ---------- */
@@ -890,7 +912,7 @@ function mountEx(box,e,opt={}){const id="ex"+(++exSeq);const st={fails:0,shown:f
   const drawSol=()=>{sol.hidden=false;const n=e.pasos.length;const k=Math.max(1,st.steps);
     sol.innerHTML=`<h3>Cómo se hace</h3><ol class="steps">${e.pasos.slice(0,k).map((p,i)=>`<li data-step="${i}"><div class="stx">${stepHtml(p)}</div>${online()?`<button class="ask" data-ask="${i}" title="Preguntar al profe por este paso">No entiendo este paso</button>`:""}</li>`).join("")}</ol>
       ${k<n?`<div class="row"><button class="btn small" data-next>Siguiente paso (${k+1} de ${n})</button><button class="btn ghost small" data-all>Ver todos</button></div>`:""}
-      ${k>=n&&e.fallo?`<div class="fallo"><b>En tu examen:</b> ${mt(e.fallo)}</div>`:""}`;
+      ${k>=n&&e.fallo?`<div class="fallo"><b>En tu examen:</b> ${mt(e.fallo)}</div>`:""}`;fitEqs(sol);
     const nx=sol.querySelector("[data-next]");if(nx)nx.onclick=()=>{st.steps=k+1;drawSol()};const al=sol.querySelector("[data-all]");if(al)al.onclick=()=>{st.steps=n;drawSol()};
     sol.querySelectorAll("[data-ask]").forEach(b=>b.onclick=()=>{const i=+b.dataset.ask;openProfe(id,e,{tipo:"paso",n:i+1,tex:stepTxt(e.pasos[i])})})};
   e._showSol=(all)=>{st.steps=all?e.pasos.length:Math.max(st.steps,1);drawSol()};
@@ -1080,7 +1102,7 @@ async function profeAsk(id,e,q){const P=PROF[id];const box=document.getElementBy
   const citaTxt=cita?(cita.tipo==="paso"?`Paso ${cita.n} de la solución: ${cita.tex}`:cita.tipo==="enunciado"?"El enunciado":cita.tex):"";
   try{const j=await api({tipo:"profe",tema:e.tema,ejercicio:plain(e.enun),contexto:profeContext(e),cita:citaTxt,planteamiento:plan,pregunta:q,historial:P.hist.slice(-12)});
     if(j.error==="clave"){w.remove();LS.set("auth",null);showLogin("Tu contraseña ya no es válida.");return}
-    const r=j.respuesta||"No he podido contestar. Prueba otra vez.";w.innerHTML=mtReply(r);
+    const r=j.respuesta||"No he podido contestar. Prueba otra vez.";w.innerHTML=mtReply(r);fitEqs(w);
     P.hist.push({role:"user",content:(citaTxt?`[Duda sobre: ${citaTxt}] `:"")+(plan?`[Lo que lleva hecho: ${plan}] `:"")+q},{role:"assistant",content:r});
     const left=Math.min(PROFE_MAX-P.n,typeof j.quedan==="number"?j.quedan:99);const el=box.querySelector("[data-pleft]");el.hidden=left>5;el.textContent=left<=0?"Se han acabado los mensajes con el profe.":`Quedan ${left} mensajes con el profe.`}
   catch(err){w.textContent="Ahora no hay conexión con el profe."}finally{box.querySelectorAll("[data-chips] .chip,[data-pf] button,[data-pq]").forEach(x=>x.disabled=false);drawChips(id,e);w.scrollIntoView({behavior:"smooth",block:"nearest"})}}

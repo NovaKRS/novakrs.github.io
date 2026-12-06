@@ -61,6 +61,7 @@ table.sgn{border-collapse:collapse;margin:6px 0;font-size:.92rem;max-width:100%;
 .pmsg p{margin:0 0 .75em}.pmsg p:last-child{margin:0}.pmsg.bot{white-space:normal;line-height:1.65;padding:12px 16px}.pmsg.bot .pstep{display:flex;gap:10px;margin:0 0 .8em}.pmsg.bot .pstep>div{flex:1;min-width:0}.pmsg{min-width:0;overflow-wrap:break-word}.pmsg.bot .pstep:last-child{margin:0}.pmsg.bot .pn{flex:none;width:1.6em;height:1.6em;border-radius:50%;background:var(--accent);color:#fff;font-size:.8rem;font-weight:600;display:flex;align-items:center;justify-content:center;margin-top:.15em}.pmsg.bot .peq{margin:.2em 0 .8em;overflow-x:auto}.pmsg.bot .peq .katex-display{margin:.3em 0}
 .plan summary{cursor:pointer;color:var(--accent);font-size:.9rem}.plan textarea{width:100%;margin-top:6px;font-family:var(--body)}
 .nota{font-family:var(--display);font-weight:700;font-size:1.8rem;padding:2px 14px;border-radius:12px}.nota.ap{background:var(--okbg);color:var(--ok)}.nota.sus{background:var(--kobg);color:var(--ko)}
+.fld.fok .txtin{border-color:var(--ok);background:var(--okbg)}.fld.fko .txtin{border-color:var(--ko);background:var(--kobg)}.fld.fok .flab::after{content:" ✓";color:var(--ok);font-weight:700}.fld.fko .flab::after{content:" ✗";color:var(--ko);font-weight:700}
 h2.grp{font-size:1.05rem;color:var(--soft);margin-top:8px}
 #selask{position:absolute;z-index:30;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 .sol .katex-display{overflow-x:auto;overflow-y:hidden}.steps .stx{overflow-x:auto}
@@ -791,7 +792,7 @@ function REPASO_build(){const S=(f,z,p,op)=>{const s=signStudy(f,z,p,op);return 
  {id:"L3c",tema:"logprop",enun:"Sabiendo que $\\log2\\approx0{,}3$ y $\\log3\\approx0{,}5$, calcula $\\log\\dfrac34$",tipo:"num",ans:-.1,tol:.011,ansTxt:"-0,1",pista:"4 = 2²",pasos:["$\\log\\dfrac34=\\log3-2\\log2=0{,}5-0{,}6=-0{,}1$."]}]}
 
 /* ===== App ===== */
-const APP_VERSION="2026-12-05.7";
+const APP_VERSION="2026-12-06.1";
 // Dirección del script de Google de E (Implementar > Aplicación web). Vacía = la app funciona sin cuenta y sin profe.
 const REGISTRO_URL="https://script.google.com/macros/s/AKfycbyESJCxtYv3xiYEX3lX1k08F7_S1Fg-ps8NTqlS412kt4aqQdSuDX-G44yjoqKkgp4Hzg/exec";
 const $=s=>document.querySelector(s);
@@ -854,9 +855,11 @@ const MSG_MAL="No entiendo cómo está escrito. Revisa paréntesis y símbolos (
 function checkVal(t,raw,ans,o={}){raw=String(raw==null?"":raw).trim();const tol=o.tol||1e-6;
   if(o.coord!=null)raw=raw.replace(/\(\s*([^(),;]+?)\s*[,;]\s*([^(),;]+?)\s*\)/g,(m,a,b)=>o.coord?b:a);   // (5,0) en el eje OX → 5
   if(t==="num"){if(ans===null)return {ok:isNo(raw),msg:isNo(raw)?"":"Aquí no hay: escribe «no»."};if(isNo(raw))return {ok:false,msg:"Sí que hay un valor. Revísalo."};
-    const v=parseNum(raw);if(isNaN(v))return {ok:false,bad:1,msg:MSG_MAL};if(near(v,ans,tol))return {ok:true};if(near(-v,ans,tol))return {ok:false,msg:"Te sale con el signo cambiado."};return {ok:false}}
+    const v=parseNum(raw);if(isNaN(v))return {ok:false,bad:1,msg:MSG_MAL};if(near(v,ans,tol))return {ok:true};
+    if(/\d[.,]\d{2,}/.test(raw)&&near(v,ans,.0051)&&!Number.isInteger(ans))return {ok:true,nota:"Vale, pero en el examen es mejor dar la fracción exacta: "+plain(qtexNum(ans))+"."};if(near(-v,ans,tol))return {ok:false,msg:"Te sale con el signo cambiado."};return {ok:false}}
   if(t==="set"){const vs=parseSet(raw);if(vs.some(isNaN))return {ok:false,bad:1,msg:"No entiendo la respuesta. Si hay varias, sepáralas con ; (punto y coma). Si no hay ninguna, escribe «no»."};
-    const used=new Set();let hit=0,extra=0,falsa=0;vs.forEach(v=>{const i=ans.findIndex((a,j)=>!used.has(j)&&near(a,v,tol));if(i>=0){used.add(i);hit++}else{extra++;if((o.extra||[]).some(a=>near(a,v,tol)))falsa++}});
+    const tl=/\d[.,]\d{2,}/.test(raw)?Math.max(tol,.0051):tol;
+    const used=new Set();let hit=0,extra=0,falsa=0;vs.forEach(v=>{const i=ans.findIndex((a,j)=>!used.has(j)&&near(a,v,tl));if(i>=0){used.add(i);hit++}else{extra++;if((o.extra||[]).some(a=>near(a,v,tol)))falsa++}});
     if(hit===ans.length&&!extra)return {ok:true};
     if(falsa)return {ok:false,msg:"Te sobra una solución que no cumple la ecuación del principio. Compruébalas todas."};
     if(hit&&hit<ans.length&&!extra)return {ok:false,msg:"Vas bien, pero falta alguna."};
@@ -871,13 +874,14 @@ function checkVal(t,raw,ans,o={}){raw=String(raw==null?"":raw).trim();const tol=
   return {ok:false}}
 function check(e,r){if(e.tipo==="tf"||e.tipo==="mc")return {ok:r===true};
   if(e.tipo==="multi"){const res=e.fields.map((f,i)=>checkVal(f.t||"num",r[i],f.ans,Object.assign({tol:e.tol,coord:/OX/.test(f.lab)?0:/OY/.test(f.lab)?1:null},f.opt||{})));const bad=res.find(x=>x.bad);if(bad)return {ok:false,bad:1,msg:bad.msg};
-    if(res.every(x=>x.ok))return {ok:true};const malos=e.fields.filter((f,i)=>!res[i].ok).map(f=>f.lab.replace(/\s*[:=]+\s*$/,"").replace(/:.*$/,""));
-    return {ok:false,parcial:res.filter(x=>x.ok).length/res.length,msg:`Revisa: ${malos.join(", ")}.`}}
+    const nota=res.map(x=>x.nota).filter(Boolean)[0];if(res.every(x=>x.ok))return {ok:true,campos:res.map(x=>x.ok),nota};const lb=f=>f.lab.replace(/\s*[:=]+\s*$/,"").replace(/:.*$/,"");
+    const malos=e.fields.filter((f,i)=>!res[i].ok).map(lb),buenos=e.fields.filter((f,i)=>res[i].ok).map(lb);
+    return {ok:false,campos:res.map(x=>x.ok),parcial:res.filter(x=>x.ok).length/res.length,msg:`Mal: ${malos.join(", ")}.${buenos.length?` Bien: ${buenos.join(", ")}.`:""}`}}
   return checkVal(e.tipo,r,e.ans,Object.assign({tol:e.tol,extra:e.extra},e.exprOpt||{}))}
 function valTex(t,ans,f){if(t==="int")return intTex(ans);if(t==="expr")return (f&&f.ansTex)||astTex(parseExpr(ans));if(ans===null)return "\\text{no hay}";
   if(t==="set")return ans.length?ans.map(qtexNum).join(";\\ "):"\\text{no tiene}";return qtexNum(ans)}
 function ansTex(e){if(e.tipo==="tf")return e.ans?"\\text{Verdadero}":"\\text{Falso}";if(e.tipo==="mc")return (e.opts.find(o=>o.ok)||{}).tex||"";
-  if(e.tipo==="multi")return e.fields.map(f=>`\\text{${f.lab.replace(/[=:]\s*$/,"").trim()}}\\ ${valTex(f.t||"num",f.ans,f)}`).join("\\quad ");
+  if(e.tipo==="multi")return e.fields.map(f=>{const m=f.lab.match(/^(.*?)\s*([xy])\s*=\s*$/);return m?`\\text{${m[1]} }${m[2]}=${valTex(f.t||"num",f.ans,f)}`:`\\text{${f.lab.replace(/[=:]\s*$/,"").trim()}: }${valTex(f.t||"num",f.ans,f)}`}).join(";\\quad ");
   if(e.tipo==="expr")return e.ansTex||astTex(parseExpr(e.ans));return valTex(e.tipo,e.ans)}
 const ansPlain=e=>plain(ansTex(e));
 
@@ -892,8 +896,9 @@ function bindInputs(root){const kbd=root.querySelector(".kbd");let cur=null;
     kbd.querySelectorAll(".key").forEach(b=>{b.addEventListener("mousedown",ev=>ev.preventDefault());b.addEventListener("click",()=>{if(!cur||cur.disabled)return;const k=b.dataset.k;const s=cur.selectionStart??cur.value.length,e2=cur.selectionEnd??s;
       if(k==="⌫"){if(s===e2&&s>0)cur.setRangeText("",s-1,s,"end");else cur.setRangeText("",s,e2,"end")}else cur.setRangeText(k==="no"?"no":k,s,e2,"end");cur.dispatchEvent(new Event("input"));cur.focus({preventScroll:true})})})};
   root.querySelectorAll(".fld .txtin").forEach(inp=>{const pv=inp.parentNode.querySelector(".prev");const kind=inp.closest(".fld").dataset.kind;
-    inp.addEventListener("focus",()=>setK(inp));inp.addEventListener("input",()=>{const t=previewTex(inp.value,kind);pv.innerHTML=!inp.value.trim()?"":t===null?`<span class="warn">No entiendo cómo está escrito</span>`:`<span class="muted small">Se lee:</span> ${km(t)}`})})}
+    inp.addEventListener("focus",()=>setK(inp));inp.addEventListener("input",()=>{inp.closest(".fld").classList.remove("fok","fko");const t=previewTex(inp.value,kind);pv.innerHTML=!inp.value.trim()?"":t===null?`<span class="warn">No entiendo cómo está escrito</span>`:`<span class="muted small">Se lee:</span> ${km(t)}`})})}
 
+function marcaCampos(root,c){if(!c||!c.campos)return;root.querySelectorAll(".inp .fld").forEach((f,i)=>{f.classList.remove("fok","fko");f.classList.add(c.campos[i]?"fok":"fko")})}
 /* ---------- Un ejercicio en pantalla ---------- */
 let exSeq=0;
 function mountEx(box,e,opt={}){const id="ex"+(++exSeq);const st={fails:0,shown:false,done:false,resp:null,tries:[],pista:false,acc:0,steps:0};e._st=st;e._id=id;if(!opt.exam)CUR=e;
@@ -934,8 +939,8 @@ function mountEx(box,e,opt={}){const id="ex"+(++exSeq);const st={fails:0,shown:f
     if(typed&&e._empty()){fb.className="fb";fb.textContent="Escribe tu respuesta primero.";return}
     const val=e.tipo==="tf"?(r===e.ans):e.tipo==="mc"?!!e.opts[r].ok:r;const c=check(e,val);st.resp=e._raw();
     if(c.bad&&!c.ok){fb.className="fb";fb.textContent=c.msg;return}
-    st.tries.push(plain(st.resp));
-    if(c.ok){finish(true);return}
+    st.tries.push(plain(st.resp));marcaCampos(root,c);
+    if(c.ok){finish(true);if(c.nota){fb.innerHTML+=" "+esc(c.nota)}return}
     st.fails++;
     if(e.tipo==="tf"||st.fails>=2){fb.className="fb ko";fb.innerHTML=(e.tipo==="tf"?"No es correcto. ":"Segundo intento fallido. ")+"Abajo tienes la solución paso a paso: ve pulsando «Siguiente paso» y para en el que no entiendas.";finish(false);return}
     fb.className="fb ko";fb.innerHTML=esc(c.msg||"No es correcto.")+" Prueba otra vez con esta pista:";pis.hidden=false;pis.innerHTML=mt(e.pista);
@@ -1089,7 +1094,7 @@ function renderSimulacro(a){if(!SIM&&PEND.s){SIM={items:PEND.s.items.map(rebuild
       nota+=c.ok?e.pts:(c.parcial||0)*e.pts;(porTema[e.tema]=porTema[e.tema]||[]).push(c.ok);rec(e.tema,c.ok);
       logEvent({evento:"simulacro: apartado",tema:e.tema,ok:c.ok,sub:e.lab+" · "+String(e.pts).replace(".",",")+" p."+(c.parcial?" · a medias":""),ejercicio:plain(e.enun)+(e.graf?" [gráfica: "+plain(fnTex(e.graf.t,e.graf.p))+"]":""),respuestas:vacio?"(sin contestar)":plain(e._raw()),correcta:ansPlain(e)});
       root.querySelectorAll(".inp .opt,.inp .txtin").forEach(x=>x.disabled=true);const kb=root.querySelector(".kbd");if(kb)kb.hidden=true;const fb=root.querySelector(".fb");fb.className="fb "+(c.ok?"ok":"ko");
-      fb.innerHTML=c.ok?"Bien.":(c.parcial?"A medias. ":"Mal o sin contestar. ")+`Respuesta: ${km(ansTex(e))}`;e._showSol(true)});
+      marcaCampos(root,c);fb.innerHTML=c.ok?"Bien."+(c.nota?" "+esc(c.nota):""):(c.parcial?`A medias. ${esc(c.msg||"")} `:"Mal o sin contestar. ")+`<br>Respuesta correcta: ${km(ansTex(e))}`;e._showSol(true)});
     const min=Math.round(SIM.acc/60000);nota=Math.round(nota*100)/100;sims.push({f:todayStr(),nota,min});save();
     logEvent({evento:"simulacro entregado",nota,min,detalle:Object.entries(porTema).map(([k,v])=>TEMAS[k].n+" "+v.filter(Boolean).length+"/"+v.length).join(" · ")});
     $("#ent").remove();$("#desc").remove();$("#res").innerHTML=`<section class="card hero"><h2>Nota: ${nota.toFixed(2).replace(".",",")}</h2><p>${min} minutos. Debajo de cada apartado tienes la solución. Los temas que has fallado ya cuentan para la práctica recomendada.</p><button class="btn" id="fin">Volver al inicio</button></section>`;

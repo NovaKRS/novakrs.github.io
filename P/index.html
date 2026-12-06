@@ -1621,7 +1621,7 @@ function deviceInfo(){let id=LS.get("dev",null);if(!id){id="d"+Math.random().toS
   const ua=navigator.userAgent;const so=/CrOS/.test(ua)?"ChromeOS (Chromebook)":/Android/.test(ua)?"Android":/iPhone|iPad|iPod/.test(ua)?"iOS":/Windows/.test(ua)?"Windows":/Mac OS X/.test(ua)?"macOS":/Linux/.test(ua)?"Linux":"Otro";
   const nav=/Edg\//.test(ua)?"Edge":/OPR\//.test(ua)?"Opera":/Firefox\//.test(ua)?"Firefox":/Chrome\//.test(ua)?"Chrome":/Safari\//.test(ua)?"Safari":"Otro";
   return {id,so,nav,movil:/Mobi|Android|iPhone/.test(ua),pantalla:screen.width+"x"+screen.height,ver:APP_VERSION}}
-const APP_VERSION="2026-12-05.3";
+const APP_VERSION="2026-12-06.1";
 function authFailed(){LS.set("auth",null);showLogin("Tu contraseña ya no es válida. Vuelve a escribirla.")}
 function showLogin(msg){const m=$("#login");m.hidden=false;$("#infbtn").hidden=true;
   m.innerHTML=`<div class="login-box"><h1>Mi práctica diaria</h1><p>Escribe tu contraseña para empezar. Así tu progreso se guarda y puedes seguir en cualquier dispositivo.</p>
@@ -4352,8 +4352,8 @@ const REC_PLAN={
    RB("bio",T_BIO2,8,"diag:bio2",2),RB("bio","Explica las capas de la Tierra",6,"oral:tierra",2),RB("mat",T_COMB,10,"combinadas",2,{modo:"escrito"}),RB("mat","Potencias",7,"diag:mat3",2)],
  "2026-12-06":[RB("bio","Examen de práctica de Biología (como el de verdad)",30,"ex-bio",1),
    RB("gh","Repaso: Prehistoria",8,"diag:gh1",2),RB("gh","Tarjetas de la Prehistoria",6,"tarjetas-gh",2),RB("gh","Repaso: Mesopotamia",8,"diag:gh3",2),RB("gh","Mapas de España y Europa",8,"mapas",2)],
- "2026-12-07":[RB("bio",T_BIOT,8,"diag:biot",1),RB("bio",T_BIO3,8,"diag:bio3",1),RB("bio","Explica las capas de la atmósfera",6,"oral:atmosfera",1),RB("mat","MCD y mcm paso a paso",8,"mcd",1),
-   RB("gh","Repaso: Edad de los Metales",8,"diag:gh2",2),RB("gh","Palabras de Mesopotamia",6,"tarjetas-meso",2),RB("gh","Explica Paleolítico y Neolítico",6,"oral:prehistoria",2),RB("mat","Problemas con negativos",8,"problemas",2)],
+ "2026-12-07":[RB("mat","Examen de práctica de Matemáticas (como el de verdad)",35,"ex-mat",1),
+   RB("bio",T_BIOT,8,"diag:biot",2),RB("bio",T_BIO3,8,"diag:bio3",2),RB("bio","Explica las capas de la atmósfera",6,"oral:atmosfera",2),RB("gh","Repaso: Edad de los Metales",8,"diag:gh2",2)],
  "2026-12-08":[RB("bio","Examen de práctica de Biología (como el de verdad)",30,"ex-bio",1),
    RB("gh","Examen de práctica de Geografía e Historia",25,"ex-gh",2),RB("gh","Mapas de España y Europa",6,"mapas",2)],
  "2026-12-09":[RB("bio",T_BIOT,8,"diag:biot",1),RB("bio",T_BIO1,8,"diag:bio1",1),RB("bio",T_BIO2,8,"diag:bio2",1),RB("gh","Palabras de Mesopotamia",6,"tarjetas-meso",1)],
@@ -4367,7 +4367,7 @@ const REC_PLAN={
 function recApply(d){const R=REC_PLAN[d&&d.d];if(!R||!d.cont||d.d<todayStr())return;if(d.b.some(b=>b[5]&&b[5].rec))return;
   if(d.b.some((b,i)=>planDone[d.d+"#"+i]||prog[d.d+"#"+i]))return;const act=LS.get("act",null);if(act&&act.d===d.d&&!act.finished)return;
   d.b=R.map(x=>[x[0],x[1],x[2],x[3],1,Object.assign({rec:1},x[5]),x[4]]);saveCont(d)}
-function contDay(ds){const d=contDay0(ds);try{recApply(d)}catch(e){}try{ensureRestas(d)}catch(e){}return d}
+function contDay(ds){const d=contDay0(ds);try{recApply(d)}catch(e){}try{patch1206(d)}catch(e){}try{ensureRestas(d)}catch(e){}return d}
 CAT.push({s:"bio",t:T_BIO3,m:8,g:"diag:bio3"},{s:"bio",t:T_BIOT,m:8,g:"diag:biot",base:1});
 CB_BANK.examen.push("(-5+3)*(-4)-(-8)-12/(-2)*(-3)-2","-1-4*[2+(-3)]+24/[(-8)+2*(-2)]");
 
@@ -4639,6 +4639,14 @@ function viewHome(){viewHome0();try{if(document.querySelector("#expcard"))return
 function exResult(s){exResult0(s);try{const E=EXP[s];if(!E||!state.ex)return;const row=[...document.querySelectorAll("#app .row")].find(r=>r.querySelector(".big"));if(!row)return;
   const n=state.ex.nota,d=Math.round((n-E.nov)*10)/10;row.insertAdjacentHTML("afterend",`<p><b>En noviembre, en el examen de verdad: ${E.nov.toLocaleString("es-ES")}. Hoy: ${n.toLocaleString("es-ES")}</b> (${d>=0?"+":""}${d.toLocaleString("es-ES")}).</p>`)}catch(e){}}
 
+
+/* ====================== v20: hoy (6/12) la sesión 2 pasa a ser el examen de práctica de Geografía e Historia ====================== */
+function patch1206(d){if(!d||!d.cont||d.d!=="2026-12-06"||todayStr()!=="2026-12-06")return;if(LS.get("patch1206",null))return;if(d.b.some(b=>b[3]==="ex-gh"))return;
+  const keep=d.b.filter(b=>(b[6]||1)===1);const n=keep.length;
+  for(let i=n;i<d.b.length+1;i++){delete prog[d.d+"#"+i];delete planDone[d.d+"#"+i]}LS.set("prog",prog);savePlan();
+  keep.push(["gh","Examen de práctica de Geografía e Historia (como el de verdad)",25,"ex-gh",1,{rec:1},2]);d.b=keep;saveCont(d);
+  const act=LS.get("act",null);if(act&&act.d===d.d&&act.i>=n)LS.set("act",null);
+  LS.set("patch1206",1);try{logEvent({evento:"plan cambiado",materia:"sesión 2 de hoy: examen de práctica de Geografía e Historia"})}catch(e){}}
 bootV9();
 </script>
 

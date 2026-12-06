@@ -792,7 +792,7 @@ function REPASO_build(){const S=(f,z,p,op)=>{const s=signStudy(f,z,p,op);return 
  {id:"L3c",tema:"logprop",enun:"Sabiendo que $\\log2\\approx0{,}3$ y $\\log3\\approx0{,}5$, calcula $\\log\\dfrac34$",tipo:"num",ans:-.1,tol:.011,ansTxt:"-0,1",pista:"4 = 2²",pasos:["$\\log\\dfrac34=\\log3-2\\log2=0{,}5-0{,}6=-0{,}1$."]}]}
 
 /* ===== App ===== */
-const APP_VERSION="2026-12-06.1";
+const APP_VERSION="2026-12-06.2";
 // Dirección del script de Google de E (Implementar > Aplicación web). Vacía = la app funciona sin cuenta y sin profe.
 const REGISTRO_URL="https://script.google.com/macros/s/AKfycbyESJCxtYv3xiYEX3lX1k08F7_S1Fg-ps8NTqlS412kt4aqQdSuDX-G44yjoqKkgp4Hzg/exec";
 const $=s=>document.querySelector(s);
@@ -835,7 +835,9 @@ let sims=LS.get("sims",[]);        // simulacros: {f, nota}
 let exam=LS.get("exam",{});        // control y repaso de clase → {ok, f}
 function save(){LS.set("stats",stats);LS.set("sims",sims);LS.set("exam",exam);LS.set("ts",Date.now());syncSoon()}
 function acc(t){const s=stats[t];if(!s||!s.h.length)return null;return s.h.filter(Boolean).length/s.h.length}
-function rec(t,ok){if(!TEMAS[t])return;const s=stats[t]||(stats[t]={n:0,ok:0,h:[]});s.n++;if(ok)s.ok++;s.h.push(ok?1:0);s.h=s.h.slice(-10);save()}
+function rec(t,ok,part){if(!TEMAS[t])return;const s=stats[t]||(stats[t]={n:0,ok:0,h:[]});s.n++;if(ok)s.ok++;s.h.push(ok?1:0);s.h=s.h.slice(-10);recLast(t,ok,part)}
+// Lo último que hizo en cada tema (para la nota estimada): 1 si acertó a la primera; si no, la parte de casillas que acertó al primer intento
+function recLast(t,ok,part){if(!TEMAS[t])return;const s=stats[t]||(stats[t]={n:0,ok:0,h:[]});s.u=ok?1:Math.max(0,Math.min(1,part||0));s.uf=todayStr();save()}
 function weight(t){const a=acc(t),n=(stats[t]||{h:[]}).h.length;if(a==null)return PESO_EXAMEN[t]||1;const w=(1-a)*4+.4;return n<4?(w+(PESO_EXAMEN[t]||1))/2:w}
 function recomendados(n=3){return Object.keys(TEMAS).sort((a,b)=>weight(b)-weight(a)).slice(0,n)}
 
@@ -934,12 +936,12 @@ function mountEx(box,e,opt={}){const id="ex"+(++exSeq);const st={fails:0,shown:f
     if(ok){fb.className="fb ok";fb.innerHTML=first?"¡Correcto!":"Correcto."+(st.shown?"":" Repasa por qué fallaste antes.");
       const b=document.createElement("button");b.className="btn ghost small";b.textContent="Ver cómo se hace";b.onclick=()=>{e._showSol(true);b.remove()};root.querySelector(".after").appendChild(b)}
     else{st.steps=1;drawSol()}
-    if(opt.onDone)opt.onDone({ok,first,fails:st.fails,shown:st.shown,tries:st.tries,pista:st.pista,seg:Math.round(st.acc/1000)},root.querySelector(".after"))};
+    if(opt.onDone)opt.onDone({ok,first,part:st.shown&&!st.tries.length?0:(st.part||0),fails:st.fails,shown:st.shown,tries:st.tries,pista:st.pista,seg:Math.round(st.acc/1000)},root.querySelector(".after"))};
   const submit=()=>{if(st.done)return;const r=getResp();
     if(typed&&e._empty()){fb.className="fb";fb.textContent="Escribe tu respuesta primero.";return}
     const val=e.tipo==="tf"?(r===e.ans):e.tipo==="mc"?!!e.opts[r].ok:r;const c=check(e,val);st.resp=e._raw();
     if(c.bad&&!c.ok){fb.className="fb";fb.textContent=c.msg;return}
-    st.tries.push(plain(st.resp));marcaCampos(root,c);
+    st.tries.push(plain(st.resp));marcaCampos(root,c);if(st.tries.length===1)st.part=c.ok?1:(c.parcial||0);
     if(c.ok){finish(true);if(c.nota){fb.innerHTML+=" "+esc(c.nota)}return}
     st.fails++;
     if(e.tipo==="tf"||st.fails>=2){fb.className="fb ko";fb.innerHTML=(e.tipo==="tf"?"No es correcto. ":"Segundo intento fallido. ")+"Abajo tienes la solución paso a paso: ve pulsando «Siguiente paso» y para en el que no entiendas.";finish(false);return}
@@ -984,16 +986,16 @@ setInterval(()=>{if(document.visibilityState!=="visible")return;if(page==="simul
 
 /* ---------- Nota estimada: «si el examen fuera hoy» ---------- */
 // Cada apartado del simulacro vale lo mismo que en el examen; se multiplica por el acierto a la primera de ese tema (últimos 10).
+function ultimo(t){const s=stats[t];if(!s)return null;if(s.u!=null)return s.u;return s.h&&s.h.length?s.h[s.h.length-1]:null}
 function notaEstimada(){let pts=0,cub=0;const flojos=[],sin=[];
-  SIM_PLAN.forEach(([n,list,w])=>list.forEach(([t],i)=>{const s=stats[t];const k=s?s.h.length:0;
-    if(k<2){sin.push(t);return}const a=acc(t);pts+=w[i]*a;cub+=w[i];if(a<.5)flojos.push([t,w[i]*(1-a)])}));
+  SIM_PLAN.forEach(([n,list,w])=>list.forEach(([t],i)=>{const u=ultimo(t);if(u==null){sin.push(t);return}pts+=w[i]*u;cub+=w[i];if(u<1)flojos.push([t,w[i]*(1-u)])}));
   if(cub<2)return null;const nota=pts/cub*10;
   return {nota,cub:cub/10,sin:[...new Set(sin)],flojos:[...new Map(flojos.sort((x,y)=>y[1]-x[1]).map(f=>[f[0],f])).keys()].slice(0,3)}}
 function notaHtml(){const N=notaEstimada();const last=sims[sims.length-1];
   if(!N)return `<section class="card"><h2>Si el examen fuera hoy…</h2><p class="muted">Haz unos cuantos ejercicios de varios temas y aquí verás tu nota estimada.</p></section>`;
   const n=N.nota.toFixed(1).replace(".",",");const pct=Math.round(N.cub*100);
   return `<section class="card"><div class="top"><h2>Si el examen fuera hoy…</h2><span class="nota ${N.nota>=5?"ap":"sus"}">${n}</span></div>
-   <p class="small">Nota estimada sobre 10, con el reparto de puntos del examen y lo que aciertas <b>a la primera</b>. En el examen de verdad también puntúa el planteamiento, así que es una estimación exigente.</p>
+   <p class="small">Nota estimada sobre 10, con el reparto de puntos del examen y <b>lo último que has hecho en cada tema</b>: cuenta entero si lo acertaste a la primera, y la parte que acertaste si tenía varias casillas. En el examen también puntúa el planteamiento.</p>
    <p class="small muted">Calculada con los temas que valen el ${pct} % de la nota${pct<60?" (todavía poco fiable: practica más temas)":""}.${N.sin.length?` Sin datos aún: ${N.sin.map(t=>TEMAS[t].n).join(", ")}.`:""}</p>
    ${N.flojos.length?`<p class="small">Lo que más nota te quita: ${N.flojos.map(t=>`<button class="linkb" data-go="tema-${t}">${esc(TEMAS[t].n)}</button>`).join(", ")}.</p>`:""}
    ${last?`<p class="small muted">Tu último simulacro: <b>${last.nota.toFixed(1).replace(".",",")}</b> (${last.f.slice(8,10)}/${last.f.slice(5,7)}). El simulacro es la medida más fiable.</p>`:`<p class="small muted">Para una medida más fiable, haz un simulacro.</p>`}</section>`}
@@ -1043,7 +1045,7 @@ function startSession(a,temas,n,RS){let S;
       <div class="prog"><i style="width:${S.i/S.q.length*100}%"></i></div><p class="eyebrow">${esc(title)}${temas?"":" · "+esc(TEMAS[it.t].n)}${it.again?" · otra vez":""}</p><div id="exbox"></div>
       <p class="small muted">Se guarda solo: puedes cerrar y seguir en otro momento desde el inicio.</p></div>`;
     $("#bk").onclick=()=>{snap();go("inicio")};
-    mountEx($("#exbox"),e,{restore:restoreCur,onDone:(r,after)=>{it.done=true;if(!it.again){rec(it.t,r.first);S.tot++;if(r.first)S.ok1++}
+    mountEx($("#exbox"),e,{restore:restoreCur,onDone:(r,after)=>{it.done=true;if(!it.again){rec(it.t,r.first,r.part);S.tot++;if(r.first)S.ok1++}else recLast(it.t,r.first,r.part);
       logEx("ejercicio",e,r,{sub:(temas?"por temas":"práctica recomendada")+(it.again?" · repetición de uno fallado":"")});
       if(!r.first&&!it.again&&!S.re.has(S.i)){S.re.add(S.i);S.q.push({t:it.t,again:true})}
       const b=document.createElement("button");b.className="btn";b.textContent=S.i+1<S.q.length?"Siguiente ejercicio":"Terminar";b.onclick=()=>{S.i++;step()};after.appendChild(b);snap()}});
@@ -1066,7 +1068,7 @@ function renderSet(a,list,title,intro,kind){SETX=[];SAVER=()=>{SETX.forEach(([k,
     const key=(kind==="repaso"?"R":"")+x.id;const d=document.createElement("section");d.className="card";L.appendChild(d);const e=Object.assign({},x);const prev=exam[key];
     const dr=!(prev&&prev.ok)&&PEND.d[key]?PEND.d[key]:null;SETX.push([key,e]);
     mountEx(d,e,{noFocus:true,restore:dr,head:`<b>${esc(x.id.replace(/^(\d)([a-z]+)$/,"$1 $2)").replace(/^(\d)(I+)$/,"$1 $2)"))}</b> <span class="muted small">${x.pts?String(x.pts).replace(".",",")+" puntos":""}${prev?` · ${prev.ok?"✓ bien la última vez":"repasar"}`:""}</span>`,
-      onDone:(r)=>{delete PEND.d[key];savePend();exam[key]={ok:r.first,f:todayStr()};if(x.tema)rec(x.tema,r.first);else save();logEx(kind,e,r,{sub:"apartado "+x.id})}})})}
+      onDone:(r)=>{delete PEND.d[key];savePend();exam[key]={ok:r.first,f:todayStr()};if(x.tema)rec(x.tema,r.first,r.part);else save();logEx(kind,e,r,{sub:"apartado "+x.id})}})})}
 
 /* ---------- Simulacro ---------- */
 const SIM_PLAN=[["1",[["pol",{v:"tf"}],["polresto"],["frac",{v:"tf"}],["expfun"]],[.5,.5,.5,.5]],["2",[["dom"],["asin"],["cortes"]],[1,.75,.75]],
@@ -1091,7 +1093,7 @@ function renderSimulacro(a){if(!SIM&&PEND.s){SIM={items:PEND.s.items.map(rebuild
     if(vac&&!window.confirm(`Tienes ${vac} apartado${vac>1?"s":""} sin contestar. ¿Entregar igualmente?`))return;
     SIM.done=true;SAVER=null;PEND.s=null;savePend();let nota=0;const porTema={};
     document.querySelectorAll("#sl .ex").forEach((root,i)=>{const e=SIM.items[i];const vacio=e._empty();const c=vacio?{ok:false}:check(e,e._get());
-      nota+=c.ok?e.pts:(c.parcial||0)*e.pts;(porTema[e.tema]=porTema[e.tema]||[]).push(c.ok);rec(e.tema,c.ok);
+      nota+=c.ok?e.pts:(c.parcial||0)*e.pts;(porTema[e.tema]=porTema[e.tema]||[]).push(c.ok);rec(e.tema,c.ok,c.parcial);
       logEvent({evento:"simulacro: apartado",tema:e.tema,ok:c.ok,sub:e.lab+" · "+String(e.pts).replace(".",",")+" p."+(c.parcial?" · a medias":""),ejercicio:plain(e.enun)+(e.graf?" [gráfica: "+plain(fnTex(e.graf.t,e.graf.p))+"]":""),respuestas:vacio?"(sin contestar)":plain(e._raw()),correcta:ansPlain(e)});
       root.querySelectorAll(".inp .opt,.inp .txtin").forEach(x=>x.disabled=true);const kb=root.querySelector(".kbd");if(kb)kb.hidden=true;const fb=root.querySelector(".fb");fb.className="fb "+(c.ok?"ok":"ko");
       marcaCampos(root,c);fb.innerHTML=c.ok?"Bien."+(c.nota?" "+esc(c.nota):""):(c.parcial?`A medias. ${esc(c.msg||"")} `:"Mal o sin contestar. ")+`<br>Respuesta correcta: ${km(ansTex(e))}`;e._showSol(true)});

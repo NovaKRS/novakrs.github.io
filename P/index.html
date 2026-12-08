@@ -1621,7 +1621,7 @@ function deviceInfo(){let id=LS.get("dev",null);if(!id){id="d"+Math.random().toS
   const ua=navigator.userAgent;const so=/CrOS/.test(ua)?"ChromeOS (Chromebook)":/Android/.test(ua)?"Android":/iPhone|iPad|iPod/.test(ua)?"iOS":/Windows/.test(ua)?"Windows":/Mac OS X/.test(ua)?"macOS":/Linux/.test(ua)?"Linux":"Otro";
   const nav=/Edg\//.test(ua)?"Edge":/OPR\//.test(ua)?"Opera":/Firefox\//.test(ua)?"Firefox":/Chrome\//.test(ua)?"Chrome":/Safari\//.test(ua)?"Safari":"Otro";
   return {id,so,nav,movil:/Mobi|Android|iPhone/.test(ua),pantalla:screen.width+"x"+screen.height,ver:APP_VERSION}}
-const APP_VERSION="2026-12-08.3";
+const APP_VERSION="2026-12-08.4";
 function authFailed(){LS.set("auth",null);showLogin("Tu contraseña ya no es válida. Vuelve a escribirla.")}
 function showLogin(msg){const m=$("#login");m.hidden=false;$("#infbtn").hidden=true;
   m.innerHTML=`<div class="login-box"><h1>Mi práctica diaria</h1><p>Escribe tu contraseña para empezar. Así tu progreso se guarda y puedes seguir en cualquier dispositivo.</p>
@@ -3722,7 +3722,7 @@ const CAT=[
  {s:"gh",t:"Mapas de España y Europa",m:8,g:"mapas"},
  {s:"gh",t:"Explica Paleolítico y Neolítico",m:6,g:"oral:prehistoria"}];
 function goToBlock(go){return go.startsWith("diag-")?"diag:"+go.slice(5):go.startsWith("oral-")?"oral:"+go.slice(5):go}
-function planItems(){const out=CAT.map(x=>Object.assign({u:"1ev-"+x.s},x));
+function planItems0(){const out=CAT.map(x=>Object.assign({u:"1ev-"+x.s},x));
   UNITS.filter(u=>u.ev!==1).forEach(u=>{const cur=currentUnit(u.s)===u;u.items.forEach(it=>{
     if(it.kind==="quiz"){const D=DIAG[it.go.slice(5)];if(!D||D.qs.length<4)return}
     if(it.kind==="ficha"&&!FICHAS[it.go.slice(6)].test)return;
@@ -3732,7 +3732,7 @@ function planItems(){const out=CAT.map(x=>Object.assign({u:"1ev-"+x.s},x));
 function lastOf(g){return results.find(r=>blockMatches(g,r.key)&&r.total)}
 function itemScore(it,ds,boost){const r=lastOf(it.g);const pct=r?r.ok/r.total:.55;const days=r?Math.min(21,(Date.parse(ds+"T12:00")-r.ts)/864e5):10;
   let sc=(1-pct)*3+days/5+(it.base||0)+(boost||0)+Math.random()*.8;if(it.kind==="ficha"&&!r)sc+=6;if(it.kind==="ficha"&&r)sc-=3;return sc}
-function genBlocks(ds,tanda,goal,used){const out=[];let sum=0;const F=fechasProx(ds);const pool=planItems();
+function genBlocks0(ds,tanda,goal,used){const out=[];let sum=0;const F=fechasProx(ds);const pool=planItems();
   const inF=(it,f)=>f.s===it.s&&(!f.units||!f.units.length||f.units.includes(it.u));
   const boost=it=>F.reduce((b,f)=>b+(inF(it,f)?4*(1-f.days/8):0),0);
   const pick=flt=>{let best=null,bs=-1e9;pool.forEach(it=>{if(used.has(it.g)||!flt(it))return;const sc=itemScore(it,ds,boost(it));if(sc>bs){bs=sc;best=it}});return best};
@@ -3765,7 +3765,7 @@ function dayHtml(d,interactive){if(!d.cont)return dayHtml0(d,interactive);const 
 function afterBlockDone(d,i){if(!d.cont)return afterBlockDone0(d,i);if(d.d!==todayStr())return;const T=tandas(d);const t=T.find(x=>x.idx.includes(i));if(!t||!t.idx.every(k=>planDone[d.d+"#"+k]))return;
   const goal=CONT_GOAL*t.n,ef=efmToday();
   if(ef<goal-1){const used=new Set(d.b.map(b=>b[3]));const more=genBlocks(d.d,t.n,Math.max(5,goal-ef),used).slice(0,2);
-    if(more.length){more.forEach(b=>d.b.push(b));saveCont(d);logEvent({evento:"bloques añadidos para llegar a "+CONT_GOAL+" min",materia:"llevaba "+ef+" min de estudio efectivo"});return}}
+    if(more.length){more.forEach(b=>d.b.push(b));saveCont(d);logEvent({evento:"bloques añadidos para llegar a "+goal+" min",materia:"llevaba "+ef+" min de estudio efectivo"});return}}
   const next=T.find(x=>x.n>t.n&&x.idx.some(k=>!planDone[d.d+"#"+k]));
   const g=dayGoalState();
   if(next){if(!g.s1){g.s1=true;LS.set("goalHit",g);logEvent({evento:"sesión 1 terminada",materia:ef+" min de estudio efectivo hoy"})}LS.set("brk",{d:d.d,start:Date.now(),tarde:true,finde:true});return}
@@ -4735,7 +4735,7 @@ function viewCaja(){cajaSeed();const bp=takeParams("caja");
     const inp=$("#cj-in2");inp.focus();
     $("#cj-f2").addEventListener("submit",e=>{e.preventDefault();const v=inp.value.trim();if(!v)return;
       if(x.vf?nrm(v)===nrm(x.a[0]):cajaOk(v,x)){S.phase="ask";S.i++;persist();viewCaja()}else{$("#cj-msg").textContent="No es igual. Mírala otra vez arriba y escríbela.";inp.select()}})}}
-function cajaAnswer(id,ok,v){const S=state.cj,C=cajaAll(),x=C[id];if(!x)return;const t=todayStr();const firstTime=!(id in S.first);
+function cajaAnswer(id,ok,v){const S=state.cj,C=cajaAll(),x=C[id];if(!x)return;const t=todayStr();const firstTime=!(id in S.first);try{const now=Date.now();S.log=S.log||[];S.log.push((firstTime?"":"rep ")+(S.log.length+1)+") "+String(x.q).replace(/<[^>]+>/g,"").slice(0,40)+": "+(ok?"bien":v?"mal":"no me acuerdo")+(v&&!ok?" · escribió «"+String(v).slice(0,40)+"»":"")+" "+Math.round((now-(S.tq||S.t0))/1000)+" s");S.tq=now}catch(e){}
   if(firstTime){S.first[id]=ok;if(ok){S.okFirst++;x.hits=(x.hits||[]).filter(d=>d!==t).concat([t]);if(x.hits.length>=3)x.done=true;else x.due=cjDay(t,x.hits.length===1?1:3)}
     else{x.hits=[];x.due=cjDay(t,1);x.n=(x.n||0)+1}}
   else if(ok&&S.first[id]===false){S.fixed++;try{addPts(1,"por arreglar un fallo",true)}catch(e){}}
@@ -4743,7 +4743,7 @@ function cajaAnswer(id,ok,v){const S=state.cj,C=cajaAll(),x=C[id];if(!x)return;c
   if(ok){S.i++;const fb=document.createElement("div");fb.className="fb ok";fb.innerHTML="<strong>¡Bien!</strong>";const b=$("#cj-body");if(b)b.prepend(fb);persist();setTimeout(()=>{if(state.cj===S)viewCaja()},700)}
   else{if(firstTime&&!S.again.includes(id)){S.again.push(id);S.q.push(id)}S.last=v;S.phase="fix";persist();viewCaja()}}
 function cajaEnd(title){const S=state.cj,a=$("#app");const N=Object.keys(S.first).length;
-  if(!S.saved){S.saved=true;saveResult({key:"caja",materia:title,sub:S.src?"escribiendo":"caja de fallos",ok:S.okFirst,total:N,n:N,ns:0,temas:{[title]:{ok:S.okFirst,total:N}},cuenta:true,
+  if(!S.saved){S.saved=true;saveResult({key:"caja",materia:title,sub:S.src?"escribiendo":"caja de fallos",ok:S.okFirst,total:N,n:N,ns:0,temas:{[title]:{ok:S.okFirst,total:N}},cuenta:true,preguntas:(S.log||[]).join(" | "),
     texto:`bien a la primera ${S.okFirst} de ${N} · arregladas después ${S.fixed} · quedan ${cajaLeft()} en la caja`})}
   const C2=cajaAll(),tm=cjDay(todayStr(),1);const left=Object.values(C2).filter(x=>!x.done&&(!S.src||x.src===S.src)).length,tom=Object.values(C2).filter(x=>!x.done&&x.due<=tm&&(!S.src||x.src===S.src)).length;
   a.innerHTML=`<div class="wrap" style="gap:16px"><button class="back" data-go="inicio">← Volver</button><section class="card"><h1>${esc(title)}</h1>
@@ -4798,6 +4798,14 @@ function exTooSoon(s,X){const dur=EXDUR[s]||30;const el=Date.now()-X.t0;if(el>=d
     <p class="small muted">Podrás entregar dentro de ${wait} min.</p><div class="row"><button class="btn" data-ok>Vale, repaso</button></div>`);
   m.querySelector("[data-ok]").addEventListener("click",()=>{m.remove();const f=[...document.querySelectorAll("#app input,#app textarea,#app select")].find(e=>!String(e.value||"").trim());if(f){f.scrollIntoView({block:"center"});try{f.focus()}catch(e){}}});return true}
 
+
+/* v23: en la semana de recuperaciones, los bloques que se añaden son solo de asignaturas con examen pendiente, empezando por la caja de fallos */
+let REC_ONLY=null;
+function planItems(){const P=planItems0();return REC_ONLY?P.filter(it=>REC_ONLY.has(it.s)):P}
+function genBlocks(ds,tanda,goal,used){let S=null,F=[];try{F=REC_FECHAS.filter(f=>f.fecha>=ds).sort((a,b)=>a.fecha<b.fecha?-1:1);S=new Set(F.map(f=>f.s))}catch(e){}
+  if(!S||!S.size||ds<"2026-12-05")return genBlocks0(ds,tanda,goal,used);
+  const out=[];try{if(cajaQueue("",8).length)out.push([F[0].s,"Caja de fallos: lo que fallaste otros días",5,"caja",1,{},tanda])}catch(e){}
+  REC_ONLY=S;try{return out.concat(genBlocks0(ds,tanda,Math.max(5,goal-5*out.length),used))}finally{REC_ONLY=null}}
 bootV9();
 </script>
 

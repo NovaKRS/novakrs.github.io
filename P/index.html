@@ -1621,7 +1621,7 @@ function deviceInfo(){let id=LS.get("dev",null);if(!id){id="d"+Math.random().toS
   const ua=navigator.userAgent;const so=/CrOS/.test(ua)?"ChromeOS (Chromebook)":/Android/.test(ua)?"Android":/iPhone|iPad|iPod/.test(ua)?"iOS":/Windows/.test(ua)?"Windows":/Mac OS X/.test(ua)?"macOS":/Linux/.test(ua)?"Linux":"Otro";
   const nav=/Edg\//.test(ua)?"Edge":/OPR\//.test(ua)?"Opera":/Firefox\//.test(ua)?"Firefox":/Chrome\//.test(ua)?"Chrome":/Safari\//.test(ua)?"Safari":"Otro";
   return {id,so,nav,movil:/Mobi|Android|iPhone/.test(ua),pantalla:screen.width+"x"+screen.height,ver:APP_VERSION}}
-const APP_VERSION="2026-12-06.1";
+const APP_VERSION="2026-12-08.1";
 function authFailed(){LS.set("auth",null);showLogin("Tu contraseña ya no es válida. Vuelve a escribirla.")}
 function showLogin(msg){const m=$("#login");m.hidden=false;$("#infbtn").hidden=true;
   m.innerHTML=`<div class="login-box"><h1>Mi práctica diaria</h1><p>Escribe tu contraseña para empezar. Así tu progreso se guarda y puedes seguir en cualquier dispositivo.</p>
@@ -1752,7 +1752,8 @@ function isFinished(h,st){
   if(h==="problemas")return !st.pb||!!st.pb.saved;
   return true}
 let curHash=location.hash.replace("#","")||"inicio";
-function persist(){if(!RESUMABLE(curHash))return;try{if(isFinished(curHash,state))localStorage.removeItem("m1e:st:"+curHash);else LS.set("st:"+curHash,state)}catch(e){}}
+function persist(){if(!RESUMABLE(curHash))return;try{if(isFinished(curHash,state))localStorage.removeItem("m1e:st:"+curHash);else{tagBlk();LS.set("st:"+curHash,state)}}catch(e){}}
+function tagBlk(){try{if(!state||state.blk)return;const a=LS.get("act",null);if(!a||a.finished||a.d!==todayStr())return;const d=PLAN.find(p=>p.d===a.d);const b=d&&d.b[a.i];if(b&&targetOf(b)===curHash)state.blk=a.id}catch(e){}}
 function restore(h){const st=RESUMABLE(h)?LS.get("st:"+h,null):null;if(!st)return {};
   if(h.startsWith("diag-")&&st.answered){st.i++;st.answered=false}
   if(st.vq&&st.vq.answered){st.vq.i++;st.vq.answered=false}
@@ -2831,7 +2832,7 @@ function viewExamen(s){const a=$("#app");if(!EXGEN[s])return go("inicio");
   a.querySelectorAll("[data-mic]").forEach(b=>b.addEventListener("click",()=>{const R=new SR();R.lang="es-ES";R.interimResults=false;const ta=a.querySelector(`[data-r="${b.dataset.mic}"]`);b.textContent="● Escuchando…";R.onresult=e=>{ta.value=(ta.value?ta.value+" ":"")+e.results[0][0].transcript;X.r[b.dataset.mic]=ta.value;persist()};R.onend=()=>{b.textContent="🎤 Dictar"};R.start()}));
   const clk=()=>{const el=$("#exclock");if(!el)return;el.textContent="Llevas "+Math.floor((Date.now()-X.t0)/60000)+" min";setTimeout(clk,30000)};clk();
   $("#exsend").addEventListener("click",()=>{const blank=X.items.filter(it=>!Object.keys(X.r).some(k=>k.startsWith(it.id+"_")||k===it.id?String(X.r[k]).trim():false)).length;
-    const doIt=()=>exCorrect(s);if(blank)askConfirm("¿Entregar ya?",`Hay ${blank} ejercicio${blank>1?"s":""} sin contestar. Si sabes algo, escríbelo: también puntúa.`,"Sí, entregar",doIt);else doIt()})}
+    const doIt=()=>exCorrect(s);if(blank>=X.items.length){askConfirm("Todavía no has escrito nada","Si lo entregas así, sacarás un 0. Escribe lo que sepas y entrégalo después.","Vale, vuelvo al examen",()=>{});return}if(blank)askConfirm("¿Entregar ya?",`Hay ${blank} ejercicio${blank>1?"s":""} sin contestar. Si sabes algo, escríbelo: también puntúa.`,"Sí, entregar",doIt);else doIt()})}
 function exScoreLocal(X){const out={};
   X.items.forEach(it=>{let p=0;const det=[];
     if(it.campos)it.campos.forEach((c,k)=>{const v=X.r[it.id+"_"+k]||"";const sc=chkScore(c.chk,v);p+=sc*c.w;det.push({l:c.img?"Foto":c.l,v,ok:sc>=1?"bien":sc>0?"a medias":"mal",sol:c.sol,orto:sc>=1&&c.chk&&c.chk.t==="near"&&!exact(v,c.chk.v)?c.sol:""})});
@@ -4622,7 +4623,7 @@ const EXP_T0=Date.parse("2026-12-05T00:00:00");
 function expToday(){const t=todayStr();return results.filter(r=>r.ts&&new Date(r.ts).toISOString&&dsOf(r.ts)===t)}
 function dsOf(ts){const d=new Date(ts);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function expEstimate(s){const E=EXP[s];if(!E)return null;const base={},src={};E.items.forEach(([id,t,pts,nov])=>{base[id]=nov;src[id]="noviembre"});
-  const ex=results.find(r=>r.key==="ex-"+s&&r.ts>=EXP_T0&&r.temas);if(ex)E.items.forEach(([id,t,pts])=>{const v=ex.temas[t];if(v&&v.total){base[id]=v.ok/v.total;src[id]="examen de práctica"}});
+  const ex=results.find(r=>r.key==="ex-"+s&&r.ts>=EXP_T0&&r.temas&&(r.ok||0)>0);if(ex)E.items.forEach(([id,t,pts])=>{const v=ex.temas[t];if(v&&v.total){base[id]=v.ok/v.total;src[id]="examen de práctica"}});
   const T=expToday();const acc=(keys,temas,min)=>{let ok=0,tot=0;T.forEach(r=>{if(!keys.includes(r.key))return;if(temas){temas.forEach(x=>{const v=r.temas&&r.temas[x];if(v){ok+=v.ok;tot+=v.total}})}else{ok+=r.ok||0;tot+=r.total||0}});return tot>=min?ok/tot:null};
   const today=s==="bio"?{b1:acc(["bio1","bio2","bio3","biot","rocas"],null,8),b2:acc(["biot"],["Rocas"],3)}
    :{m1:acc(["combinadas"],null,5),m2:acc(["mat1"],["MCD y mcm"],2),m3:acc(["mat3"],["Negativo"],3),m4:acc(["mat2"],["Valor absoluto y opuesto"],2),m5:acc(["mat1"],["Criterios"],2),m6:acc(["problemas"],null,3),m7:acc(["mat1"],["Problemas"],2),m8:acc(["mat1"],["Problemas"],2),m9:acc(["mat1"],["Primos y factores"],2)};

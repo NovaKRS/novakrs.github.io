@@ -1030,7 +1030,7 @@ function render(){
   if(h==="combinadas") return viewCombinadas();
   if(h==="rocas") return viewRocas();
   if(h==="problemas") return viewProblemas();
-  if(h==="restas") return viewRestas();
+  if(h==="caja") return viewCaja();   if(h==="restas") return viewRestas();
   if(h==="plan") return viewPlan();
   viewHome();
 }
@@ -1621,7 +1621,7 @@ function deviceInfo(){let id=LS.get("dev",null);if(!id){id="d"+Math.random().toS
   const ua=navigator.userAgent;const so=/CrOS/.test(ua)?"ChromeOS (Chromebook)":/Android/.test(ua)?"Android":/iPhone|iPad|iPod/.test(ua)?"iOS":/Windows/.test(ua)?"Windows":/Mac OS X/.test(ua)?"macOS":/Linux/.test(ua)?"Linux":"Otro";
   const nav=/Edg\//.test(ua)?"Edge":/OPR\//.test(ua)?"Opera":/Firefox\//.test(ua)?"Firefox":/Chrome\//.test(ua)?"Chrome":/Safari\//.test(ua)?"Safari":"Otro";
   return {id,so,nav,movil:/Mobi|Android|iPhone/.test(ua),pantalla:screen.width+"x"+screen.height,ver:APP_VERSION}}
-const APP_VERSION="2026-12-08.2";
+const APP_VERSION="2026-12-08.3";
 function authFailed(){LS.set("auth",null);showLogin("Tu contraseña ya no es válida. Vuelve a escribirla.")}
 function showLogin(msg){const m=$("#login");m.hidden=false;$("#infbtn").hidden=true;
   m.innerHTML=`<div class="login-box"><h1>Mi práctica diaria</h1><p>Escribe tu contraseña para empezar. Así tu progreso se guarda y puedes seguir en cualquier dispositivo.</p>
@@ -2831,7 +2831,7 @@ function viewExamen(s){const a=$("#app");if(!EXGEN[s])return go("inicio");
   X.items.forEach((it,n)=>{const b=$("#exl"+n);if(b)b.addEventListener("click",()=>(X.s==="ing"?speakEn:speak)(it.enun.replace(/<[^>]+>/g,"")+(it.campos?" "+it.campos.map(c=>c.img?"":c.l.replace(/<[^>]+>/g,"")).join(". "):"")))});
   a.querySelectorAll("[data-mic]").forEach(b=>b.addEventListener("click",()=>{const R=new SR();R.lang="es-ES";R.interimResults=false;const ta=a.querySelector(`[data-r="${b.dataset.mic}"]`);b.textContent="● Escuchando…";R.onresult=e=>{ta.value=(ta.value?ta.value+" ":"")+e.results[0][0].transcript;X.r[b.dataset.mic]=ta.value;persist()};R.onend=()=>{b.textContent="🎤 Dictar"};R.start()}));
   const clk=()=>{const el=$("#exclock");if(!el)return;el.textContent="Llevas "+Math.floor((Date.now()-X.t0)/60000)+" min";setTimeout(clk,30000)};clk();
-  $("#exsend").addEventListener("click",()=>{const blank=X.items.filter(it=>!Object.keys(X.r).some(k=>k.startsWith(it.id+"_")||k===it.id?String(X.r[k]).trim():false)).length;
+  $("#exsend").addEventListener("click",()=>{if(exTooSoon(s,X))return;const blank=X.items.filter(it=>!Object.keys(X.r).some(k=>k.startsWith(it.id+"_")||k===it.id?String(X.r[k]).trim():false)).length;
     const doIt=()=>exCorrect(s);if(blank>=X.items.length){askConfirm("Todavía no has escrito nada","Si lo entregas así, sacarás un 0. Escribe lo que sepas y entrégalo después.","Vale, vuelvo al examen",()=>{});return}if(blank)askConfirm("¿Entregar ya?",`Hay ${blank} ejercicio${blank>1?"s":""} sin contestar. Si sabes algo, escríbelo: también puntúa.`,"Sí, entregar",doIt);else doIt()})}
 function exScoreLocal(X){const out={};
   X.items.forEach(it=>{let p=0;const det=[];
@@ -3415,7 +3415,7 @@ function rushCheck(q){if(!state.t0)return false;const dt=(Date.now()-state.t0)/1
   state.times=state.times||[];if(!q.retry)state.times.push(Math.round(dt*10)/10);
   const thr=Math.max(2.5,len*0.035);if(state.heard===state.i){return false}
   if(!(dt<thr&&len>45))return false;state.rqk=state.rqk||[];if(!q.retry&&!q.vf)state.rqk.push(qkey(q));
-  {state.rush=(state.rush||0)+1;if(state.rush===3){logEvent({evento:"va muy rápido",materia:curHash});const n=document.createElement("div");n.className="fb ns";n.innerHTML="<strong>Vas muy rápido.</strong>Lee la pregunta entera antes de contestar: así se te queda mejor.";const c=$("#app section.card");if(c)c.prepend(n)}}return true}
+  {state.rush=(state.rush||0)+1;if(state.rush%3===0){rushStop();logEvent({evento:"va muy rápido",materia:curHash});const n=document.createElement("div");n.className="fb ns";n.innerHTML="<strong>Vas muy rápido.</strong>Lee la pregunta entera antes de contestar: así se te queda mejor.";const c=$("#app section.card");if(c)c.prepend(n)}}return true}
 
 /* ---------- Modo demostración (vista previa en Claude, sin conexión con la hoja) ---------- */
 if(window.claude&&window.claude.use&&!LS.get("auth",null))LS.set("auth",{pass:"",nombre:"Demostración",demo:true});
@@ -4342,7 +4342,7 @@ const REC_FECHAS=[{id:"rec-bio",fecha:"2026-12-10",s:"bio",tipo:"Recuperación",
  {id:"rec-mat",fecha:"2026-12-15",s:"mat",tipo:"Recuperación",units:["1ev-mat"],nota:"",builtin:true}];
 function fechasVivas(){const own=agenda().fechas.filter(f=>!f.del);const add=REC_FECHAS.filter(r=>r.fecha>=todayStr()&&!own.some(f=>f.s===r.s&&f.fecha===r.fecha));
   return own.concat(add).sort((a,b)=>a.fecha<b.fecha?-1:1)}
-const FESTIVOS=["2026-12-07","2026-12-08"];
+const FESTIVOS=["2026-12-07","2026-12-08","2026-12-10"];
 function isWeekend(ds){const w=new Date(ds+"T12:00").getDay();return w===0||w===6||FESTIVOS.includes(ds)}
 
 /* ---------- Plan de cada día hasta las recuperaciones: Bio primero, luego GeH, luego Mates ---------- */
@@ -4357,18 +4357,20 @@ const REC_PLAN={
    RB("bio",T_BIOT,8,"diag:biot",2),RB("bio",T_BIO3,8,"diag:bio3",2),RB("bio","Explica las capas de la atmósfera",6,"oral:atmosfera",2),RB("gh","Repaso: Edad de los Metales",8,"diag:gh2",2)],
  "2026-12-08":[RB("bio","Examen de práctica de Biología (como el de verdad)",30,"ex-bio",1),
    RB("gh","Examen de práctica de Geografía e Historia",25,"ex-gh",2),RB("gh","Mapas de España y Europa",6,"mapas",2)],
- "2026-12-09":[RB("bio",T_BIOT,8,"diag:biot",1),RB("bio",T_BIO1,8,"diag:bio1",1),RB("bio",T_BIO2,8,"diag:bio2",1),RB("gh","Palabras de Mesopotamia",6,"tarjetas-meso",1)],
- "2026-12-10":[RB("gh","Repaso: Prehistoria",8,"diag:gh1",1),RB("gh","Repaso: Mesopotamia",8,"diag:gh3",1),RB("gh","Repaso: Edad de los Metales",8,"diag:gh2",1),RB("gh","Mapas de España y Europa",6,"mapas",1)],
- "2026-12-11":[RB("mat","MCD y mcm paso a paso",8,"mcd",1),RB("mat","¿MCD o mcm?",8,"tipo",1),RB("mat",T_COMB,10,"combinadas",1,{modo:"escrito"})],
+ "2026-12-09":[RB("bio","Preguntas cortas del examen de Biología (escribiendo)",12,"caja",1,{src:"biocortas"}),RB("bio","Ciclo del agua y capas: escribe los nombres",6,"caja",1,{src:"bioproc"}),
+   RB("bio","Clasifica rocas y minerales",6,"caja",1,{src:"bioclas"}),RB("bio","Explica el efecto invernadero y la contaminación",5,"oral:invernadero",1)],
+ "2026-12-10":[RB("gh","Definiciones: escríbelas",8,"caja",1,{src:"ghdef"}),RB("gh","Obras de arte por la foto",8,"caja",1,{src:"arte"}),RB("gh","Mapas de España y Europa",8,"mapas",1),
+   RB("gh","Repaso: Prehistoria",8,"diag:gh1",2),RB("gh","Repaso: Mesopotamia",8,"diag:gh3",2),RB("gh","Explica el Paleolítico y el Neolítico",6,"oral:prehistoria",2),RB("gh","Definiciones: escríbelas",6,"caja",2,{src:"ghdef"})],
+ "2026-12-11":[RB("mat","MCD y mcm paso a paso, hasta el final",8,"mcd",1),RB("mat","¿MCD o mcm?",6,"tipo",1),RB("mat",T_COMB,10,"combinadas",1,{modo:"escrito"})],
  "2026-12-12":[RB("mat","Examen de práctica de Matemáticas (como el de verdad)",35,"ex-mat",1),
-   RB("mat","Potencias",7,"diag:mat3",2),RB("mat","Números naturales (tema 1)",8,"diag:mat1",2),RB("mat","Problemas con negativos",8,"problemas",2),RB("mat",T_COMB,10,"combinadas",2,{modo:"escrito"})],
- "2026-12-13":[RB("mat","Números naturales (tema 1)",8,"diag:mat1",1),RB("mat","Potencias",7,"diag:mat3",1),RB("mat","¿MCD o mcm?",8,"tipo",1),RB("mat","Números enteros (tema 2)",8,"diag:mat2",1),
-   RB("mat","Examen de práctica de Matemáticas (como el de verdad)",35,"ex-mat",2)],
- "2026-12-14":[RB("mat",T_COMB,10,"combinadas",1,{modo:"escrito"}),RB("mat","Potencias",7,"diag:mat3",1),RB("mat","MCD y mcm paso a paso",8,"mcd",1),RB("mat","Problemas con negativos",6,"problemas",1)]};
-function recApply(d){const R=REC_PLAN[d&&d.d];if(!R||!d.cont||d.d<todayStr())return;if(d.b.some(b=>b[5]&&b[5].rec))return;
+   RB("mat","Potencias",8,"diag:mat3",2),RB("mat","Problemas con negativos",8,"problemas",2),RB("mat",T_COMB,10,"combinadas",2,{modo:"escrito"})],
+ "2026-12-13":[RB("mat","Números naturales: criterios de divisibilidad, MCD y mcm",8,"diag:mat1",1),RB("mat","MCD y mcm paso a paso, hasta el final",8,"mcd",1),RB("mat","¿MCD o mcm?",6,"tipo",1),RB("mat","Números enteros (tema 2)",8,"diag:mat2",1),
+   RB("mat",T_COMB,10,"combinadas",2,{modo:"escrito"}),RB("mat","Potencias",7,"diag:mat3",2),RB("mat","Problemas con negativos",8,"problemas",2)],
+ "2026-12-14":[RB("mat","Examen de práctica de Matemáticas (como el de verdad)",35,"ex-mat",1)]};
+function recApply(d){const R=REC_PLAN[d&&d.d];if(!R||!d.cont||d.d<todayStr())return;if(d.b.some(b=>b[5]&&b[5].rec===REC_V))return;
   if(d.b.some((b,i)=>planDone[d.d+"#"+i]||prog[d.d+"#"+i]))return;const act=LS.get("act",null);if(act&&act.d===d.d&&!act.finished)return;
-  d.b=R.map(x=>[x[0],x[1],x[2],x[3],1,Object.assign({rec:1},x[5]),x[4]]);saveCont(d)}
-function contDay(ds){const d=contDay0(ds);try{recApply(d)}catch(e){}try{patch1206(d)}catch(e){}try{ensureRestas(d)}catch(e){}return d}
+  d.b=R.map(x=>[x[0],x[1],x[2],x[3],1,Object.assign({rec:REC_V},x[5]),x[4]]);saveCont(d)}
+function contDay(ds){const d=contDay0(ds);try{recApply(d)}catch(e){}try{patch1206(d)}catch(e){}try{patch1208(d)}catch(e){}try{ensureRestas(d)}catch(e){}try{ensureCaja(d)}catch(e){}return d}
 CAT.push({s:"bio",t:T_BIO3,m:8,g:"diag:bio3"},{s:"bio",t:T_BIOT,m:8,g:"diag:biot",base:1});
 CB_BANK.examen.push("(-5+3)*(-4)-(-8)-12/(-2)*(-3)-2","-1-4*[2+(-3)]+24/[(-8)+2*(-2)]");
 
@@ -4609,7 +4611,7 @@ function askPred(n,done){if(document.querySelector(".modal.pred"))return;
   m.classList.add("pred");m.querySelectorAll("[data-p]").forEach(b=>b.addEventListener("click",()=>{m.remove();done(+b.dataset.p)}))}
 function predHook(key,qs){if(state.pred!==undefined||state.answered||(state.ans||[]).length||state.i!==0)return;state.pred=null;
   const n=qs.filter(q=>!q.retry).length,S0=state;const go=()=>{if(state!==S0||curHash!=="diag-"+key)return;if(document.querySelector(".modal.lesson")){setTimeout(go,600);return}askPred(n,p=>{if(state!==S0)return;state.pred=p;state.t0=Date.now();try{persist()}catch(e){}})};setTimeout(go,450)}
-function quizEnd(key,D){quizEnd0(key,D);try{const p=state.pred;if(p==null||state.predShown)return;state.predShown=true;
+function quizEnd1(key,D){quizEnd0(key,D);try{const p=state.pred;if(p==null||state.predShown)return;state.predShown=true;
   const all=state.qs,ok=all.filter((q,j)=>!q.retry&&state.ans[j]==="ok").length,n=all.filter(q=>!q.retry).length;
   const diff=ok-p,msg=diff<=-2?"Te ha salido peor de lo que creías. Justo lo que has fallado es lo que más te conviene repasar.":diff>=2?"¡Mejor de lo que pensabas! Lo sabes más de lo que crees.":"Has calculado bien cómo lo llevas.";
   const big=document.querySelector("#app .big");const html=`<div class="fb ${diff<=-2?"ko":diff>=2?"ok":"ns"}" style="margin-top:8px"><strong>Dijiste que acertarías ${p}. Has acertado ${ok} de ${n}.</strong>${msg}</div>`;
@@ -4637,7 +4639,7 @@ function expCard(){const F=REC_FECHAS.filter(f=>f.fecha>=todayStr()&&EXP[f.s]);i
 function viewHome(){viewHome0();try{if(document.querySelector("#expcard"))return;const c=expCard();if(!c)return;const first=document.querySelector("#app .wrap section.card")||document.querySelector("#app section");if(first)first.insertAdjacentHTML("beforebegin",c)}catch(e){}}
 
 /* ---------- 3) Examen de práctica: comparar con la nota de noviembre ---------- */
-function exResult(s){exResult0(s);try{const E=EXP[s];if(!E||!state.ex)return;const row=[...document.querySelectorAll("#app .row")].find(r=>r.querySelector(".big"));if(!row)return;
+function exResult1(s){exResult0(s);try{const E=EXP[s];if(!E||!state.ex)return;const row=[...document.querySelectorAll("#app .row")].find(r=>r.querySelector(".big"));if(!row)return;
   const n=state.ex.nota,d=Math.round((n-E.nov)*10)/10;row.insertAdjacentHTML("afterend",`<p><b>En noviembre, en el examen de verdad: ${E.nov.toLocaleString("es-ES")}. Hoy: ${n.toLocaleString("es-ES")}</b> (${d>=0?"+":""}${d.toLocaleString("es-ES")}).</p>`)}catch(e){}}
 
 
@@ -4654,6 +4656,148 @@ function finalPart(v){let t=String(v==null?"":v);if(t.includes("="))t=t.slice(t.
   t=t.replace(/^[\s•·\-–:]*(es|son|el|la|resultado|sale|da)\b[\s:]*/i,"").replace(/^[\s•·:]+/,"");
   t=t.replace(/\s*\(\s*[−\-]?\d+\s*\)\s*$/,"").trim();return t}
 function chkScore(k,v){const a=chkScore2(k,v);if(a>=1||!k||!/^(int|anio|powpos|fact|factint)$/.test(k.t))return a;const f=finalPart(v);if(!f||f===String(v).trim())return a;return Math.max(a,chkScore2(k,f))}
+
+/* ====================== v22: caja de fallos (cada pregunta fallada vuelve hasta que se acierta en 3 días distintos),
+   corregir 3 fallos antes de ver la nota del examen, freno si va muy rápido, aviso si entrega pronto, plan del 8 al 14 ====================== */
+const CAJA_SW=new Set("de del la las los el en un una y o a al por para con sin que se su sus es son muy entre ser lo le the of to and".split(" "));
+function cjDay(ds,n){const d=new Date(ds+"T12:00:00");d.setDate(d.getDate()+n);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function cajaAll(){return LS.get("caja",{})}
+function cajaId(s,q){let h=7;const t=s+"|"+nrm(String(q).replace(/<[^>]+>/g,""));for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return "c"+(h>>>0).toString(36)}
+function cajaAdd(x,dueToday){try{if(!x||!x.q||!x.a||!x.a.length)return;const C=cajaAll();const id=cajaId(x.s,x.q);const t=todayStr();const old=C[id];
+  if(old&&!old.done&&dueToday)return;
+  C[id]=Object.assign({},old||{},{s:x.s,q:x.q,a:x.a.map(String),sol:x.sol||String(x.a[0]),o:(x.o||[]).map(String),e:x.e||"",img:x.img||"",src:(old&&old.src)||x.src||"",th:x.th||0,vf:!!x.vf,
+    hits:[],due:dueToday?t:cjDay(t,1),done:false,n:((old&&old.n)||0)+(dueToday?0:1),added:(old&&old.added)||t});LS.set("caja",C)}catch(e){}}
+function cajaQueue(src,n){const C=cajaAll(),t=todayStr();const ex={};try{fechasVivas().forEach(f=>{if(!ex[f.s]||f.fecha<ex[f.s])ex[f.s]=f.fecha})}catch(e){}
+  return Object.entries(C).filter(([id,x])=>!x.done&&x.due<=t&&(!src||x.src===src)).map(([id,x])=>Object.assign({id},x))
+    .sort((a,b)=>((ex[a.s]||"9")<(ex[b.s]||"9")?-1:(ex[a.s]||"9")>(ex[b.s]||"9")?1:(b.n||0)-(a.n||0)||(a.due<b.due?-1:1))).slice(0,n||8)}
+function cajaLeft(){const C=cajaAll();return Object.values(C).filter(x=>!x.done).length}
+/* comprobar lo escrito: igual (con margen para la dislexia), o con las palabras clave de la respuesta y más parecido a ella que a las otras opciones */
+function kwOf(t){return nrm(t).split(" ").filter(w=>w&&!CAJA_SW.has(w)&&(w.length>=4||/\d/.test(w)||w==="no"))}
+function wEq(a,b){return a===b||(a.length>=5&&b.length>=5&&a.slice(0,5)===b.slice(0,5))||(a.length>=4&&dysEq(a,b))}
+function numOf(t){const m=String(t).replace(/−/g,"-").replace(/\s*(km|m|metros|kilómetros|kilometros|años|%|°c|ºc|°|º)\.?\s*$/i,"").replace(/\s/g,"").replace(/\.(?=\d{3}\b)/g,"").replace(",",".").match(/^-?\d+(\.\d+)?$/);return m?parseFloat(m[0]):null}
+function cajaOk(v,it){const V=nrm(v);if(!V)return false;const eng=it.s==="ing";
+  const nv=numOf(v);if(it.a.some(a=>numOf(a)!=null))return it.a.some(a=>numOf(a)!=null&&nv===numOf(a))||it.a.some(a=>numOf(a)==null&&nrm(a)===V);
+  if(it.a.some(a=>{const A=nrm(a);return A===V||(!eng&&!A.includes(" ")&&dysEq(V,A))||(!eng&&!A.includes(" ")&&A.length>=6&&lev(V,A)<=Math.floor(A.length/6))}))return true;
+  const W=kwOf(v);if(!W.length)return false;
+  const jac=K=>{if(!K.length)return 0;const hit=K.filter(k=>W.some(w=>wEq(w,k))).length;const extra=W.filter(w=>!K.some(k=>wEq(w,k))).length;return hit/(K.length+extra)};
+  const best=Math.max(0,...(it.o||[]).map(o=>jac(kwOf(o))));
+  return it.a.some(a=>{const K=kwOf(a);if(!K.length)return false;if(K.filter(k=>/\d/.test(k)).some(k=>!W.includes(k)))return false;
+    const hit=K.filter(k=>W.some(w=>wEq(w,k))).length;const th=it.th||(K.length>5?.4:.6);if(it.th&&K.length>3&&hit<2)return false;return hit/K.length>=th&&jac(K)>best})}
+/* fallos que entran solos: preguntas de las pruebas */
+function quizEnd(key,D){quizEnd1(key,D);try{if(!state.qs||state.cajaIn)return;state.cajaIn=true;if(key==="mat0")return;
+  state.qs.forEach((q,j)=>{if(q.retry||state.ans[j]==="ok"||q.vf)return;
+    if(q.n!=null&&!q.o)cajaAdd({s:D.s,q:q.q,a:[String(q.n)],src:"quiz:"+key,e:q.e});
+    else if(q.o&&q.o.length)cajaAdd({s:D.s,q:q.q,a:[q.o[0]],o:q.o.slice(1),e:q.e,img:q.img||"",src:"quiz:"+key})})}catch(e){}}
+/* semilla: lo que entra en los exámenes de esta semana */
+const BIO_PROC=[["El Sol calienta el agua de mares y ríos y pasa a gas. ¿Cómo se llama ese proceso?",["Evaporación"]],["El vapor de agua se enfría y forma las nubes. ¿Cómo se llama ese proceso?",["Condensación"]],
+ ["El agua cae como lluvia, nieve o granizo. ¿Cómo se llama ese proceso?",["Precipitación"]],["El agua corre por las laderas y forma ríos que llegan al mar. ¿Cómo se llama?",["Escorrentía"]],
+ ["La lluvia se mete en el terreno. ¿Cómo se llama ese proceso?",["Infiltración"]],["Las plantas devuelven agua a la atmósfera. ¿Cómo se llama ese proceso?",["Transpiración"]],
+ ["¿Hasta qué profundidad llega el manto? (en km)",["2900"]],["¿Hasta qué profundidad llega el núcleo externo? (en km)",["5100"]],["¿Hasta qué profundidad llega el núcleo interno, el centro de la Tierra? (en km)",["6370"]],
+ ["Las capas de la Tierra, de fuera hacia dentro, son: corteza, manto, núcleo externo y…",["Núcleo interno"]],["Las capas de la atmósfera, de abajo arriba: troposfera, estratosfera, mesosfera, termosfera y…",["Exosfera"]],
+ ["¿Qué es el ciclo del agua? (escribe la idea principal)",["El agua cambia de estado y de lugar continuamente, pasando por mares, atmósfera, tierra y seres vivos"]]];
+function cajaSeed(){if(LS.get("cajaSeed1",null))return;try{
+  BIO_CORTAS.forEach(x=>{if(x.opts){const vf=x.opts.length===2;cajaAdd({s:"bio",q:x.l,a:[x.v],o:x.opts.filter(o=>o!==x.v),sol:x.v,src:"biocortas",vf},true)}else cajaAdd({s:"bio",q:x.l,a:x.t.concat([x.sol]),sol:x.sol,src:"biocortas"},true)});
+  BIO_PROC.forEach(([q,a])=>cajaAdd({s:"bio",q,a,sol:a[0]==="2900"?"2.900 km":a[0]==="5100"?"5.100 km":a[0]==="6370"?"6.370 km":a[0],src:"bioproc",th:a[0].length>40?.4:0},true));
+  if(typeof CLASIF!=="undefined")CLASIF.forEach(([n,t])=>cajaAdd({s:"bio",q:`¿Qué es ${/a$/.test(n)?"la":"el"} ${n}? (mineral silicato o no silicato; roca magmática, sedimentaria o metamórfica, con su tipo)`,a:[t],o:CLASIF_OPTS.filter(o=>o!==t),sol:t,src:"bioclas"},true));
+  ["gh","meso"].forEach(k=>{try{DECKS[k].cards.forEach(c=>cajaAdd({s:"gh",q:"¿Qué es: "+c[0]+"?",a:[c[1]],sol:c[1],src:"ghdef",th:.25},true))}catch(e){}});
+  if(typeof OBRAS!=="undefined")OBRAS.forEach(O=>{if(typeof FIMG!=="undefined"&&!FIMG[O.k])return;
+    cajaAdd({s:"gh",q:"¿Qué obra es esta? ("+O.k+")",a:O.n,sol:O.n[0],img:"F:"+O.k,src:"arte"},true);
+    cajaAdd({s:"gh",q:"¿De qué época o pueblo es esta obra? ("+O.k+")",a:[O.e],o:EPOCAS.filter(e=>e!==O.e),sol:O.e,img:"F:"+O.k,src:"arte"},true)});
+  LS.set("cajaSeed1",1)}catch(e){}}
+const CAJA_SRC={biocortas:"Preguntas cortas del examen de Biología",bioproc:"Ciclo del agua y capas",bioclas:"Clasifica rocas y minerales",ghdef:"Definiciones de Geografía e Historia",arte:"Obras de arte por la foto"};
+/* ---------- la pantalla de la caja ---------- */
+function viewCaja(){cajaSeed();const bp=takeParams("caja");
+  if(!state.cj){const P=bp||{};const Q=cajaQueue(P.src||"",P.n||(P.src?12:8));state.cj={src:P.src||"",q:Q.map(x=>x.id),i:0,first:{},okFirst:0,fixed:0,again:[],phase:"ask",t0:Date.now()}}
+  const S=state.cj,C=cajaAll(),a=$("#app");const title=S.src?CAJA_SRC[S.src]||"Repaso":"Caja de fallos";
+  if(S.i>=S.q.length)return cajaEnd(title);
+  const id=S.q[S.i],x=C[id];if(!x){S.i++;return viewCaja()}
+  const src=x.img&&x.img.startsWith("F:")&&typeof FIMG!=="undefined"?FIMG[x.img.slice(2)]:x.img;const qtxt=x.img?String(x.q).replace(/\s*\([a-z0-9_]+\)$/,""):String(x.q);
+  const isAgain=S.phase==="ask"&&S.again.includes(id)&&S.first[id]===false;
+  a.innerHTML=`<div data-s="${x.s}" class="wrap" style="gap:14px"><div class="row" style="justify-content:space-between"><button class="back" data-go="inicio">← Pausar</button><span class="qtag">${esc(title)} · ${S.i+1} de ${S.q.length}</span></div>
+   <section class="card"><p class="small muted" style="margin:0 0 6px">${isAgain?"Otra vez esta, que antes la fallaste:":S.src?"Escríbelo como en el examen:":"La fallaste otro día. ¿Te acuerdas ahora?"}</p>
+    <h2 style="margin:0 0 10px">${esc(qtxt)}</h2>${src?`<figure class="rfig" style="max-width:420px"><img src="${src}" alt="Obra para reconocer"></figure>`:""}
+    ${listenBtn("cj-listen")}
+    <div id="cj-body"></div></section></div>`;
+  const L=$("#cj-listen");if(L)L.addEventListener("click",()=>{try{speak2(qtxt)}catch(e){}});
+  const body=$("#cj-body");
+  if(S.phase==="ask"){
+    if(x.vf){body.innerHTML=`<div class="row" style="gap:10px;margin-top:10px">${[x.a[0]].concat(x.o).sort().map(o=>`<button class="btn ghost" data-vf="${esc(o)}">${esc(o)}</button>`).join("")}</div>`;
+      body.querySelectorAll("[data-vf]").forEach(b=>b.addEventListener("click",()=>cajaAnswer(id,b.dataset.vf===x.a[0],b.dataset.vf)))}
+    else{body.innerHTML=`<form id="cj-f" style="margin-top:10px"><input id="cj-in" class="exin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Escribe tu respuesta" style="width:100%;font-size:1.15rem;padding:10px">
+      <div class="row" style="gap:10px;margin-top:10px"><button class="btn" type="submit">Comprobar</button><button class="btn ghost" type="button" id="cj-idk">No me acuerdo</button></div></form>`;
+      const inp=$("#cj-in");inp.focus();
+      $("#cj-f").addEventListener("submit",e=>{e.preventDefault();const v=inp.value.trim();if(!v)return;cajaAnswer(id,cajaOk(v,x),v)});
+      $("#cj-idk").addEventListener("click",()=>cajaAnswer(id,false,""))}}
+  else if(S.phase==="fix"){
+    body.innerHTML=`<div class="fb ko" style="margin-top:8px">${S.last?`Pusiste: «${esc(S.last)}». `:""}<strong>La respuesta es: ${esc(x.sol)}</strong>${x.e?`<br><span class="small">${esc(x.e)}</span>`:""}</div>
+     <p style="margin:12px 0 6px">Ahora escríbela tú, para que se te quede:</p>
+     <form id="cj-f2"><input id="cj-in2" class="exin" autocomplete="off" spellcheck="false" style="width:100%;font-size:1.15rem;padding:10px"><div class="row" style="margin-top:10px"><button class="btn" type="submit">Hecho</button></div></form><p id="cj-msg" class="small"></p>`;
+    const inp=$("#cj-in2");inp.focus();
+    $("#cj-f2").addEventListener("submit",e=>{e.preventDefault();const v=inp.value.trim();if(!v)return;
+      if(x.vf?nrm(v)===nrm(x.a[0]):cajaOk(v,x)){S.phase="ask";S.i++;persist();viewCaja()}else{$("#cj-msg").textContent="No es igual. Mírala otra vez arriba y escríbela.";inp.select()}})}}
+function cajaAnswer(id,ok,v){const S=state.cj,C=cajaAll(),x=C[id];if(!x)return;const t=todayStr();const firstTime=!(id in S.first);
+  if(firstTime){S.first[id]=ok;if(ok){S.okFirst++;x.hits=(x.hits||[]).filter(d=>d!==t).concat([t]);if(x.hits.length>=3)x.done=true;else x.due=cjDay(t,x.hits.length===1?1:3)}
+    else{x.hits=[];x.due=cjDay(t,1);x.n=(x.n||0)+1}}
+  else if(ok&&S.first[id]===false){S.fixed++;try{addPts(1,"por arreglar un fallo",true)}catch(e){}}
+  C[id]=x;LS.set("caja",C);
+  if(ok){S.i++;const fb=document.createElement("div");fb.className="fb ok";fb.innerHTML="<strong>¡Bien!</strong>";const b=$("#cj-body");if(b)b.prepend(fb);persist();setTimeout(()=>{if(state.cj===S)viewCaja()},700)}
+  else{if(firstTime&&!S.again.includes(id)){S.again.push(id);S.q.push(id)}S.last=v;S.phase="fix";persist();viewCaja()}}
+function cajaEnd(title){const S=state.cj,a=$("#app");const N=Object.keys(S.first).length;
+  if(!S.saved){S.saved=true;saveResult({key:"caja",materia:title,sub:S.src?"escribiendo":"caja de fallos",ok:S.okFirst,total:N,n:N,ns:0,temas:{[title]:{ok:S.okFirst,total:N}},cuenta:true,
+    texto:`bien a la primera ${S.okFirst} de ${N} · arregladas después ${S.fixed} · quedan ${cajaLeft()} en la caja`})}
+  const C2=cajaAll(),tm=cjDay(todayStr(),1);const left=Object.values(C2).filter(x=>!x.done&&(!S.src||x.src===S.src)).length,tom=Object.values(C2).filter(x=>!x.done&&x.due<=tm&&(!S.src||x.src===S.src)).length;
+  a.innerHTML=`<div class="wrap" style="gap:16px"><button class="back" data-go="inicio">← Volver</button><section class="card"><h1>${esc(title)}</h1>
+    ${N?`<div class="row" style="gap:18px"><span class="big">${S.okFirst}/${N}</span><p>bien a la primera.${S.fixed?` Y has arreglado <b>${S.fixed}</b> que habías fallado: esas son las que más cuentan.`:""}</p></div>`:`<p>Hoy no tienes nada pendiente aquí. ¡Bien!</p>`}
+    <p class="small muted">Cada pregunta sale de la caja cuando la aciertas a la primera en 3 días distintos. ${S.src?`De este repaso quedan ${left} por dominar`:`Quedan ${left} en la caja`}; mañana te tocan ${tom}.</p>
+    <div class="row"><button class="btn" data-go="inicio">Seguir</button></div></section></div>`}
+/* ---------- el render y el plan conocen la caja ---------- */
+/* ---------- examen: corregir los 3 fallos que más valen antes de ver la nota ---------- */
+const EXDUR={bio:30,gh:25,mat:35,ing:30,len:30};
+function exFails(X){const F=[];X.items.forEach(it=>{(it.campos||[]).forEach((c,k)=>{if(!c.chk||c.map||c.combi)return;const v=X.r[it.id+"_"+k];let sc=0;try{sc=chkScore(c.chk,v)}catch(e){}
+  if(sc<1&&c.sol)F.push({it,c,k,v:v==null?"":String(v),w:(c.w||0)*(1-sc)})})});return F.sort((a,b)=>b.w-a.w).slice(0,3)}
+function exFixView(s){const X=state.ex,a=$("#app");const F=X.fixL;const f=F[X.fixI];
+  const src=f.c.img&&f.c.img.startsWith("F:")?FIMG[f.c.img.slice(2)]:f.c.img;
+  a.innerHTML=`<div data-s="${X.s}" class="wrap" style="gap:14px"><span class="qtag">${SNAME[X.s]} · antes de ver la nota · ${X.fixI+1} de ${F.length}</span>
+   <section class="card"><h2>Arregla los fallos que más puntos valen</h2><p class="small muted">${esc(f.it.tema)}</p>
+    ${src?`<figure class="rfig" style="max-width:380px"><img src="${src}" alt="Imagen"></figure>`:""}<p><b>${f.c.l}</b></p>
+    <div id="fx"></div></section></div>`;
+  const box=$("#fx");const show=()=>{box.innerHTML=`<div class="fb ko">Pusiste: «${esc(f.v||"nada")}».<br><strong>Lo correcto: ${esc(f.c.sol)}</strong></div>
+      <div class="row" style="margin-top:10px"><button class="btn" id="fx-ok">Ya me lo sé: tápalo</button></div>`;$("#fx-ok").addEventListener("click",ask)};
+  const ask=()=>{box.innerHTML=`<form id="fx-f"><p>Escríbelo sin mirar:</p><input id="fx-in" class="exin" autocomplete="off" spellcheck="false" style="width:100%;font-size:1.15rem;padding:10px">
+      <div class="row" style="margin-top:10px"><button class="btn" type="submit">Comprobar</button></div></form>`;const inp=$("#fx-in");inp.focus();
+    $("#fx-f").addEventListener("submit",e=>{e.preventDefault();const v=inp.value.trim();if(!v)return;let ok=false;try{ok=chkScore(f.c.chk,v)>=1}catch(e){}
+      if(!ok)ok=cajaOk(v,{s:X.s,a:[f.c.sol].concat(typeof f.c.chk.v==="string"||Array.isArray(f.c.chk.v)?[].concat(f.c.chk.v).map(String):[]),o:(f.c.opts||[]).filter(o=>o!==f.c.chk.v)});
+      if(ok){X.fixI++;persist();if(X.fixI>=F.length){X.fixDone=true;persist();exResult(s)}else exFixView(s)}
+      else{show();const n=document.createElement("p");n.className="small";n.textContent="Todavía no. Léelo otra vez y vuelve a intentarlo.";box.prepend(n)}})};
+  show()}
+function exResult(s){const X=state.ex;try{if(X&&X.done&&!X.fixDone){if(!X.fixL){X.fixL=exFails(X).map(f=>({it:{tema:f.it.tema,id:f.it.id},c:f.c,k:f.k,v:f.v}));X.fixI=0}
+    if(X.fixL.length&&X.fixI<X.fixL.length)return exFixView(s);X.fixDone=true}}catch(e){}
+  try{if(X&&!X.cajaIn&&(X.s==="bio"||X.s==="gh")){X.cajaIn=true;X.items.forEach(it=>(it.campos||[]).forEach((c,k)=>{if(!c.chk||c.map||!c.sol)return;let sc=0;try{sc=chkScore(c.chk,X.r[it.id+"_"+k])}catch(e){}
+      if(sc<1){const A=typeof c.chk.v==="string"?[c.chk.v]:Array.isArray(c.chk.v)?c.chk.v.map(String).concat([c.sol]):[c.sol];cajaAdd({s:X.s,q:c.l+(c.img?" ("+String(c.img).slice(2)+")":""),a:A,o:(c.opts||[]).filter(o=>o!==c.chk.v),sol:c.sol,img:c.img||"",src:"examen"})}}))}}catch(e){}
+  exResult1(s)}
+/* ---------- freno: si contesta muy rápido, la prueba se para unos segundos ---------- */
+function rushStop(){if(document.querySelector(".modal.rush"))return;const m=modalBox(`<h2>Para un momento</h2><p>Estás contestando <b>muy rápido</b>, sin tiempo para leer la pregunta entera.</p><p>Así no se te queda nada y los fallos vuelven a la caja. Lee cada pregunta y <b>todas</b> las opciones antes de elegir.</p><div class="row"><button class="btn" disabled data-go2>Espera 8 s</button></div>`);
+  m.classList.add("rush");let n=8;const b=m.querySelector("[data-go2]");const tick=()=>{n--;if(n<=0){b.disabled=false;b.textContent="Vale, sigo leyendo bien"}else{b.textContent="Espera "+n+" s";setTimeout(tick,1000)}};setTimeout(tick,1000);
+  b.addEventListener("click",()=>m.remove())}
+/* ---------- el plan ---------- */
+function patch1208(d){if(!d||!d.cont||d.d!=="2026-12-08"||todayStr()!=="2026-12-08")return;if(d.b.some(b=>b[3]==="caja"))return;
+  const tl=Math.max(...d.b.map(b=>b[6]||1));d.b.push(["bio","Preguntas cortas del examen de Biología (escribiendo)",12,"caja",1,{rec:2,src:"biocortas"},tl]);saveCont(d)}
+function ensureCaja(d){if(!d||!d.cont||!d.b||d.d!==todayStr()||d.b.some(b=>b[3]==="caja"&&!(b[5]&&b[5].src)))return;
+  if(d.b.some((b,i)=>planDone[d.d+"#"+i]||prog[d.d+"#"+i]))return;const act=LS.get("act",null);if(act&&act.d===d.d)return;cajaSeed();if(!cajaQueue("",8).length)return;
+  const T=[...new Set(d.b.map(b=>b[6]||1))].sort((x,y)=>y-x);
+  T.forEach(t=>{const i=d.b.findIndex(b=>(b[6]||1)===t);if(i<0)return;const m=d.b.find(b=>(b[6]||1)===t&&b[3]!=="restas")||d.b[i];d.b.splice(i,0,[m[0],"Caja de fallos: lo que fallaste otros días",5,"caja",1,{},t])});saveCont(d)}
+
+const REC_V=2;
+function exTooSoon(s,X){const dur=EXDUR[s]||30;const el=Date.now()-X.t0;if(el>=dur*60000/2||X.revOK)return false;
+  const blank=X.items.filter(it=>!Object.keys(X.r).some(k=>(k.startsWith(it.id+"_")||k===it.id)&&String(X.r[k]).trim())).length;const now=Date.now();
+  if(X.rev&&now-X.rev>=180000){X.revOK=true;return false}
+  const first=!X.rev;if(first){X.rev=now;persist();try{logEvent({evento:"quiso entregar pronto",materia:X.title,sub:Math.floor(el/60000)+" min de "+dur})}catch(e){}}
+  const wait=Math.max(1,Math.ceil((180000-(now-X.rev))/60000));
+  const m=modalBox(`<h2>${first?"Todavía es pronto":"Sigue repasando un poco"}</h2><p>Llevas <b>${Math.floor(el/60000)} min</b>. En el examen de verdad tienes ${dur} min, y lo que dejas en blanco son puntos que se pierden.</p>
+    <p>${blank?`Tienes <b>${blank} ejercicio${blank>1?"s":""} sin contestar</b>: escribe lo que sepas, aunque sea un poco. `:""}Vuelve a leer cada respuesta desde el principio y completa lo que puedas.</p>
+    <p class="small muted">Podrás entregar dentro de ${wait} min.</p><div class="row"><button class="btn" data-ok>Vale, repaso</button></div>`);
+  m.querySelector("[data-ok]").addEventListener("click",()=>{m.remove();const f=[...document.querySelectorAll("#app input,#app textarea,#app select")].find(e=>!String(e.value||"").trim());if(f){f.scrollIntoView({block:"center"});try{f.focus()}catch(e){}}});return true}
+
 bootV9();
 </script>
 

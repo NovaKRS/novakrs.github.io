@@ -1030,7 +1030,7 @@ function render(){
   if(h==="combinadas") return viewCombinadas();
   if(h==="rocas") return viewRocas();
   if(h==="problemas") return viewProblemas();
-  if(h==="caja") return viewCaja();   if(h==="restas") return viewRestas();
+  if(h==="caja") return viewCaja();   if(h==="larga") return viewLarga();   if(h==="restas") return viewRestas();
   if(h==="plan") return viewPlan();
   viewHome();
 }
@@ -1621,7 +1621,7 @@ function deviceInfo(){let id=LS.get("dev",null);if(!id){id="d"+Math.random().toS
   const ua=navigator.userAgent;const so=/CrOS/.test(ua)?"ChromeOS (Chromebook)":/Android/.test(ua)?"Android":/iPhone|iPad|iPod/.test(ua)?"iOS":/Windows/.test(ua)?"Windows":/Mac OS X/.test(ua)?"macOS":/Linux/.test(ua)?"Linux":"Otro";
   const nav=/Edg\//.test(ua)?"Edge":/OPR\//.test(ua)?"Opera":/Firefox\//.test(ua)?"Firefox":/Chrome\//.test(ua)?"Chrome":/Safari\//.test(ua)?"Safari":"Otro";
   return {id,so,nav,movil:/Mobi|Android|iPhone/.test(ua),pantalla:screen.width+"x"+screen.height,ver:APP_VERSION}}
-const APP_VERSION="2026-12-08.4";
+const APP_VERSION="2026-12-08.5";
 function authFailed(){LS.set("auth",null);showLogin("Tu contraseña ya no es válida. Vuelve a escribirla.")}
 function showLogin(msg){const m=$("#login");m.hidden=false;$("#infbtn").hidden=true;
   m.innerHTML=`<div class="login-box"><h1>Mi práctica diaria</h1><p>Escribe tu contraseña para empezar. Así tu progreso se guarda y puedes seguir en cualquier dispositivo.</p>
@@ -4358,9 +4358,9 @@ const REC_PLAN={
  "2026-12-08":[RB("bio","Examen de práctica de Biología (como el de verdad)",30,"ex-bio",1),
    RB("gh","Examen de práctica de Geografía e Historia",25,"ex-gh",2),RB("gh","Mapas de España y Europa",6,"mapas",2)],
  "2026-12-09":[RB("bio","Preguntas cortas del examen de Biología (escribiendo)",12,"caja",1,{src:"biocortas"}),RB("bio","Ciclo del agua y capas: escribe los nombres",6,"caja",1,{src:"bioproc"}),
-   RB("bio","Clasifica rocas y minerales",6,"caja",1,{src:"bioclas"}),RB("bio","Explica el efecto invernadero y la contaminación",5,"oral:invernadero",1)],
- "2026-12-10":[RB("gh","Definiciones: escríbelas",8,"caja",1,{src:"ghdef"}),RB("gh","Obras de arte por la foto",8,"caja",1,{src:"arte"}),RB("gh","Mapas de España y Europa",8,"mapas",1),
-   RB("gh","Repaso: Prehistoria",8,"diag:gh1",2),RB("gh","Repaso: Mesopotamia",8,"diag:gh3",2),RB("gh","Explica el Paleolítico y el Neolítico",6,"oral:prehistoria",2),RB("gh","Definiciones: escríbelas",6,"caja",2,{src:"ghdef"})],
+   RB("bio","Clasifica rocas y minerales",6,"caja",1,{src:"bioclas"}),RB("bio","Respuesta larga: escríbela entera",7,"larga",1,{s:"bio"})],
+ "2026-12-10":[RB("gh","Definiciones: escríbelas",8,"caja",1,{src:"ghdef"}),RB("gh","Obras de arte por la foto",8,"caja",1,{src:"arte"}),RB("gh","Mapas de España y Europa",8,"mapas",1),RB("gh","Respuesta larga: escríbela entera",7,"larga",1,{s:"gh"}),
+   RB("gh","Repaso: Prehistoria",8,"diag:gh1",2),RB("gh","Repaso: Mesopotamia",8,"diag:gh3",2),RB("gh","Explica el Paleolítico y el Neolítico",6,"oral:prehistoria",2),RB("gh","A mano en papel: una definición o un comentario",8,"larga",2,{s:"gh",papel:1})],
  "2026-12-11":[RB("mat","MCD y mcm paso a paso, hasta el final",8,"mcd",1),RB("mat","¿MCD o mcm?",6,"tipo",1),RB("mat",T_COMB,10,"combinadas",1,{modo:"escrito"})],
  "2026-12-12":[RB("mat","Examen de práctica de Matemáticas (como el de verdad)",35,"ex-mat",1),
    RB("mat","Potencias",8,"diag:mat3",2),RB("mat","Problemas con negativos",8,"problemas",2),RB("mat",T_COMB,10,"combinadas",2,{modo:"escrito"})],
@@ -4787,7 +4787,7 @@ function ensureCaja(d){if(!d||!d.cont||!d.b||d.d!==todayStr()||d.b.some(b=>b[3]=
   const T=[...new Set(d.b.map(b=>b[6]||1))].sort((x,y)=>y-x);
   T.forEach(t=>{const i=d.b.findIndex(b=>(b[6]||1)===t);if(i<0)return;const m=d.b.find(b=>(b[6]||1)===t&&b[3]!=="restas")||d.b[i];d.b.splice(i,0,[m[0],"Caja de fallos: lo que fallaste otros días",5,"caja",1,{},t])});saveCont(d)}
 
-const REC_V=2;
+const REC_V=3;
 function exTooSoon(s,X){const dur=EXDUR[s]||30;const el=Date.now()-X.t0;if(el>=dur*60000/2||X.revOK)return false;
   const blank=X.items.filter(it=>!Object.keys(X.r).some(k=>(k.startsWith(it.id+"_")||k===it.id)&&String(X.r[k]).trim())).length;const now=Date.now();
   if(X.rev&&now-X.rev>=180000){X.revOK=true;return false}
@@ -4806,6 +4806,57 @@ function genBlocks(ds,tanda,goal,used){let S=null,F=[];try{F=REC_FECHAS.filter(f
   if(!S||!S.size||ds<"2026-12-05")return genBlocks0(ds,tanda,goal,used);
   const out=[];try{if(cajaQueue("",8).length)out.push([F[0].s,"Caja de fallos: lo que fallaste otros días",5,"caja",1,{},tanda])}catch(e){}
   REC_ONLY=S;try{return out.concat(genBlocks0(ds,tanda,Math.max(5,goal-5*out.length),used))}finally{REC_ONLY=null}}
+
+/* ====================== v24: respuesta larga (la corrige la IA, ve qué ideas le faltan y la reescribe completa) y «a mano en papel» con respuesta modelo ====================== */
+let LARGA_CACHE={};
+function largaBank(s){if(LARGA_CACHE[s])return LARGA_CACHE[s];const out=[],seen=new Set();const add=x=>{const k=x&&(x.id||x.q);if(!x||!x.claves||!x.claves.length||seen.has(k))return;seen.add(k);out.push(x)};
+  try{if(s==="bio"){for(let n=0;n<14;n++){const E=exBio();E.items.forEach(it=>{if(it.abierta)add({q:it.enun.replace(/<[^>]+>/g,""),claves:it.abierta.claves,kw:it.abierta.kw});(it.preguntas||[]).forEach(p=>add({q:"Cuenta lo que sepas: "+p.q,claves:p.claves,kw:p.kw}))})}}
+    if(s==="gh"){["gh","meso"].forEach(k=>(DECKS[k].cards||[]).forEach(c=>{if(/^(Ocre|Pinturas|Nómada)/.test(c[0]))return;add({q:"Define: "+c[0],claves:[c[1]],kw:[nrm(c[1]).split(" ").filter(w=>w.length>4).slice(0,4)],def:1})}));
+      OBRAS.forEach(O=>{if(typeof FIMG!=="undefined"&&!FIMG[O.k])return;add({id:"arte:"+O.k,q:"Comenta esta obra: qué obra es, de qué época o pueblo es, cómo es y para qué servía.",claves:[O.n[0]+" ("+O.e+")"].concat(O.c),kw:[[nrm(O.e).split(" ").pop()]].concat(O.c.map(c=>nrm(c).split(" ").filter(w=>w.length>4).slice(0,3))),img:"F:"+O.k})})}}catch(e){}
+  LARGA_CACHE[s]=out;return out}
+function largaCover(v,x){const V=" "+nrm(v)+" ";return x.claves.map((c,i)=>{const K=(x.kw&&x.kw[i]&&x.kw[i].length?x.kw[i]:nrm(c).split(" ").filter(w=>w.length>4)).map(k=>nrm(k)).filter(Boolean);
+  if(x.def){const hit=K.filter(k=>V.includes(k.slice(0,Math.max(4,k.length-2)))).length;return hit>=Math.min(2,K.length)}return K.some(k=>V.includes(k.slice(0,Math.max(4,k.length-1))))})}
+function largaPick(s){const B=largaBank(s);const H=LS.get("largaH",{});const t=todayStr();
+  const hk=x=>x.id||x.q;const c=B.filter(x=>!(H[hk(x)]&&H[hk(x)].d===t));const L=(c.length?c:B).map(x=>({x,sc:(H[hk(x)]?H[hk(x)].pct:-1)+Math.random()*.3}));L.sort((a,b)=>a.sc-b.sc);return L[0]&&L[0].x}
+function viewLarga(){const bp=takeParams("larga");
+  if(!state.lg){const P=bp||{};const s=P.s||"bio";const x=largaPick(s);state.lg={s,papel:!!P.papel,x,phase:"write",tries:0,t0:Date.now()}}
+  const G=state.lg,x=G.x,a=$("#app");if(!x){a.innerHTML=`<div class="wrap"><section class="card"><p>No hay preguntas para practicar.</p><button class="btn" data-go="inicio">Volver</button></section></div>`;return}
+  const src=x.img&&typeof FIMG!=="undefined"?FIMG[x.img.slice(2)]:"";
+  const head=`<div data-s="${G.s}" class="wrap" style="gap:14px"><div class="row" style="justify-content:space-between"><button class="back" data-go="inicio">← Pausar</button><span class="qtag">${G.papel?"A mano en papel":"Respuesta larga"} · ${SNAME[G.s]}</span></div>
+    <section class="card"><h2 style="margin-top:0">${esc(x.q)}</h2>${src?`<figure class="rfig" style="max-width:420px"><img src="${src}" alt="Obra"></figure>`:""}${listenBtn("lg-listen")}<div id="lg"></div></section></div>`;
+  a.innerHTML=head;const L=$("#lg-listen");if(L)L.addEventListener("click",()=>{try{speak2(x.q)}catch(e){}});const box=$("#lg");
+  const model=()=>`<div class="fb ns" style="margin-top:10px"><b>Respuesta modelo</b> (las ideas que tiene que tener):<ul style="margin:6px 0 0 18px">${x.claves.map(c=>`<li>${esc(c)}</li>`).join("")}</ul></div>`;
+  if(G.papel){
+    if(G.phase==="write"){box.innerHTML=`<p>Escribe la respuesta <b>a mano, en un papel</b>, como en el examen: con frases completas y todas las ideas que sepas.</p><p class="small muted">Cuando acabes, pulsa el botón y compárala con la respuesta modelo, mejor con un adulto.</p><div class="row"><button class="btn" id="lg-ver">Ya la he escrito: ver la respuesta modelo</button></div>`;
+      $("#lg-ver").addEventListener("click",()=>{if(Date.now()-G.t0<60000){$("#lg-ver").textContent="Tómate tu tiempo: escribe un poco más";return}G.phase="check";persist();viewLarga()})}
+    else{box.innerHTML=model()+`<p style="margin-top:12px"><b>Marca las ideas que tenías en tu papel:</b></p>${x.claves.map((c,i)=>`<label style="display:flex;gap:8px;margin:6px 0"><input type="checkbox" data-k="${i}"> <span>${esc(c)}</span></label>`).join("")}
+      <div class="row" style="margin-top:10px"><button class="btn" id="lg-fin">Guardar</button></div>`;
+      $("#lg-fin").addEventListener("click",()=>{const ok=[...document.querySelectorAll("#lg [data-k]")].filter(c=>c.checked).length;largaSave(ok,x.claves.length,"a mano: marcó "+ok+" de "+x.claves.length+" ideas","");largaEnd(ok)})}
+    return}
+  if(G.phase==="write"||G.phase==="rewrite"){const re=G.phase==="rewrite";
+    box.innerHTML=`${re?`<p><b>Ahora escríbela otra vez, entera y sin mirar</b>, con todas las ideas.</p>`:`<p>Escríbela como en el examen: frases completas y todas las ideas que sepas.</p>`}
+      <textarea id="lg-in" rows="6" style="width:100%;font-size:1.05rem;padding:10px" spellcheck="false"></textarea><p id="lg-msg" class="small"></p>
+      <div class="row"><button class="btn" id="lg-ok">${re?"Comprobar":"Corregir"}</button></div>`;
+    const inp=$("#lg-in");inp.focus();
+    $("#lg-ok").addEventListener("click",async()=>{const v=inp.value.trim();if(v.split(/\s+/).length<6){$("#lg-msg").textContent="Escribe al menos una frase completa.";return}
+      if(!re){G.v1=v;G.cov1=largaCover(v,x);$("#lg-ok").disabled=true;$("#lg-msg").textContent="El profe está leyéndola…";G.ia=await largaAI(G.s,x,v);G.phase="fb";persist();viewLarga()}
+      else{G.tries++;const cv=largaCover(v,x);const miss=cv.map((c,i)=>c?null:x.claves[i]).filter(Boolean);
+        if(miss.length<=Math.floor(x.claves.length/4)||G.tries>=3){G.v2=v;largaSave(G.cov1.filter(Boolean).length,x.claves.length,"primera: «"+G.v1.slice(0,160)+"» · reescrita "+(miss.length?"con "+miss.length+" idea(s) sin poner":"completa")+" tras "+G.tries+" intento(s)",G.ia&&G.ia.c||"");largaEnd(G.cov1.filter(Boolean).length)}
+        else{$("#lg-msg").innerHTML=`Todavía te falta: <b>${miss.map(esc).join("</b> · <b>")}</b>. Añádelo y vuelve a comprobar.`}}})}
+  else if(G.phase==="fb"){const n=G.cov1.filter(Boolean).length;
+    box.innerHTML=`<div class="fb ${n===x.claves.length?"ok":"ko"}">Tienes <b>${n} de ${x.claves.length}</b> ideas.${G.ia&&G.ia.c?`<br><span>${esc(G.ia.c)}</span>`:""}</div>
+      <ul style="margin:10px 0 0 18px">${x.claves.map((c,i)=>`<li>${G.cov1[i]?"✅":"❌"} ${esc(c)}</li>`).join("")}</ul>
+      <p style="margin-top:12px">Léelas bien, sobre todo las que te faltan. Después las taparemos y la escribirás otra vez, completa.</p>
+      <div class="row"><button class="btn" id="lg-tapa">Ya las he leído: tápalas</button></div>`;
+    $("#lg-tapa").addEventListener("click",()=>{G.phase="rewrite";persist();viewLarga()})}}
+async function largaAI(s,x,v){const c=cfg();if(!c.url)return null;try{const res=await fetch(c.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({tipo:"corregir",disp:deviceInfo(),clave:c.clave||"",materia:SNAME[s],items:[{id:"l1",pregunta:x.q,respuesta:v.slice(0,1200),claves:x.claves,puntos:1}]})});
+  const j=await res.json();const n=j&&Array.isArray(j.notas)&&j.notas[0];return n?{p:+n.puntos,c:String(n.comentario||"").slice(0,400)}:null}catch(e){return null}}
+function largaSave(ok,total,det,ia){const G=state.lg;if(G.saved)return;G.saved=true;const H=LS.get("largaH",{});H[G.x.id||G.x.q]={d:todayStr(),pct:total?ok/total:0};LS.set("largaH",H);
+  saveResult({key:"larga",materia:(G.papel?"A mano en papel · ":"Respuesta larga · ")+SNAME[G.s],sub:(G.x.id||G.x.q).slice(0,60),ok,total,n:total,ns:0,temas:{[G.papel?"A mano":"Respuesta larga"]:{ok,total}},cuenta:true,preguntas:det,texto:ia?("IA: "+ia):""})}
+function largaEnd(n){const G=state.lg,a=$("#app");a.innerHTML=`<div class="wrap" style="gap:16px"><section class="card"><h1>${G.papel?"A mano en papel":"Respuesta larga"}</h1>
+  <p>${G.papel?`Tenías ${n} de ${G.x.claves.length} ideas.`:`La primera vez tenías ${n} de ${G.x.claves.length} ideas, y la has vuelto a escribir completa.`} Escribirla entera es lo que hace que en el examen salga sola.</p>
+  <div class="row"><button class="btn" data-go="inicio">Seguir</button></div></section></div>`}
+
 bootV9();
 </script>
 

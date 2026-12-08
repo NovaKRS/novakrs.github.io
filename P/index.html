@@ -1621,7 +1621,7 @@ function deviceInfo(){let id=LS.get("dev",null);if(!id){id="d"+Math.random().toS
   const ua=navigator.userAgent;const so=/CrOS/.test(ua)?"ChromeOS (Chromebook)":/Android/.test(ua)?"Android":/iPhone|iPad|iPod/.test(ua)?"iOS":/Windows/.test(ua)?"Windows":/Mac OS X/.test(ua)?"macOS":/Linux/.test(ua)?"Linux":"Otro";
   const nav=/Edg\//.test(ua)?"Edge":/OPR\//.test(ua)?"Opera":/Firefox\//.test(ua)?"Firefox":/Chrome\//.test(ua)?"Chrome":/Safari\//.test(ua)?"Safari":"Otro";
   return {id,so,nav,movil:/Mobi|Android|iPhone/.test(ua),pantalla:screen.width+"x"+screen.height,ver:APP_VERSION}}
-const APP_VERSION="2026-12-08.1";
+const APP_VERSION="2026-12-08.2";
 function authFailed(){LS.set("auth",null);showLogin("Tu contraseña ya no es válida. Vuelve a escribirla.")}
 function showLogin(msg){const m=$("#login");m.hidden=false;$("#infbtn").hidden=true;
   m.innerHTML=`<div class="login-box"><h1>Mi práctica diaria</h1><p>Escribe tu contraseña para empezar. Así tu progreso se guarda y puedes seguir en cualquier dispositivo.</p>
@@ -4597,7 +4597,7 @@ function exMat(){const it=[];
 function nrmD(t){return nrm(t).replace(/ch/g,"\u0001").replace(/h/g,"").replace(/\u0001/g,"ch").replace(/v/g,"b").replace(/w/g,"b").replace(/ll/g,"y").replace(/rr/g,"r")
   .replace(/c([ei])/g,"z$1").replace(/qu/g,"k").replace(/c(?=[aour]|l|$|[^eih])/g,"k").replace(/g([ei])/g,"j$1").replace(/gu([ei])/g,"g$1").replace(/x/g,"ks").replace(/(.)\1/g,"$1")}
 function dysEq(a,b){const A=nrmD(a),B=nrmD(b);if(!A||!B)return false;if(A===B)return true;return B.length>=8&&lev(A,B)<=1}
-function chkScore(k,v){if(k&&k.t==="near"&&state.ex&&state.ex.s!=="ing"&&v&&[].concat(k.v).some(o=>dysEq(v,o)))return 1;return chkScore1(k,v)}
+function chkScore2(k,v){if(k&&k.t==="near"&&state.ex&&state.ex.s!=="ing"&&v&&[].concat(k.v).some(o=>dysEq(v,o)))return 1;return chkScore1(k,v)}
 
 
 /* ====================== v19: perspectiva — predicción en cada prueba, nota estimada de examen y comparación con noviembre ====================== */
@@ -4648,6 +4648,12 @@ function patch1206(d){if(!d||!d.cont||d.d!=="2026-12-06"||todayStr()!=="2026-12-
   keep.push(["gh","Examen de práctica de Geografía e Historia (como el de verdad)",25,"ex-gh",1,{rec:1},2]);d.b=keep;saveCont(d);
   const act=LS.get("act",null);if(act&&act.d===d.d&&act.i>=n)LS.set("act",null);
   LS.set("patch1206",1);try{logEvent({evento:"plan cambiado",materia:"sesión 2 de hoy: examen de práctica de Geografía e Historia"})}catch(e){}}
+
+/* ====================== v21: en el examen de práctica cuenta el resultado final aunque escriba los pasos (… = 470, «es 1», «45 = 3^2·5») ====================== */
+function finalPart(v){let t=String(v==null?"":v);if(t.includes("="))t=t.slice(t.lastIndexOf("=")+1);
+  t=t.replace(/^[\s•·\-–:]*(es|son|el|la|resultado|sale|da)\b[\s:]*/i,"").replace(/^[\s•·:]+/,"");
+  t=t.replace(/\s*\(\s*[−\-]?\d+\s*\)\s*$/,"").trim();return t}
+function chkScore(k,v){const a=chkScore2(k,v);if(a>=1||!k||!/^(int|anio|powpos|fact|factint)$/.test(k.t))return a;const f=finalPart(v);if(!f||f===String(v).trim())return a;return Math.max(a,chkScore2(k,f))}
 bootV9();
 </script>
 

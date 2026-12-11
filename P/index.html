@@ -1621,7 +1621,7 @@ function deviceInfo(){let id=LS.get("dev",null);if(!id){id="d"+Math.random().toS
   const ua=navigator.userAgent;const so=/CrOS/.test(ua)?"ChromeOS (Chromebook)":/Android/.test(ua)?"Android":/iPhone|iPad|iPod/.test(ua)?"iOS":/Windows/.test(ua)?"Windows":/Mac OS X/.test(ua)?"macOS":/Linux/.test(ua)?"Linux":"Otro";
   const nav=/Edg\//.test(ua)?"Edge":/OPR\//.test(ua)?"Opera":/Firefox\//.test(ua)?"Firefox":/Chrome\//.test(ua)?"Chrome":/Safari\//.test(ua)?"Safari":"Otro";
   return {id,so,nav,movil:/Mobi|Android|iPhone/.test(ua),pantalla:screen.width+"x"+screen.height,ver:APP_VERSION}}
-const APP_VERSION="2026-12-11.3";
+const APP_VERSION="2026-12-11.4";
 function authFailed(){LS.set("auth",null);showLogin("Tu contraseña ya no es válida. Vuelve a escribirla.")}
 function showLogin(msg){const m=$("#login");m.hidden=false;$("#infbtn").hidden=true;
   m.innerHTML=`<div class="login-box"><h1>Mi práctica diaria</h1><p>Escribe tu contraseña para empezar. Así tu progreso se guarda y puedes seguir en cualquier dispositivo.</p>
@@ -4378,7 +4378,7 @@ const REC_PLAN={
 function recApply(d){const R=REC_PLAN[d&&d.d];if(!R||!d.cont||d.d<todayStr())return;if(d.b.some(b=>b[5]&&b[5].rec===REC_V))return;
   if(d.b.some((b,i)=>planDone[d.d+"#"+i]||prog[d.d+"#"+i]))return;const act=LS.get("act",null);if(act&&act.d===d.d&&!act.finished)return;
   d.b=R.map(x=>[x[0],x[1],x[2],x[3],1,Object.assign({rec:REC_V},x[5]),x[4]]);saveCont(d)}
-function contDay(ds){const d=contDay0(ds);try{recApply(d)}catch(e){}try{patch1206(d)}catch(e){}try{patch1208(d)}catch(e){}try{ensureRestas(d)}catch(e){}try{ensureCaja(d)}catch(e){}return d}
+function contDay(ds){const d=contDay0(ds);try{recApply(d)}catch(e){}try{patch1206(d)}catch(e){}try{patch1208(d)}catch(e){}try{recAdaptDay(d)}catch(e){}try{ensureRestas(d)}catch(e){}try{ensureCaja(d)}catch(e){}return d}
 CAT.push({s:"bio",t:T_BIO3,m:8,g:"diag:bio3"},{s:"bio",t:T_BIOT,m:8,g:"diag:biot",base:1});
 CB_BANK.examen.push("(-5+3)*(-4)-(-8)-12/(-2)*(-3)-2","-1-4*[2+(-3)]+24/[(-8)+2*(-2)]");
 
@@ -4644,7 +4644,7 @@ function expCard(){const F=REC_FECHAS.filter(f=>f.fecha>=todayStr()&&EXP[f.s]);i
   const rows=F.map(f=>{const e=expEstimate(f.s);if(!e)return "";const d=new Date(f.fecha+"T12:00").toLocaleDateString("es-ES",{weekday:"long",day:"numeric"});
     return `<p style="margin:4px 0"><b>${SNAME[f.s]}</b> (${d}): <b style="font-size:1.25rem">${e.nota.toLocaleString("es-ES")}</b> <span class="small muted">· en noviembre, ${e.nov.toLocaleString("es-ES")}</span><br><span class="small">Donde más puntos puedes ganar: <b>${esc(e.gap.t)}</b> (vale ${String(e.gap.pts).replace(".",",")}).</span></p>`}).join("");
   return `<section class="card" id="expcard"><h3 style="margin:0 0 4px">Si el examen fuera hoy</h3>${rows}<p class="small muted" style="margin:6px 0 0">Es una estimación con lo que has hecho hoy a la primera, tu último examen de práctica y el de noviembre. En el examen hay que escribir más que en las pruebas de la app.</p></section>`}
-function viewHome(){viewHome0();try{if(document.querySelector("#expcard"))return;const c=expCard();if(!c)return;const first=document.querySelector("#app .wrap section.card")||document.querySelector("#app section");if(first)first.insertAdjacentHTML("beforebegin",c)}catch(e){}}
+function viewHome(){try{matAdapt()}catch(e){}viewHome0();try{const m=LS.get("adaptMsg",null);if(m&&m.d===todayStr()&&!document.querySelector("#adaptmsg")){const f=document.querySelector("#app .wrap section.card")||document.querySelector("#app section");if(f)f.insertAdjacentHTML("beforebegin",`<section class="card" id="adaptmsg"><h2>Plan ajustado a tu examen</h2><p>Lo que más puntos te ha quitado: <b>${m.top.map(esc).join("</b>, <b>")}</b>. El resto de hoy y los días que quedan trabajan más eso.</p></section>`)}}catch(e){}try{if(document.querySelector("#expcard"))return;const c=expCard();if(!c)return;const first=document.querySelector("#app .wrap section.card")||document.querySelector("#app section");if(first)first.insertAdjacentHTML("beforebegin",c)}catch(e){}}
 
 /* ---------- 3) Examen de práctica: comparar con la nota de noviembre ---------- */
 function exResult1(s){exResult0(s);try{const E=EXP[s];if(!E||!state.ex)return;const row=[...document.querySelectorAll("#app .row")].find(r=>r.querySelector(".big"));if(!row)return;
@@ -4784,7 +4784,7 @@ function exResult(s){const X=state.ex;try{if(X&&X.done&&!X.fixDone){if(!X.fixL){
     if(X.fixL.length&&X.fixI<X.fixL.length)return exFixView(s);X.fixDone=true}}catch(e){}
   try{if(X&&!X.cajaIn&&(X.s==="bio"||X.s==="gh")){X.cajaIn=true;X.items.forEach(it=>(it.campos||[]).forEach((c,k)=>{if(!c.chk||c.map||!c.sol)return;let sc=0;try{sc=chkScore(c.chk,X.r[it.id+"_"+k])}catch(e){}
       if(sc<1){const A=typeof c.chk.v==="string"?[c.chk.v]:Array.isArray(c.chk.v)?c.chk.v.map(String).concat([c.sol]):[c.sol];cajaAdd({s:X.s,q:c.l+(c.img?" ("+String(c.img).slice(2)+")":""),a:A,o:(c.opts||[]).filter(o=>o!==c.chk.v),sol:c.sol,img:c.img||"",src:"examen"})}}))}}catch(e){}
-  exResult1(s)}
+  exResult1(s);try{matAdapt()}catch(e){}}
 /* ---------- freno: si contesta muy rápido, la prueba se para unos segundos ---------- */
 function rushStop(){if(document.querySelector(".modal.rush"))return;const m=modalBox(`<h2>Para un momento</h2><p>Estás contestando <b>muy rápido</b>, sin tiempo para leer la pregunta entera.</p><p>Así no se te queda nada y los fallos vuelven a la caja. Lee cada pregunta y <b>todas</b> las opciones antes de elegir.</p><div class="row"><button class="btn" disabled data-go2>Espera 8 s</button></div>`);
   m.classList.add("rush");let n=8;const b=m.querySelector("[data-go2]");const tick=()=>{n--;if(n<=0){b.disabled=false;b.textContent="Vale, sigo leyendo bien"}else{b.textContent="Espera "+n+" s";setTimeout(tick,1000)}};setTimeout(tick,1000);
@@ -4968,6 +4968,30 @@ function tabDead(){if(window.__dead)return;window.__dead=true;try{persist=functi
   const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:99999;background:rgba(20,30,40,.92);color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font-size:1.2rem";
   o.innerHTML='<div style="max-width:520px"><h2 style="color:#fff">La app está abierta en otra ventana</h2><p>Esta ventana ya no guarda nada. Ciérrala y sigue en la otra.</p><button id="tab-here" style="margin-top:12px;padding:12px 18px;border-radius:12px;border:0;font-size:1.05rem">Prefiero usar esta ventana</button></div>';
   document.body.appendChild(o);document.getElementById("tab-here").addEventListener("click",()=>{_set.call(LS,"tab",{id:"x"+Date.now(),v:APP_VERSION,t:Date.now()});location.reload()})}
+
+
+/* ====================== v27: tras el examen de práctica de Mates, el resto del día y los días siguientes se rehacen con lo que más puntos le ha quitado ====================== */
+const MB={comb:["mat",T_COMB,10,"combinadas",{modo:"escrito"}],mcd:["mat","MCD y mcm paso a paso, hasta el final",8,"mcd"],pot:["mat","Potencias",8,"diag:mat3"],ent:["mat","Números enteros (tema 2)",8,"diag:mat2"],
+  crit:["mat","Números naturales: criterios de divisibilidad, MCD y mcm",8,"diag:mat1"],prob:["mat","Problemas con negativos",8,"problemas"],tipo:["mat","¿MCD o mcm?",6,"tipo"]};
+const MAT_TEMA={"Combinadas":{comb:1},"MCD y mcm":{mcd:1},"Primos y MCD":{mcd:.7,crit:.3},"Potencias con exponente negativo":{pot:1},"Valor absoluto y opuesto":{ent:1},
+  "Criterios de divisibilidad":{crit:1},"Problemas de años":{prob:1},"Problema de mcm":{tipo:.5,mcd:.5},"Problema de MCD":{tipo:.5,mcd:.5}};
+function matWeights(r){const w={};Object.keys(MB).forEach(k=>w[k]=.15);Object.entries(r.temas||{}).forEach(([t,v])=>{const m=MAT_TEMA[t];if(!m||!v||!v.total)return;const lost=Math.max(0,v.total-(v.ok||0));Object.entries(m).forEach(([k,f])=>w[k]+=lost*f)});return w}
+function matTandas(w,nT,tanda0){const used={};const out=[];for(let t=0;t<nT;t++){const tn=tanda0+t;const blk=[["mat","Signos con enteros (× y :)",5,"diag:ent0",1,{},tn]];let min=5;const here=new Set();
+  while(min<28){const c=Object.keys(MB).filter(k=>!here.has(k)).sort((a,b)=>w[b]/(1+(used[b]||0))-w[a]/(1+(used[a]||0)))[0];if(!c)break;here.add(c);used[c]=(used[c]||0)+1;const B=MB[c];blk.push([B[0],B[1],B[2],B[3],1,Object.assign({adapt:1},B[4]||{}),tn]);min+=B[2]}
+  out.push(...blk)}return out}
+function matAdapt(){try{const t=todayStr();if(t<"2026-12-12"||t>"2026-12-14")return;const dOf=ts=>{const q=new Date(ts);return q.getFullYear()+"-"+String(q.getMonth()+1).padStart(2,"0")+"-"+String(q.getDate()).padStart(2,"0")};const r=results.find(x=>x.key==="ex-mat"&&x.ts&&dOf(x.ts)===t);
+  if(!r||LS.get("adaptTs",0)>=r.ts)return;const w=matWeights(r);LS.set("matW",w);LS.set("adaptTs",r.ts);
+  const d=PLAN.find(x=>x.d===t);if(d&&d.cont){const T=tandas(d);const free=T.filter(x=>x.idx.every(i=>!planDone[d.d+"#"+i]&&!prog[d.d+"#"+i]));
+    const first=free.length?Math.min(...free.map(x=>Math.min(...x.idx))):-1;
+    if(first>=0&&free.every(x=>Math.min(...x.idx)>=first)){const freeN=new Set(free.map(x=>x.n));const keep=d.b.filter((b,i)=>i<first);
+      const nT=free.length,t0=Math.min(...free.map(x=>x.n));for(let i=first;i<d.b.length+40;i++){delete planDone[d.d+"#"+i];delete prog[d.d+"#"+i]}savePlan();LS.set("prog",prog);
+      const extra=d.b.filter((b,i)=>i>=first&&!freeN.has(b[6]||1));d.b=keep.concat(extra,matTandas(w,nT,t0));saveCont(d)}}
+  const top=Object.entries(w).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k])=>MB[k][1]);LS.set("adaptMsg",{d:t,top});
+  logEvent({evento:"plan ajustado al examen",materia:"Mates",sub:"más de: "+top.join(" · "),texto:Object.entries(w).map(([k,v])=>MB[k][1]+" "+v.toFixed(2)).join(" | ")})}catch(e){}}
+function recAdaptDay(d){try{const w=LS.get("matW",null);if(!w||!d||!d.cont)return;if(!["2026-12-13","2026-12-14"].includes(d.d))return;if(d.d<todayStr())return;
+  const tag=LS.get("adaptTs",0);if(d.b.some(b=>b[5]&&b[5].adaptTag===tag))return;if(d.b.some((b,i)=>planDone[d.d+"#"+i]||prog[d.d+"#"+i]))return;const act=LS.get("act",null);if(act&&act.d===d.d&&!act.finished)return;
+  let nb;if(d.d==="2026-12-13")nb=matTandas(w,3,1);else nb=[["mat","Signos con enteros (× y :)",5,"diag:ent0",1,{},1],["mat","Examen de práctica de Matemáticas (como el de verdad)",35,"ex-mat",1,{},1]].concat(matTandas(w,1,2));
+  nb.forEach(b=>{b[5]=Object.assign({},b[5],{rec:REC_V,adaptTag:tag})});d.b=nb;saveCont(d)}catch(e){}}
 
 bootV9();
 </script>

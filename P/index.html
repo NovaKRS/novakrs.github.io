@@ -1621,7 +1621,7 @@ function deviceInfo(){let id=LS.get("dev",null);if(!id){id="d"+Math.random().toS
   const ua=navigator.userAgent;const so=/CrOS/.test(ua)?"ChromeOS (Chromebook)":/Android/.test(ua)?"Android":/iPhone|iPad|iPod/.test(ua)?"iOS":/Windows/.test(ua)?"Windows":/Mac OS X/.test(ua)?"macOS":/Linux/.test(ua)?"Linux":"Otro";
   const nav=/Edg\//.test(ua)?"Edge":/OPR\//.test(ua)?"Opera":/Firefox\//.test(ua)?"Firefox":/Chrome\//.test(ua)?"Chrome":/Safari\//.test(ua)?"Safari":"Otro";
   return {id,so,nav,movil:/Mobi|Android|iPhone/.test(ua),pantalla:screen.width+"x"+screen.height,ver:APP_VERSION}}
-const APP_VERSION="2026-12-11.2";
+const APP_VERSION="2026-12-11.3";
 function authFailed(){LS.set("auth",null);showLogin("Tu contraseña ya no es válida. Vuelve a escribirla.")}
 function showLogin(msg){const m=$("#login");m.hidden=false;$("#infbtn").hidden=true;
   m.innerHTML=`<div class="login-box"><h1>Mi práctica diaria</h1><p>Escribe tu contraseña para empezar. Así tu progreso se guarda y puedes seguir en cualquier dispositivo.</p>
@@ -3633,7 +3633,8 @@ const CONT_GOAL=30;                        // minutos de estudio efectivo por se
 const WD=["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"];
 const SUBJ=["bio","len","ing","mat","gh"];
 function isWeekend(ds){const w=new Date(ds+"T12:00").getDay();return w===0||w===6}
-function goalMin(ds){return isWeekend(ds)?2*CONT_GOAL:CONT_GOAL}
+const GOAL_OVR={"2026-12-12":90,"2026-12-13":90,"2026-12-14":60};
+function goalMin(ds){return GOAL_OVR[ds]||(isWeekend(ds)?2*CONT_GOAL:CONT_GOAL)}
 function addDays(ds,n){const d=new Date(ds+"T12:00");d.setDate(d.getDate()+n);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function daysBetween(a,b){return Math.round((Date.parse(b+"T12:00")-Date.parse(a+"T12:00"))/864e5)}
 
@@ -4302,7 +4303,7 @@ function lessonFor(key){return Object.values(LESSONS).find(L=>L.keys.includes(ke
 function lessonAcc(L){const R=results.filter(r=>L.keys.includes(r.key)&&r.temas).slice(0,3);let ok=0,t=0;R.forEach(r=>L.temas.forEach(x=>{const v=r.temas[x];if(v){ok+=v.ok;t+=v.total}}));return t?ok/t:null}
 function lessonDue(L){const S=LS.get("lessonSeen",{});if(S[L.id]&&(Date.parse(todayStr()+"T12:00")-Date.parse(S[L.id]+"T12:00"))/864e5<3)return false;const acc=lessonAcc(L);return acc===null||acc<.7}
 function showLesson(L,why,onClose){if(!L||document.querySelector(".modal.lesson"))return;const S=LS.get("lessonSeen",{});S[L.id]=todayStr();LS.set("lessonSeen",S);{const N=LS.get("lessonN",{});if(N.d!==todayStr()){for(const k in N)delete N[k];N.d=todayStr()}N[L.id]=(N[L.id]||0)+1;LS.set("lessonN",N)}logEvent({evento:"explicación",materia:L.title,sub:why});
-  let k=0,c=0,good=0;const m=modalBox("");m.classList.add("lesson");const box=m.querySelector(".modal-box");
+  let k=0,c=0,good=0,tries=1;const m=modalBox("");m.classList.add("lesson");const box=m.querySelector(".modal-box");
   const close=()=>{try{stopSpeak()}catch(e){}m.remove();if(onClose)try{onClose()}catch(e){}};
   const stepHtml=()=>{const [t,lines]=L.steps[k];return `<p class="small muted" style="margin:0">${esc(L.title)} · ${k+1} de ${L.steps.length}</p><h2>${esc(t)}</h2><ul style="padding-left:1.2em;font-size:1.15rem;line-height:1.6">${lines.map(l=>`<li>${esc(l)}</li>`).join("")}</ul>
     <div class="row">${TTS?'<button class="btn ghost small" data-say>🔊 Escúchalo</button>':""}<button class="btn" data-n disabled>Léelo con calma…</button></div>`};
@@ -4315,7 +4316,9 @@ function showLesson(L,why,onClose){if(!L||document.querySelector(".modal.lesson"
     box.querySelector("[data-f]").addEventListener("submit",e=>{e.preventDefault();const q=L.check[c];if(!inp.value.trim())return;const ok=norm(inp.value)===norm(q.a)||(/^-?\d+$/.test(q.a)&&nInt(inp.value)===+q.a);if(ok)good++;
       const fbx=`<div class="fb ${ok?"ok":"ko"}"><strong>${ok?"¡Bien!":"Era: "+esc(q.a.replace("-","−"))}</strong>${esc(q.why)}</div>`;c++;
       if(c<L.check.length){showCheck(fbx);return}
-      logEvent({evento:"comprobación de la explicación",materia:L.title,sub:good+" de "+L.check.length});
+      logEvent({evento:"comprobación de la explicación",materia:L.title,sub:good+" de "+L.check.length+(tries>1?" (intento "+tries+")":"")});
+      if(good<L.check.length&&tries<3){box.innerHTML=`${fbx}<h2>Todavía no</h2><p>${good} de ${L.check.length} bien. Para seguir tienes que acertar las ${L.check.length}. Vuelve a leer la explicación despacio y lo intentas otra vez.</p><div class="row"><button class="btn" data-r>Volver a leerla</button></div>`;
+        box.querySelector("[data-r]").addEventListener("click",()=>{tries++;k=0;c=0;good=0;showStep()});return}
       box.innerHTML=`${fbx}<h2>${good===L.check.length?"¡Lo tienes!":"Ya casi"}</h2><p>${good} de ${L.check.length} bien. ${good===L.check.length?"Ahora, a practicarlo.":"Si dudas, vuelve a mirarla con el botón «📘 Explicación»."}</p><div class="row"><button class="btn" data-x>Seguir con el ejercicio</button></div>`;
       box.querySelector("[data-x]").addEventListener("click",close)})};
   showStep()}
@@ -4363,11 +4366,15 @@ const REC_PLAN={
    RB("gh","Comentario de arte: pintura rupestre",8,"larga",1,{s:"gh",only:"arte",n:3}),RB("gh","Mapa de Europa del examen",6,"mapas",1,{set:"eurx",modo:"what"}),
    RB("gh","Examen de práctica de Geografía e Historia (como el de verdad)",25,"ex-gh",2),RB("gh","A mano en papel: una definición y una pregunta del texto",8,"larga",2,{s:"gh",papel:1,only:"ex"})],
  "2026-12-11":[RB("mat","MCD y mcm paso a paso, hasta el final",8,"mcd",1),RB("mat","¿MCD o mcm?",6,"tipo",1),RB("mat",T_COMB,10,"combinadas",1,{modo:"escrito"})],
- "2026-12-12":[RB("mat","Examen de práctica de Matemáticas (como el de verdad)",35,"ex-mat",1),
-   RB("mat","Potencias",8,"diag:mat3",2),RB("mat","Problemas con negativos",8,"problemas",2),RB("mat",T_COMB,10,"combinadas",2,{modo:"escrito"})],
- "2026-12-13":[RB("mat","Números naturales: criterios de divisibilidad, MCD y mcm",8,"diag:mat1",1),RB("mat","MCD y mcm paso a paso, hasta el final",8,"mcd",1),RB("mat","¿MCD o mcm?",6,"tipo",1),RB("mat","Números enteros (tema 2)",8,"diag:mat2",1),
-   RB("mat",T_COMB,10,"combinadas",2,{modo:"escrito"}),RB("mat","Potencias",7,"diag:mat3",2),RB("mat","Problemas con negativos",8,"problemas",2)],
- "2026-12-14":[RB("mat","Examen de práctica de Matemáticas (como el de verdad)",35,"ex-mat",1)]};
+ "2026-12-12":[RB("mat","Signos con enteros (× y :)",5,"diag:ent0",1),RB("mat","Examen de práctica de Matemáticas (como el de verdad)",35,"ex-mat",1),
+   RB("mat","Signos con enteros (× y :)",5,"diag:ent0",2),RB("mat","MCD y mcm paso a paso, hasta el final",10,"mcd",2),RB("mat",T_COMB,10,"combinadas",2,{modo:"escrito"}),RB("mat","Potencias",8,"diag:mat3",2),
+   RB("mat","Signos con enteros (× y :)",5,"diag:ent0",3),RB("mat","¿MCD o mcm?",6,"tipo",3),RB("mat","Problemas con negativos",8,"problemas",3),RB("mat",T_COMB,10,"combinadas",3,{modo:"escrito"}),RB("mat","Números naturales: criterios de divisibilidad, MCD y mcm",8,"diag:mat1",3)],
+ "2026-12-13":[RB("mat","Signos con enteros (× y :)",5,"diag:ent0",1),RB("mat",T_COMB,10,"combinadas",1,{modo:"escrito"}),RB("mat","MCD y mcm paso a paso, hasta el final",8,"mcd",1),RB("mat","Números enteros (tema 2)",8,"diag:mat2",1),
+   RB("mat","Signos con enteros (× y :)",5,"diag:ent0",2),RB("mat","Potencias",8,"diag:mat3",2),RB("mat","Problemas con negativos",8,"problemas",2),RB("mat",T_COMB,10,"combinadas",2,{modo:"escrito"}),
+   RB("mat","Signos con enteros (× y :)",5,"diag:ent0",3),RB("mat","Números naturales: criterios de divisibilidad, MCD y mcm",8,"diag:mat1",3),RB("mat","¿MCD o mcm?",6,"tipo",3),RB("mat","MCD y mcm paso a paso, hasta el final",8,"mcd",3),RB("mat",T_COMB,8,"combinadas",3,{modo:"escrito"})],
+ "2026-12-14":[RB("mat","Signos con enteros (× y :)",5,"diag:ent0",1),RB("mat","Examen de práctica de Matemáticas (como el de verdad)",35,"ex-mat",1),
+   RB("mat","Signos con enteros (× y :)",5,"diag:ent0",2),RB("mat",T_COMB,10,"combinadas",2,{modo:"escrito"}),RB("mat","MCD y mcm paso a paso, hasta el final",8,"mcd",2),RB("mat","Potencias",7,"diag:mat3",2)]
+};
 function recApply(d){const R=REC_PLAN[d&&d.d];if(!R||!d.cont||d.d<todayStr())return;if(d.b.some(b=>b[5]&&b[5].rec===REC_V))return;
   if(d.b.some((b,i)=>planDone[d.d+"#"+i]||prog[d.d+"#"+i]))return;const act=LS.get("act",null);if(act&&act.d===d.d&&!act.finished)return;
   d.b=R.map(x=>[x[0],x[1],x[2],x[3],1,Object.assign({rec:REC_V},x[5]),x[4]]);saveCont(d)}
@@ -4790,7 +4797,7 @@ function ensureCaja(d){if(!d||!d.cont||!d.b||d.d!==todayStr()||d.b.some(b=>b[3]=
   const T=[...new Set(d.b.map(b=>b[6]||1))].sort((x,y)=>y-x);
   T.forEach(t=>{const i=d.b.findIndex(b=>(b[6]||1)===t);if(i<0)return;const m=d.b.find(b=>(b[6]||1)===t&&b[3]!=="restas")||d.b[i];d.b.splice(i,0,[m[0],"Caja de fallos: lo que fallaste otros días",5,"caja",1,{},t])});saveCont(d)}
 
-const REC_V=5;
+const REC_V=6;
 function exTooSoon(s,X){const dur=EXDUR[s]||30;const el=Date.now()-X.t0;if(el>=dur*60000/2||X.revOK)return false;
   const blank=X.items.filter(it=>!Object.keys(X.r).some(k=>(k.startsWith(it.id+"_")||k===it.id)&&String(X.r[k]).trim())).length;const now=Date.now();
   if(X.rev&&now-X.rev>=180000){X.revOK=true;return false}

@@ -1621,7 +1621,7 @@ function deviceInfo(){let id=LS.get("dev",null);if(!id){id="d"+Math.random().toS
   const ua=navigator.userAgent;const so=/CrOS/.test(ua)?"ChromeOS (Chromebook)":/Android/.test(ua)?"Android":/iPhone|iPad|iPod/.test(ua)?"iOS":/Windows/.test(ua)?"Windows":/Mac OS X/.test(ua)?"macOS":/Linux/.test(ua)?"Linux":"Otro";
   const nav=/Edg\//.test(ua)?"Edge":/OPR\//.test(ua)?"Opera":/Firefox\//.test(ua)?"Firefox":/Chrome\//.test(ua)?"Chrome":/Safari\//.test(ua)?"Safari":"Otro";
   return {id,so,nav,movil:/Mobi|Android|iPhone/.test(ua),pantalla:screen.width+"x"+screen.height,ver:APP_VERSION}}
-const APP_VERSION="2026-12-11.1";
+const APP_VERSION="2026-12-11.2";
 function authFailed(){LS.set("auth",null);showLogin("Tu contraseña ya no es válida. Vuelve a escribirla.")}
 function showLogin(msg){const m=$("#login");m.hidden=false;$("#infbtn").hidden=true;
   m.innerHTML=`<div class="login-box"><h1>Mi práctica diaria</h1><p>Escribe tu contraseña para empezar. Así tu progreso se guarda y puedes seguir en cualquier dispositivo.</p>
@@ -4669,7 +4669,8 @@ function cajaAdd(x,dueToday){try{if(!x||!x.q||!x.a||!x.a.length)return;const C=c
   C[id]=Object.assign({},old||{},{s:x.s,q:x.q,a:x.a.map(String),sol:x.sol||String(x.a[0]),o:(x.o||[]).map(String),e:x.e||"",img:x.img||"",src:(old&&old.src)||x.src||"",th:x.th||0,vf:!!x.vf,
     hits:[],due:dueToday?t:cjDay(t,1),done:false,n:((old&&old.n)||0)+(dueToday?0:1),added:(old&&old.added)||t});LS.set("caja",C)}catch(e){}}
 function cajaQueue(src,n){const C=cajaAll(),t=todayStr();const ex={};try{fechasVivas().forEach(f=>{if(!ex[f.s]||f.fecha<ex[f.s])ex[f.s]=f.fecha})}catch(e){}
-  return Object.entries(C).filter(([id,x])=>!x.done&&x.due<=t&&(!src||x.src===src)).map(([id,x])=>Object.assign({id},x))
+  const pend=new Set();try{REC_FECHAS.forEach(f=>{if(f.fecha>t)pend.add(f.s)})}catch(e){}const recOn=t<="2026-12-15"&&pend.size>0;
+  return Object.entries(C).filter(([id,x])=>!x.done&&x.due<=t&&(!src||x.src===src)&&(src||!recOn||pend.has(x.s))).map(([id,x])=>Object.assign({id},x))
     .sort((a,b)=>((ex[a.s]||"9")<(ex[b.s]||"9")?-1:(ex[a.s]||"9")>(ex[b.s]||"9")?1:(b.n||0)-(a.n||0)||(a.due<b.due?-1:1))).slice(0,n||8)}
 function cajaLeft(){const C=cajaAll();return Object.values(C).filter(x=>!x.done).length}
 /* comprobar lo escrito: igual (con margen para la dislexia), o con las palabras clave de la respuesta y más parecido a ella que a las otras opciones */

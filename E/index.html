@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex, nofollow">
-<title>Mates 4º ESO · Preparar el examen</title>
+<title>4º ESO · Preparar los exámenes</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.47/dist/katex.min.css">
@@ -77,6 +77,15 @@ h2.grp{font-size:1.05rem;color:var(--soft);margin-top:8px}
 .plog{display:flex;flex-direction:column;gap:6px}.pmsg{padding:8px 12px;border-radius:12px;max-width:92%;white-space:pre-wrap}.pmsg.me{align-self:flex-end;background:var(--accent);color:#fff}.pmsg.bot{background:#F1F3F8}
 .sticky{position:sticky;top:0;background:var(--bg);z-index:5;padding:4px 0}
 .clock{font-family:var(--display);font-weight:700;font-size:1.3rem;background:#fff;border:1px solid var(--line);border-radius:10px;padding:4px 12px}.clock.late{color:var(--ko);border-color:var(--ko)}
+.seg{display:flex;background:#fff;border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}.seg button{flex:1;border:0;background:none;border-radius:9px;padding:9px 8px;font-weight:600;min-height:44px;color:var(--soft)}.seg button.on{background:var(--accent);color:#fff}
+.molbox{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px}
+pre.mol{margin:0;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:clamp(10px,3vw,15px);line-height:1.2;color:var(--ink)}pre.mol sub{font-size:.72em;line-height:0}
+svg.molc{width:100%;max-width:280px;display:block}svg.molc .mb{stroke:var(--ink);stroke-width:2;stroke-linecap:round}svg.molc .ml{font:14px var(--body);fill:var(--ink)}svg.molc .mn{font:11px var(--body);fill:var(--accent);font-weight:600}
+.opt.ohtml{display:flex;gap:8px;align-items:flex-start;overflow-x:auto}.opt.ohtml pre.mol{font-size:clamp(9px,2.7vw,14px)}.opt.ohtml svg.molc{max-width:210px}
+.steps pre.mol{overflow-x:auto}
+.reac{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px 6px}.reac .sp{display:flex;flex-direction:column;align-items:center;gap:2px}.reac .spr{display:flex;align-items:center;gap:4px}
+.reac .fld{display:block}.reac .fin{min-width:0;flex:none;gap:2px}.reac .coefld .txtin{width:3em;text-align:center;padding:8px 4px}.reac .formfld .txtin{width:7.5em}.reac .prev{min-height:0;font-size:.85rem;text-align:center}.reac .prev:empty{display:none}
+.reac .spf{font-size:1.15rem}.reac .spn{font-size:.75rem;color:var(--soft);max-width:9em;text-align:center;line-height:1.2}.reac .plus,.reac .arrow{font-weight:700;font-size:1.2rem;padding-top:10px}.reac .arrow{color:var(--accent)}
 #login{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px;z-index:20}
 .login-box{max-width:440px;width:100%;background:#fff;border-radius:16px;border:1px solid var(--line);padding:24px;display:flex;flex-direction:column;gap:12px}
 footer{text-align:center}
@@ -645,13 +654,562 @@ function previewTex(raw,kind){raw=String(raw||"").trim();if(!raw)return "";if(is
     return raw.split(/;/).map(p=>p.trim()).filter(Boolean).map(p=>{const m=p.match(/^([xy]\d?)\s*=\s*(.*)$/i);return (m?m[1]+"=":"")+astTex(parseExpr(m?m[2]:p))}).join(";\\quad ")}catch(e){return null}}
 
 // TeX → texto legible (para la hoja y el profe)
-function plain(t){t=String(t).replace(/\$/g,"").replace(/\\text\{([^}]*)\}/g," $1 ").replace(/\\quad/g," | ").replace(/\\approx/g,"≈").replace(/\\varnothing/g,"∅").replace(/\\ldots/g,"…").replace(/\\\{/g,"«").replace(/\\\}/g,"»");let o;const w=a=>/^\d+([.,]\d+)?$/.test(a)||/^[a-zA-Z]$/.test(a)?a:"("+a+")";
+function plain(t){t=String(t).replace(/\\mathrm\{((?:[^{}]|\{[^{}]*\})*)\}(\^\{[^}]*\})?/g,(m,x,q)=>x.replace(/_\{(\d+)\}/g,"$1").replace(/[{}]/g,"")+(q?"^"+q.slice(2,-1):"")).replace(/\\longrightarrow/g," → ").replace(/\\[;,]/g," ").replace(/\$/g,"").replace(/\\text\{([^}]*)\}/g," $1 ").replace(/\\quad/g," | ").replace(/\\approx/g,"≈").replace(/\\varnothing/g,"∅").replace(/\\ldots/g,"…").replace(/\\\{/g,"«").replace(/\\\}/g,"»");let o;const w=a=>/^\d+([.,]\d+)?$/.test(a)||/^[a-zA-Z]$/.test(a)?a:"("+a+")";
   const grp="\\{((?:[^{}]|\\{[^{}]*\\})*)\\}";
   for(let i=0;i<6&&o!==t;i++){o=t;t=t.replace(new RegExp("\\\\d?frac"+grp+grp,"g"),(m,a,b)=>w(a)+"/"+w(b)).replace(new RegExp("\\\\sqrt\\[3\\]"+grp,"g"),"∛($1)").replace(new RegExp("\\\\sqrt"+grp,"g"),"√($1)").replace(new RegExp("\\^"+grp,"g"),(m,a)=>"^"+w(a)).replace(new RegExp("_"+grp,"g"),(m,a)=>"_"+w(a)+" ")}
   return t.replace(/\\left|\\right/g,"").replace(/\\cdot/g,"·").replace(/\\infty/g,"∞").replace(/\\cup/g,"∪").replace(/\\mathbb\{R\}/g,"ℝ").replace(/\\neq/g,"≠").replace(/\\geq/g,"≥").replace(/\\leq/g,"≤").replace(/\\pm/g,"±")
    .replace(/\{,\}/g,",").replace(/\\iff/g,"⇔").replace(/\\mathrm\{Dom\}\\,/g,"Dom ").replace(/\\[,;! ]/g," ").replace(/\\(log|ln)/g,"$1").replace(/\\([a-zA-Z]+)/g,"$1").replace(/[{}]/g,"").replace(/\*\*/g,"").replace(/\s+/g," ").replace(/«/g,"{").replace(/»/g,"}").trim()}
 
 if(typeof module!=="undefined")module.exports={plain,parseExpr,evalAst,evalNum,parseNum,parseSet,parseIntervals,sameInt,intTex,sameExpr,previewTex,astTex,isNo,excl,normInt,INF};
+
+/* ===== FyQ · Formulación inorgánica (UD 2, normas del colegio) ===== */
+const PRE=["","mono","di","tri","tetra","penta","hexa","hepta","octa","nona","deca"];
+const MULT=["","","bis","tris","tetrakis","pentakis","hexakis"];
+const ROM=["","I","II","III","IV","V","VI","VII","VIII"];
+const gcdI=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b]}return a||1};
+// Metales: nombre y números de oxidación
+const MET={Li:["litio",[1]],Na:["sodio",[1]],K:["potasio",[1]],Rb:["rubidio",[1]],Cs:["cesio",[1]],Be:["berilio",[2]],Mg:["magnesio",[2]],Ca:["calcio",[2]],Sr:["estroncio",[2]],Ba:["bario",[2]],
+  Al:["aluminio",[3]],Zn:["zinc",[2]],Cd:["cadmio",[2]],Ti:["titanio",[2,3,4]],Ag:["plata",[1]],Cu:["cobre",[1,2]],Hg:["mercurio",[1,2]],Au:["oro",[1,3]],Fe:["hierro",[2,3]],Co:["cobalto",[2,3]],Ni:["níquel",[2,3]],
+  Pb:["plomo",[2,4]],Sn:["estaño",[2,4]],Pt:["platino",[2,4]],Pd:["paladio",[2,4]],Cr:["cromo",[2,3]],Mn:["manganeso",[2,3]]};
+// No metales: nombre, raíz para -uro, nº de oxidación negativo, positivos (para óxidos)
+const NOM={H:["hidrógeno","hidruro",-1,[1]],F:["flúor","fluoruro",-1,[]],Cl:["cloro","cloruro",-1,[1,3,5,7]],Br:["bromo","bromuro",-1,[1,3,5,7]],I:["yodo","yoduro",-1,[1,3,5,7]],
+  O:["oxígeno","óxido",-2,[]],S:["azufre","sulfuro",-2,[2,4,6]],Se:["selenio","selenuro",-2,[2,4,6]],Te:["teluro","telururo",-2,[2,4,6]],N:["nitrógeno","nitruro",-3,[1,2,3,4,5]],
+  P:["fósforo","fosfuro",-3,[3,5]],As:["arsénico","arseniuro",-3,[3,5]],Sb:["antimonio","antimoniuro",-3,[3,5]],C:["carbono","carburo",-4,[2,4]],Si:["silicio","siliciuro",-4,[4]],B:["boro","boruro",-3,[3]]};
+const elName=s=>MET[s]?MET[s][0]:NOM[s][0];
+const single=s=>MET[s]&&MET[s][1].length===1;
+const sinTilde=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"");
+// Prefijo + palabra ("di"+"óxido" → "dióxido"; con 1 no se pone)
+const pre=(n,w)=>(n>1?PRE[n]:"")+w;
+const preM=(n,w)=>(n===1?"mono":PRE[n])+w;
+// Oxoácidos del curso
+const ACIDOS=[
+ {X:"C",no:4,f:[["H",2],["C",1],["O",3]],trad:"carbónico",an:"carbonato",ato:"carbonato",ad:"carbono"},
+ {X:"Si",no:4,f:[["H",2],["Si",1],["O",3]],trad:"silícico",an:"silicato",ato:"silicato",ad:"silicio"},
+ {X:"N",no:3,f:[["H",1],["N",1],["O",2]],trad:"nitroso",an:"nitrito",ato:"nitrato",ad:"nitrogeno"},
+ {X:"N",no:5,f:[["H",1],["N",1],["O",3]],trad:"nítrico",an:"nitrato",ato:"nitrato",ad:"nitrogeno"},
+ {X:"P",no:3,f:[["H",3],["P",1],["O",3]],trad:"fosforoso",an:"fosfito",ato:"fosfato",ad:"fosforo"},
+ {X:"P",no:5,f:[["H",3],["P",1],["O",4]],trad:"fosfórico",an:"fosfato",ato:"fosfato",ad:"fosforo"},
+ {X:"P",no:3,f:[["H",1],["P",1],["O",2]],trad:"metafosforoso",an:"metafosfito",ato:"fosfato",ad:"fosforo",tipo:"meta"},
+ {X:"P",no:5,f:[["H",1],["P",1],["O",3]],trad:"metafosfórico",an:"metafosfato",ato:"fosfato",ad:"fosforo",tipo:"meta"},
+ {X:"P",no:3,f:[["H",4],["P",2],["O",5]],trad:"difosforoso",an:"difosfito",ato:"fosfato",ad:"fosforo",tipo:"di"},
+ {X:"P",no:5,f:[["H",4],["P",2],["O",7]],trad:"difosfórico",an:"difosfato",ato:"fosfato",ad:"fosforo",tipo:"di"},
+ {X:"As",no:3,f:[["H",3],["As",1],["O",3]],trad:"arsenioso",alt:["arsenoso"],an:"arsenito",ato:"arsenato",ad:"arsenico"},
+ {X:"As",no:5,f:[["H",3],["As",1],["O",4]],trad:"arsénico",an:"arseniato",anAlt:["arsenato"],ato:"arsenato",ad:"arsenico"},
+ {X:"Sb",no:3,f:[["H",3],["Sb",1],["O",3]],trad:"antimonoso",alt:["antimonioso"],an:"antimonito",ato:"antimonato",ad:"antimonio"},
+ {X:"Sb",no:5,f:[["H",3],["Sb",1],["O",4]],trad:"antimónico",an:"antimoniato",anAlt:["antimonato"],ato:"antimonato",ad:"antimonio"},
+ {X:"S",no:2,f:[["H",2],["S",1],["O",2]],trad:"hiposulfuroso",an:"hiposulfito",ato:"sulfato",ad:"azufre"},
+ {X:"S",no:4,f:[["H",2],["S",1],["O",3]],trad:"sulfuroso",an:"sulfito",ato:"sulfato",ad:"azufre"},
+ {X:"S",no:6,f:[["H",2],["S",1],["O",4]],trad:"sulfúrico",an:"sulfato",ato:"sulfato",ad:"azufre"},
+ {X:"Se",no:2,f:[["H",2],["Se",1],["O",2]],trad:"hiposelenioso",alt:["hiposelenoso"],an:"hiposelenito",ato:"selenato",ad:"selenio"},
+ {X:"Se",no:4,f:[["H",2],["Se",1],["O",3]],trad:"selenioso",alt:["selenoso"],an:"selenito",ato:"selenato",ad:"selenio"},
+ {X:"Se",no:6,f:[["H",2],["Se",1],["O",4]],trad:"selénico",an:"selenato",ato:"selenato",ad:"selenio"},
+ {X:"Te",no:2,f:[["H",2],["Te",1],["O",2]],trad:"hipoteluroso",an:"hipotelurito",ato:"telurato",ad:"teluro"},
+ {X:"Te",no:4,f:[["H",2],["Te",1],["O",3]],trad:"teluroso",an:"telurito",ato:"telurato",ad:"teluro"},
+ {X:"Te",no:6,f:[["H",2],["Te",1],["O",4]],trad:"telúrico",an:"telurato",ato:"telurato",ad:"teluro"},
+ ...[["Cl","clor","cloro"],["Br","brom","bromo"],["I","yod","yodo"]].flatMap(([X,r,ad])=>[
+   {X,no:1,f:[["H",1],[X,1],["O",1]],trad:"hipo"+r+"oso",an:"hipo"+r+"ito",ato:r+"ato",ad},
+   {X,no:3,f:[["H",1],[X,1],["O",2]],trad:r+"oso",an:r+"ito",ato:r+"ato",ad},
+   {X,no:5,f:[["H",1],[X,1],["O",3]],trad:r+"ico",tradT:(r==="yod"?"yódico":r==="clor"?"clórico":"brómico"),an:r+"ato",ato:r+"ato",ad},
+   {X,no:7,f:[["H",1],[X,1],["O",4]],trad:"per"+r+"ico",tradT:"per"+(r==="yod"?"yódico":r==="clor"?"clórico":"brómico"),an:"per"+r+"ato",ato:r+"ato",ad}]),
+ {X:"Cr",no:6,f:[["H",2],["Cr",1],["O",4]],trad:"crómico",an:"cromato",ato:"cromato",ad:"cromo"},
+ {X:"Cr",no:6,f:[["H",2],["Cr",2],["O",7]],trad:"dicrómico",an:"dicromato",ato:"cromato",ad:"cromo",tipo:"di"},
+ {X:"Mn",no:6,f:[["H",2],["Mn",1],["O",4]],trad:"mangánico",an:"manganato",ato:"manganato",ad:"manganeso"},
+ {X:"Mn",no:7,f:[["H",1],["Mn",1],["O",4]],trad:"permangánico",an:"permanganato",ato:"manganato",ad:"manganeso"}];
+ACIDOS.forEach(a=>{if(a.tradT)a.trad=a.tradT});
+
+/* ---- Fórmulas: [{s:"Fe",n:2},{g:[...],n:3}] + carga ---- */
+const fstr=(parts,q)=>parts.map(p=>p.g?(p.n>1?"("+fstr(p.g)+")"+p.n:fstr(p.g)):p.s+(p.n>1?p.n:"")).join("")+(q?"^"+(Math.abs(q)>1?Math.abs(q):"")+(q>0?"+":"-"):"");
+const ftex=(parts,q)=>"\\mathrm{"+parts.map(p=>p.g?(p.n>1?"("+ftex(p.g).slice(8,-1)+")_{"+p.n+"}":ftex(p.g).slice(8,-1)):p.s+(p.n>1?"_{"+p.n+"}":"")).join("")+"}"+(q?"^{"+(Math.abs(q)>1?Math.abs(q):"")+(q>0?"+":"-")+"}":"");
+const F=(...pairs)=>pairs.map(([s,n])=>typeof s==="string"?{s,n}:{g:s,n});
+// Lo que escribe el alumno → forma canónica (Fe2(SO4)3, SO4^2-)
+function parseFormula(raw){let s=String(raw).trim().replace(/[₀-₉]/g,c=>"0123456789"["₀₁₂₃₄₅₆₇₈₉".indexOf(c)]).replace(/[⁰¹²³⁴-⁹]/g,c=>"^"+"0123456789"["⁰¹²³⁴⁵⁶⁷⁸⁹".indexOf(c)]).replace(/⁺/g,"+").replace(/⁻/g,"-").replace(/−/g,"-").replace(/\(ac\)$/i,"");
+  {const t=s.replace(/\s+/g,"");const mm=!/\^/.test(t)&&!/\s\d*[+-]$/.test(s)&&t.match(/^(.*?[A-Za-z)])(\d*)([+-])$/);
+    if(mm&&mm[2]){const body=mm[1],d=mm[2];s=/^[A-Z][a-z]?$/.test(body)&&d.length===1?body+"^"+d+mm[3]:d.length>=2?body+d.slice(0,-1)+"^"+d.slice(-1)+mm[3]:body+d+"^"+mm[3]}}
+  let q=0;const m=s.match(/^(.*?)(?:\s*\^\s*\(?|\s+|\()\s*(\d*)\s*([+-])\s*\)?$/)||s.match(/^(.*?[a-z\)])\^?(\d*)([+-])$/);
+  if(m&&/[A-Z]/.test(m[1])){s=m[1];q=(m[2]?+m[2]:1)*(m[3]==="+"?1:-1)}
+  s=s.replace(/\s+/g,"").replace(/\^/g,"");if(!s||!/^[A-Za-z0-9()]+$/.test(s))return null;if(!/[A-Z]/.test(s))return {err:"mayus"};
+  let i=0;const parse=()=>{const out=[];while(i<s.length&&s[i]!==")"){let p;if(s[i]==="("){i++;const g=parse();if(s[i]!==")")throw 0;i++;p={g}}
+      else{const mm=s.slice(i).match(/^[A-Z][a-z]?/);if(!mm)throw 0;p={s:mm[0]};i+=mm[0].length;if(!MET[p.s]&&!NOM[p.s])throw 1}
+      const d=s.slice(i).match(/^\d+/);p.n=d?+d[0]:1;if(d)i+=d[0].length;out.push(p)}return out};
+  try{const parts=parse();if(i!==s.length)return null;return {parts,q,canon:fstr(parts,q)}}catch(e){return e===1?{err:"simbolo"}:null}}
+function composicion(parts,mul=1,acc={}){parts.forEach(p=>{if(p.g)composicion(p.g,mul*p.n,acc);else acc[p.s]=(acc[p.s]||0)+mul*p.n});return acc}
+const sameComp=(a,b)=>{const A=composicion(a),B=composicion(b);const k=Object.keys(A);return k.length===Object.keys(B).length&&k.every(x=>A[x]===B[x])};
+
+/* ---- Nombres: comparación tolerante (tildes, espacios, mayúsculas, "ion", "tetraquis") ---- */
+function normName(s){return sinTilde(String(s).toLowerCase()).replace(/\(ac\)/g,"").replace(/^(el|la)\s+/,"").replace(/\b(ion|anion|cation)\s+/g,"").replace(/tetraquis/g,"tetrakis").replace(/pentaquis/g,"pentakis")
+  .replace(/\s*\(\s*/g,"(").replace(/\s*\)\s*/g,")").replace(/\)(?=[a-z])/g,") ").replace(/\s+/g," ").replace(/\b(penta|hepta|hexa|octa|tetra|nona|deca)oxido/g,(m,p)=>p.slice(0,-1)+"oxido").replace(/monooxido/g,"monoxido").replace(/cinc/g,"zinc").trim()}
+const nameOk=(raw,list)=>{const n=normName(raw);return list.some(x=>normName(x)===n)};
+
+/* ---- Compuestos ---- */
+const NOMB={prefijos:"composición con prefijos multiplicadores",romanos:"composición con nº de oxidación (números romanos)",tradicional:"tradicional",adicion:"de adición",hidrogeno:"de composición de hidrógeno",sustitucion:"de sustitución",carga:"de composición con nº de carga",acuosa:"en disolución acuosa (ácido hidrácido)"};
+const metPos=s=>MET[s][1];
+function romanName(s,v){return elName(s)+(single(s)?"":"("+ROM[v]+")")}
+function cOxido(X,v){const g=gcdI(v,2),a=2/g,b=v/g;const parts=F([X,a],["O",b]);const nm=elName(X);
+  const n={prefijos:[pre(b,"óxido")+" de "+pre(a,nm)],romanos:["óxido de "+(MET[X]?romanName(X,v):nm+"("+ROM[v]+")")]};if(b===1)n.prefijos.push("monóxido de "+pre(a,nm));
+  if(MET[X]&&single(X))n.romanos.push("óxido de "+nm+"("+ROM[v]+")");
+  return {clase:"óxido",parts,n,ox:[[X,v],["O",-2]],cruce:[X,v,"O",-2,a,b]}}
+function cHaluroO(X,v){// O_b X_a: el halógeno con -1, el oxígeno con +2 → OX2 ... (Cl con n.o. +v respecto al O: Cl2Ov)
+  let a,b;if(X==="F"){a=2;b=1}else{const g=gcdI(v,2);a=2/g;b=v/g}const parts=F(["O",b],[X,a]);
+  return {clase:"haluro de oxígeno",parts,n:{prefijos:[pre(a,NOM[X][1])+" de "+pre(b,"oxígeno")]},ox:[["O",X==="F"?2:null],[X,null]]}}
+function cPeroxido(M,v0){const v=v0||metPos(M)[0];const parts=v===1?F([M,2],["O",2]):F([M,1],["O",2]);const nm=elName(M);
+  return {clase:"peróxido",parts,n:{prefijos:["dióxido de "+pre(v===1?2:1,nm)],romanos:["peróxido de "+romanName(M,v)]},ox:[[M,v],["O₂",-2]]}}
+function cHidruroM(M,v){const parts=F([M,1],["H",v]);const nm=elName(M);const n={prefijos:[pre(v,"hidruro")+" de "+nm],romanos:["hidruro de "+romanName(M,v)]};if(v===1)n.prefijos.push("monohidruro de "+nm);
+  return {clase:"hidruro metálico",parts,n,ox:[[M,v],["H",-1]],cruce:[M,v,"H",-1,1,v]}}
+const HNM=[["B","borano",3],["C","metano",4],["Si","silano",4],["N","azano",3,["amoniaco","amoníaco"]],["P","fosfano",3],["As","arsano",3],["Sb","estibano",3]];
+function cHidruroNM(i){const [X,sus,k,alt]=HNM[i];const parts=F([X,1],["H",k]);return {clase:"hidruro no metálico",parts,n:{sustitucion:[sus,...(alt||[])],prefijos:[pre(k,"hidruro")+" de "+elName(X)]},ox:[[X,-k],["H",1]]}}
+const HAL=[["F",1,"fluorhídrico","fluorano"],["Cl",1,"clorhídrico","clorano"],["Br",1,"bromhídrico","bromano"],["I",1,"yodhídrico","yodano"],["S",2,"sulfhídrico","sulfano"],["Se",2,"selenhídrico","selano"],["Te",2,"telurhídrico","telano"]];
+function cHaluroH(i){const [X,k,ac,sus]=HAL[i];const parts=F(["H",k],[X,1]);
+  return {clase:"haluro de hidrógeno",parts,n:{prefijos:[NOM[X][1]+" de "+pre(k,"hidrógeno")],acuosa:["ácido "+ac],sustitucion:[sus]},ox:[["H",1],[X,-k]]}}
+function cSalBin(M,v,Y){const w=-NOM[Y][2];const g=gcdI(v,w),a=w/g,b=v/g;const parts=F([M,a],[Y,b]);const nm=elName(M);
+  const n={prefijos:[pre(b,NOM[Y][1])+" de "+pre(a,nm)],romanos:[NOM[Y][1]+" de "+romanName(M,v)]};if(single(M))n.romanos.push(NOM[Y][1]+" de "+nm+"("+ROM[v]+")");
+  return {clase:"sal binaria",parts,n,ox:[[M,v],[Y,-w]],cruce:[M,v,Y,-w,a,b]}}
+function cHidroxido(M,v){const parts=F([M,1],[F(["O",1],["H",1]),v]);const nm=elName(M);const n={prefijos:[pre(v,"hidróxido")+" de "+nm],romanos:["hidróxido de "+romanName(M,v)]};if(single(M))n.romanos.push("hidróxido de "+nm+"("+ROM[v]+")");
+  return {clase:"hidróxido",parts,n,ox:[[M,v],["OH",-1]],cruce:[M,v,"OH",-1,1,v]}}
+function acidParts(A){return A.f.map(([s,n])=>({s,n}))}
+function cAcido(A){const parts=acidParts(A);const [h,x,o]=A.f.map(p=>p[1]);
+  const n={tradicional:["ácido "+A.trad,...(A.alt||[]).map(t=>"ácido "+t)],hidrogeno:[pre(h,"hidrogeno")+"("+pre(o,"oxido")+pre(x,A.ato)+")"]};
+  if(x===1)n.adicion=[(h>0?pre(h,"hidroxido"):"")+(o-h>0?pre(o-h,"oxido"):"")+A.ad];
+  return {clase:"oxoácido",parts,n,acid:A,ox:[["H",1],[A.X,A.no],["O",-2]]}}
+function anionDe(A){const [h,x,o]=A.f.map(p=>p[1]);return {parts:F([A.X,x],["O",o]),q:-h,h,x,o}}
+function cAnion(A){const an=anionDe(A);return {clase:"anión poliatómico",parts:an.parts,q:an.q,n:{carga:[pre(an.o,"oxido")+pre(an.x,A.ato)+"("+an.h+"-)"],tradicional:[A.an,...(A.anAlt||[])]},acid:A}}
+function cOxosal(M,v,A){const an=anionDe(A);const qa=an.h;const g=gcdI(v,qa),a=qa/g,m=v/g;const grp=an.parts;const parts=m>1?[{s:M,n:a},{g:grp,n:m}]:[{s:M,n:a},...grp];const nm=elName(M);
+  const anC=pre(an.o,"oxido")+pre(an.x,A.ato);
+  const n={tradicional:[A.an+" de "+romanName(M,v),...(A.anAlt||[]).map(t=>t+" de "+romanName(M,v))],prefijos:[(m>1?MULT[m]+"("+anC+")":anC)+" de "+pre(a,nm)]};
+  return {clase:"oxosal",parts,n,acid:A,ox:[[M,v],[fstr(grp),-qa]],cruce:[M,v,fstr(grp),-qa,a,m]}}
+function cIonMono(s,v){if(MET[s]){const nm=elName(s);return {clase:"catión",parts:F([s,1]),q:v,n:{carga:[nm+"("+v+"+)"],romanos:["ion "+romanName(s,v),"catión "+romanName(s,v)]}}}
+  const w=-NOM[s][2];return {clase:"anión",parts:F([s,1]),q:-w,n:{carga:[NOM[s][1]+"("+w+"-)"],tradicional:["ion "+NOM[s][1],NOM[s][1]]}}}
+
+/* ---- Pasos para explicar ---- */
+function pasosFormular(c){const P=[];const fx=ftex(c.parts,c.q);
+  if(c.cruce){const [X,v,Y,w,a,b]=c.cruce;P.push(`Es un${c.clase.startsWith("o")||c.clase.startsWith("h")?"":"a"} **${c.clase}**. Números de oxidación: $\\mathrm{${X}}$ con ${v>0?"+":""}${v} y $\\mathrm{${Y}}$ con ${w}.`);
+    P.push(`La suma tiene que dar 0: $${a}\\cdot(${v>0?"+":""}${v})+${b}\\cdot(${w})=${a*v}${b*w}=0$. Esos números son los subíndices${b>1&&/[A-Z][a-z]?[A-Z]/.test(Y)?" (el grupo va entre paréntesis porque lleva subíndice)":""}.`)}
+  else P.push(`Es un${c.clase.startsWith("o")||c.clase.startsWith("h")||c.clase.startsWith("a")?"":"a"} **${c.clase}**.`);
+  if(c.clase==="oxoácido"){const A=c.acid;P.push(A.tipo==="meta"?`Prefijo meta: óxido + 1 molécula de agua.`:A.tipo==="di"?`Prefijo di: óxido + 2 moléculas de agua.`:["P","As","Sb"].includes(A.X)?`Sin prefijo (P, As, Sb): óxido + 3 moléculas de agua.`:`El ${elName(A.X)} actúa con +${A.no}: ${A.no%2?`impar → $\\mathrm{HXO_{${(A.no+1)/2}}}$`:`par → $\\mathrm{H_2XO_{${(A.no+2)/2}}}$`}.`)}
+  if(c.clase==="anión poliatómico")P.push(`Viene del ácido $${ftex(acidParts(c.acid))}$, que pierde sus ${-c.q} hidrógeno${-c.q>1?"s":""}: la carga es ${-c.q}−.`);
+  if(c.clase==="haluro de oxígeno")P.push(`Con los halógenos el oxígeno va **a la izquierda**: $\\mathrm{O_nX_2}$.`);
+  if(c.clase==="peróxido")P.push(`El grupo peróxido $\\mathrm{O_2^{2-}}$ no se simplifica.`);
+  P.push(`Fórmula: $${fx}$`);return P}
+function pasosNombrar(c,tipo){const P=[];const fx=ftex(c.parts,c.q);P.push(`$${fx}$ es un${/^[aeiouóh]/.test(c.clase)?"":"a"} **${c.clase}**.`);
+  if(c.ox&&c.ox[0][1]!=null&&c.clase!=="oxoácido"&&c.clase!=="haluro de hidrógeno"&&c.clase!=="hidruro no metálico")P.push(`Número de oxidación: $\\mathrm{${c.ox[0][0]}}$ actúa con ${c.ox[0][1]>0?"+":""}${c.ox[0][1]}${MET[c.ox[0][0]]&&!single(c.ox[0][0])?` (tiene varios, por eso se indica en números romanos)`:MET[c.ox[0][0]]?" (solo tiene ese, así que no se indica)":""}.`);
+  if(c.clase==="oxoácido"){const [h,x,o]=c.acid.f.map(p=>p[1]);P.push(`N.O. del ${elName(c.acid.X)}: $\\dfrac{2\\cdot ${o}-${h}}{${x}}=${c.acid.no}$.`);
+    if(tipo==="tradicional")P.push(`Con +${c.acid.no} se usa el nombre **ácido ${c.acid.trad}** (hipo…oso, …oso, …ico, per…ico según el número de oxidación).`);
+    if(tipo==="adicion")P.push(`Adición: ${h} grupo${h>1?"s":""} OH (hidroxido) y ${o-h} oxígeno${o-h!==1?"s":""} solo${o-h!==1?"s":""} (oxido), por orden alfabético, y el ${elName(c.acid.X)} sin tilde.`);
+    if(tipo==="hidrogeno")P.push(`Composición de hidrógeno: ${h} H → «${pre(h,"hidrogeno")}», y entre paréntesis ${o} oxígenos y ${x} ${elName(c.acid.X)} acabado en -ato.`)}
+  if(c.clase==="oxosal")P.push(`Anión: $\\mathrm{${c.ox[1][0]}^{${-c.ox[1][1]>1?-c.ox[1][1]:""}-}}$ del ácido ${c.acid.trad} → **${c.acid.an}** (…oso → …ito, …ico → …ato).`);
+  P.push(`Nomenclatura ${NOMB[tipo]}: **${c.n[tipo][0]}**`);return P}
+
+/* ---- Generador ---- */
+const pickR=a=>a[Math.floor(Math.random()*a.length)];
+const METL=Object.keys(MET),HALG=["F","Cl","Br","I"],NM16=["S","Se","Te"];
+function compuestoAzar(clase){const c=clase||pickR(["oxido","oxido","oxidoNM","haluroO","peroxido","hidruroM","hidruroNM","haluroH","salbin","salbin","hidroxido","hidroxido","acido","acido","acido","anion","anion","oxosal","oxosal","oxosal","ionM"]);
+  if(c==="oxido"){const M=pickR(METL);return cOxido(M,pickR(metPos(M)))}
+  if(c==="oxidoNM"){const X=pickR(["S","Se","Te","N","P","As","Sb","C","Si"]);return cOxido(X,pickR(NOM[X][3]))}
+  if(c==="haluroO"){const X=pickR(HALG);return cHaluroO(X,X==="F"?2:pickR(NOM[X][3]))}
+  if(c==="peroxido")return cPeroxido(pickR(["Li","Na","K","Rb","Cs","Be","Mg","Ca","Sr","Ba","Zn","Cd","Ag"]));
+  if(c==="hidruroM"){const M=pickR(METL.filter(m=>!["Hg","Au","Pt","Pd","Cr","Mn"].includes(m)).concat(["Pd","Au"]));return cHidruroM(M,pickR(metPos(M)))}
+  if(c==="hidruroNM")return cHidruroNM(Math.floor(Math.random()*HNM.length));
+  if(c==="haluroH")return cHaluroH(Math.floor(Math.random()*HAL.length));
+  if(c==="salbin"){const M=pickR(METL.filter(m=>!["Cr","Mn"].includes(m)));return cSalBin(M,pickR(metPos(M)),pickR(["F","Cl","Br","I","S","Se","Te","S","Cl","N","P"]))}
+  if(c==="hidroxido"){const M=pickR(METL.filter(m=>!["Cr","Mn"].includes(m)));return cHidroxido(M,pickR(metPos(M)))}
+  if(c==="acido")return cAcido(pickR(ACIDOS));
+  if(c==="anion")return cAnion(pickR(ACIDOS));
+  if(c==="oxosal"){const M=pickR(METL.filter(m=>!["Cr","Mn"].includes(m)));return cOxosal(M,pickR(metPos(M)),pickR(ACIDOS))}
+  if(c==="ionM"){if(Math.random()<.5){const M=pickR(METL);return cIonMono(M,pickR(metPos(M)))}return cIonMono(pickR(["H","F","Cl","Br","I","O","S","Se","Te","N","P","C"]))}
+  return compuestoAzar()}
+const CLASES_BIN=["oxido","oxidoNM","haluroO","peroxido","hidruroM","hidruroNM","haluroH","salbin","ionM"],CLASES_TER=["hidroxido","acido","anion","oxosal"];
+function g_formular(o={}){const c=compuestoAzar(pickR(o.clases||[...CLASES_BIN,...CLASES_TER,...CLASES_TER]));const tipos=Object.keys(c.n);const t=pickR(tipos);const nombre=c.n[t][0];
+  return {enun:`Formula: **${nombre}**`,tipo:"formula",ans:fstr(c.parts,c.q),ansTex:ftex(c.parts,c.q),parts:c.parts,
+    pista:c.cruce?"Escribe primero los dos elementos (o grupos) con sus números de oxidación y busca los subíndices para que la suma dé 0.":c.clase==="oxoácido"?"Mira el prefijo/sufijo para saber el número de oxidación del no metal: impar → HXO_n; par → H2XO_n.":"Repasa la norma de este tipo de compuesto en la chuleta.",
+    pasos:pasosFormular(c),clase:c.clase}}
+function g_nombrar(o={}){const c=compuestoAzar(pickR(o.clases||[...CLASES_BIN,...CLASES_TER,...CLASES_TER]));const tipos=Object.keys(c.n);
+  if(o.todas||(!o.unica&&tipos.length>1&&Math.random()<.35)){return {enun:`Nombra $${ftex(c.parts,c.q)}$ por todas las nomenclaturas:`,tipo:"multi",fields:tipos.map(t=>({lab:"N. "+NOMB[t]+":",t:"name",ans:c.n[t]})),
+    pista:"Primero identifica qué tipo de compuesto es y el número de oxidación de cada elemento.",pasos:tipos.flatMap((t,i)=>i?[`Nomenclatura ${NOMB[t]}: **${c.n[t][0]}**`]:pasosNombrar(c,t)),clase:c.clase}}
+  const t=pickR(tipos);return {enun:`Nombra $${ftex(c.parts,c.q)}$ con la nomenclatura **${NOMB[t]}**`,tipo:"name",ans:c.n[t],pista:"Identifica el tipo de compuesto y el número de oxidación de cada elemento (la suma tiene que dar 0).",pasos:pasosNombrar(c,t),clase:c.clase}}
+function g_clase(){const c=compuestoAzar();const ops=["óxido","haluro de oxígeno","peróxido","hidruro metálico","hidruro no metálico","haluro de hidrógeno","sal binaria","hidróxido","oxoácido","anión poliatómico","oxosal","catión","anión"];
+  const opts=[c.clase,...pickN(ops.filter(x=>x!==c.clase),3)];
+  return {enun:`¿Qué tipo de compuesto es $${ftex(c.parts,c.q)}$?`,tipo:"mc",opts:opts.sort(()=>Math.random()-.5).map(t=>({tex:"\\text{"+t+"}",ok:t===c.clase})),pista:"Fíjate en qué elementos lleva (metal, no metal, O, H, OH) y si tiene carga.",pasos:pasosNombrar(c,Object.keys(c.n)[0])}}
+function pickN(a,n){a=a.slice();const r=[];while(r.length<n&&a.length)r.push(a.splice(Math.floor(Math.random()*a.length),1)[0]);return r}
+if(typeof module!=="undefined")module.exports={MET,NOM,ACIDOS,parseFormula,fstr,ftex,normName,nameOk,sameComp,composicion,cOxido,cHaluroO,cPeroxido,cHidruroM,cHidruroNM,cHaluroH,cSalBin,cHidroxido,cAcido,cAnion,cOxosal,cIonMono,compuestoAzar,g_formular,g_nombrar,g_clase,F,HNM,HAL};
+
+/* ===== FyQ · Química del carbono: hidrocarburos (UD 1, normas del colegio) ===== */
+const RAIZ=["","met","et","prop","but","pent","hex","hept","oct","non","dec","undec","dodec","tridec","tetradec"];
+const PREN=["","","di","tri","tetra","penta","hexa"];
+function newMol(){return {n:0,adj:[],ring:null}}
+function addC(m){m.adj.push([]);return m.n++}
+function bond(m,a,b,o=1){m.adj[a].push({to:b,o});m.adj[b].push({to:a,o})}
+const bo=(m,a,b)=>{const e=m.adj[a].find(x=>x.to===b);return e?e.o:0};
+const valOk=m=>m.adj.every(l=>l.reduce((s,e)=>s+e.o,0)<=4);
+const hCount=(m,a)=>4-m.adj[a].reduce((s,e)=>s+e.o,0);
+// Tipo de radical (rama que cuelga de la cadena principal)
+function ramaTipo(m,c,r,set){const o0=bo(m,c,r);const sub=[];const st=[[r,c]];while(st.length){const [x,p]=st.pop();sub.push(x);m.adj[x].forEach(e=>{if(e.to!==p&&!set.has(e.to))st.push([e.to,x])})}
+  if(sub.some(x=>set.has(x)))return null;
+  if(sub.length===1)return o0===1?"metil":o0===2?"metiliden":null;
+  if(o0!==1)return null;
+  const ch=m.adj[r].filter(e=>e.to!==c);
+  if(sub.length===2){const o1=ch[0].o;return o1===1?"etil":o1===2?"etenil":o1===3?"etinil":null}
+  if(sub.length===3&&sub.every(x=>m.adj[x].every(e=>e.o===1))){if(ch.length===2)return "isopropil";if(ch.length===1&&m.adj[ch[0].to].length===2)return "propil"}
+  return null}
+const cmpList=(a,b)=>{for(let i=0;i<Math.min(a.length,b.length);i++)if(a[i]!==b[i])return a[i]-b[i];return a.length-b.length};
+// Numeración: insaturaciones, luego dobles, luego radicales, luego orden alfabético
+function evalNumO(m,order,closed){const L=order.length;const set=new Set(order);const ins=[],dob=[],tri=[],subs=[];
+  for(let k=0;k<(closed?L:L-1);k++){const o=bo(m,order[k],order[(k+1)%L]);if(o>1){ins.push(k+1);(o===2?dob:tri).push(k+1)}}
+  let ok=true;order.forEach((a,k)=>m.adj[a].forEach(e=>{if(!set.has(e.to)){const t=ramaTipo(m,a,e.to,set);if(!t)ok=false;subs.push({t,loc:k+1})}}));
+  const sl=subs.map(s=>s.loc).sort((x,y)=>x-y);const alpha=subs.slice().sort((x,y)=>x.t<y.t?-1:x.t>y.t?1:x.loc-y.loc).map(s=>s.loc);
+  return {order,ins,dob,tri,subs,sl,alpha,ok}}
+const betterNum=(A,B)=>cmpList(A.ins,B.ins)||cmpList(A.dob,B.dob)||cmpList(A.sl,B.sl)||cmpList(A.alpha,B.alpha);
+function pathBetween(m,a,b){const prev=new Array(m.n).fill(-1);prev[a]=a;const q=[a];while(q.length){const x=q.shift();if(x===b)break;m.adj[x].forEach(e=>{if(prev[e.to]<0){prev[e.to]=x;q.push(e.to)}})}
+  const p=[b];while(p[p.length-1]!==a)p.push(prev[p[p.length-1]]);return p.reverse()}
+function principal(m){
+  if(m.ring){const R=m.ring,n=R.length;let best=null;for(let s=0;s<n;s++)for(const d of [1,-1]){const order=Array.from({length:n},(_,k)=>R[((s+d*k)%n+n)%n]);const E=evalNumO(m,order,true);if(!best||betterNum(E,best)<0)best=E}return best}
+  if(m.n===1)return evalNumO(m,[0],false);
+  const leaves=[...Array(m.n).keys()].filter(a=>m.adj[a].length===1);let cands=[];
+  for(let i=0;i<leaves.length;i++)for(let j=i+1;j<leaves.length;j++){const p=pathBetween(m,leaves[i],leaves[j]);const set=new Set(p);
+    let ins=0,dob=0,br=0;for(let k=0;k<p.length-1;k++){const o=bo(m,p[k],p[k+1]);if(o>1)ins++;if(o===2)dob++}p.forEach(a=>m.adj[a].forEach(e=>{if(!set.has(e.to))br++}));
+    cands.push({p,key:[p.length,ins,dob,br]})}
+  cands.sort((A,B)=>{for(let k=0;k<4;k++)if(A.key[k]!==B.key[k])return B.key[k]-A.key[k];return 0});
+  const top=cands.filter(c=>c.key.every((v,k)=>v===cands[0].key[k]));let best=null;
+  top.forEach(c=>[c.p,c.p.slice().reverse()].forEach(order=>{const E=evalNumO(m,order,false);if(!best||betterNum(E,best)<0)best=E}));best.tied=top.length;return best}
+const NOMR={metil:"metil",etil:"etil",propil:"propil",isopropil:"isopropil",etenil:"etenil",etinil:"etinil",metiliden:"metiliden"};
+function nombreDe(E,closed,vinil){const L=E.order.length;const groups={};E.subs.forEach(s=>{const k=vinil&&s.t==="etenil"?"vinil":s.t;(groups[k]=groups[k]||[]).push(s.loc)});
+  const keys=Object.keys(groups).sort();const nsub=E.subs.length;
+  const omitSub=closed&&nsub===1&&!E.ins.length;
+  const subsTxt=keys.map(k=>{const l=groups[k].sort((a,b)=>a-b);return (omitSub?"":l.join(",")+"-")+(l.length>1?PREN[l.length]:"")+k}).join("-");
+  const d=E.dob,t=E.tri;let root=RAIZ[L];const A=(d.length>1||(d.length===0&&t.length>1))?"a":"";
+  const omitIns=(!closed&&(L===2||(L===3&&E.ins.length===1)))||(closed&&E.ins.length===1);
+  const mul=n=>n>1?PREN[n]:"";let tail;
+  if(!d.length&&!t.length)tail="ano";
+  else if(omitIns)tail=d.length?"eno":"ino";
+  else if(d.length&&!t.length)tail=A+"-"+d.join(",")+"-"+mul(d.length)+"eno";
+  else if(t.length&&!d.length)tail=A+"-"+t.join(",")+"-"+mul(t.length)+"ino";
+  else tail=A+"-"+d.join(",")+"-"+mul(d.length)+"en-"+t.join(",")+"-"+mul(t.length)+"ino";
+  return subsTxt+(closed?"ciclo":"")+root+tail}
+function nombrar(m){const E=principal(m);if(!E||!E.ok)return null;const closed=!!m.ring;const name=nombreDe(E,closed,false);const alts=[name];
+  if(E.subs.some(s=>s.t==="etenil"))alts.push(nombreDe(E,closed,true));
+  if(!closed&&!E.ins.length&&E.order.length<=4&&E.subs.length)alts.push(name.replace(/[\d,]+-/g,""));
+  if(!closed&&E.order.length<=3&&E.ins.length===1)alts.push(nombreDe({...E},closed,false).replace(/(prop|et)(e|i)no$/,(x,r,v)=>r+"-1-"+v+"no"));
+  return {name,alts:[...new Set(alts)],E,formula:formulaMol(m)}}
+function formulaMol(m){let H=0;for(let a=0;a<m.n;a++)H+=hCount(m,a);return {C:m.n,H}}
+
+/* ---- Leer un nombre (para comprobar el algoritmo con las soluciones del profesor) ---- */
+const RAMAS={metiliden:[1,2],metil:[1,1],etil:[2,"etil"],etenil:[2,"etenil"],vinil:[2,"etenil"],etinil:[2,"etinil"],isopropil:[3,"iso"],propil:[3,"pro"]};
+function attachRama(m,c,t){if(t==="metil"){const x=addC(m);bond(m,c,x,1)}else if(t==="metiliden"){const x=addC(m);bond(m,c,x,2)}
+  else if(t==="etil"||t==="etenil"||t==="vinil"||t==="etinil"){const x=addC(m),y=addC(m);bond(m,c,x,1);bond(m,x,y,t==="etil"?1:t==="etinil"?3:2)}
+  else if(t==="propil"){const x=addC(m),y=addC(m),z=addC(m);bond(m,c,x);bond(m,x,y);bond(m,y,z)}
+  else if(t==="isopropil"){const x=addC(m),y=addC(m),z=addC(m);bond(m,c,x);bond(m,x,y);bond(m,x,z)}}
+function leerNombre(nm){nm=sinTildeO(nm.toLowerCase()).replace(/\s+/g,"").replace(/,-/g,"-");
+  const roots=RAIZ.map((r,i)=>[r,i]).filter(x=>x[1]).sort((a,b)=>b[0].length-a[0].length);
+  const tailRe=/^(a)?(?:-([\d,]+)-)?(?:(di|tri|tetra)?en(o|-([\d,]+)-(di|tri)?ino))?$|^(a)?(?:-([\d,]+)-)?(di|tri)?ino$|^ano$/;
+  for(let i=0;i<nm.length;i++){let rest=nm.slice(i),cyc=false;if(rest.startsWith("ciclo")){cyc=true;rest=rest.slice(5)}
+    for(const [r,L] of roots){if(!rest.startsWith(r))continue;const tail=rest.slice(r.length);
+      const T=parseTail(tail);if(!T)continue;const S=parseSubs(nm.slice(0,i));if(!S)continue;
+      const m=newMol();for(let k=0;k<L;k++)addC(m);const main=[...Array(L).keys()];
+      for(let k=0;k<L-1;k++)bond(m,k,k+1,1);if(cyc){bond(m,L-1,0,1);m.ring=main.slice()}
+      const setB=(loc,o)=>{const a=loc-1,b=loc%L;m.adj[a].find(e=>e.to===b).o=o;m.adj[b].find(e=>e.to===a).o=o};
+      (T.d.length||T.t.length)&&(T.d.length?T.d:[]).forEach(l=>setB(l,2));T.t.forEach(l=>setB(l,3));
+      S.forEach(s=>s.locs.forEach(l=>attachRama(m,l-1,s.t)));return m}}return null}
+function sinTildeO(s){return s.normalize("NFD").replace(/[̀-ͯ]/g,"")}
+function parseTail(t){if(t==="ano")return {d:[],t:[]};let m;
+  if(m=t.match(/^a?-([\d,]+)-(?:di|tri|tetra)?en-([\d,]+)-(?:di|tri)?ino$/))return {d:m[1].split(",").map(Number),t:m[2].split(",").map(Number)};
+  if(m=t.match(/^a?-([\d,]+)-(?:di|tri|tetra)?eno$/))return {d:m[1].split(",").map(Number),t:[]};
+  if(m=t.match(/^a?-([\d,]+)-(?:di|tri|tetra)?ino$/))return {d:[],t:m[1].split(",").map(Number)};
+  if(t==="eno")return {d:[1],t:[]};if(t==="ino")return {d:[],t:[1]};return null}
+function parseSubs(s){if(!s)return [];const out=[];const parts=s.split(/-(?=[a-z])/);let i=0;const toks=s.match(/(\d[\d,]*-)?(di|tri|tetra)?(metiliden|metil|etenil|vinil|etinil|etil|isopropil|propil)/g);
+  if(!toks||toks.join("-").replace(/--/g,"-")!==s.replace(/-$/,""))return null;
+  for(const tk of toks){const mm=tk.match(/^(?:([\d,]+)-)?(di|tri|tetra)?(.*)$/);const k=mm[2]?PREN.indexOf(mm[2]):1;const locs=mm[1]?mm[1].split(",").map(Number):Array(k).fill(2);out.push({t:mm[3],locs})}
+  return out}
+
+/* ---- Dibujo de la fórmula semidesarrollada ---- */
+const LBL=(m,a)=>{const h=hCount(m,a);return "C"+(h?("H"+(h>1?h:"")):"")};
+const BSYM={1:"-",2:"=",3:"≡"};
+const RAMATXT={metil:["CH3"],etil:["CH2-CH3"],propil:["CH2-CH2-CH3"],etenil:["CH=CH2"],etinil:["C≡CH"],isopropil:["CH-CH3","|","CH3"],metiliden:["CH2"]};
+function dibujar(m,E,opt={}){if(m.ring)return dibujarCiclo(m,E,opt);
+  const order=opt.rev?E.order.slice().reverse():E.order;const L=order.length;const set=new Set(order);
+  const rows={};const put=(r,c,txt)=>{rows[r]=rows[r]||[];for(let k=0;k<txt.length;k++){if(rows[r][c+k]&&rows[r][c+k]!==" ")return false}for(let k=0;k<txt.length;k++)rows[r][c+k]=txt[k];return true};
+  const free=(r,c,len)=>!(rows[r]||[]).slice(Math.max(0,c),c+len).some(ch=>ch&&ch!==" ");
+  const SUP="⁰¹²³⁴⁵⁶⁷⁸⁹";const sup=n=>String(n).split("").map(d=>SUP[d]).join("");
+  let x=0;const xs=[];order.forEach((a,k)=>{const pre=opt.num?sup(opt.rev?L-k:k+1):"";x+=pre.length;xs.push(x);if(pre)put(0,x-pre.length,pre);const lb=LBL(m,a);put(0,x,lb);x+=lb.length;if(k<L-1){put(0,x,BSYM[bo(m,a,order[k+1])]);x+=1}});
+  const ramas=[];order.forEach((a,k)=>m.adj[a].forEach(e=>{if(!set.has(e.to))ramas.push({k,t:ramaTipo(m,a,e.to,set),o:e.o})}));
+  const usedUp={},usedDown={};
+  for(const R of ramas){const lines=RAMATXT[R.t];const c=xs[R.k];const tryDir=dir=>{const rs=[dir,2*dir,3*dir,4*dir];const len=Math.max(...lines.map(l=>l.length));
+      if(!free(rs[0],c-1,3)||!free(rs[1],c-1,len+2)||(lines.length>1&&(!free(rs[2],c-1,3)||!free(rs[3],c-1,5))))return false;
+      put(rs[0],c,R.o===2?"‖":"|");put(rs[1],c,lines[0]);if(lines.length>1){put(rs[2],c,lines[1]);put(rs[3],c,lines[2])}return true};
+    const first=(usedDown[R.k]?-1:1);if(!tryDir(first)&&!tryDir(-first))return null;(first===1?usedDown:usedUp)[R.k]=1}
+  const ks=Object.keys(rows).map(Number).sort((a,b)=>a-b);const w=Math.max(...ks.map(r=>rows[r].length));
+  const txt=ks.map(r=>Array.from({length:w},(_,c)=>rows[r][c]||" ").join("").replace(/\s+$/,""));
+  return {pre:txt.join("\n"),html:`<pre class="mol">${txt.map(l=>l.replace(/[&<>]/g,s=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[s])).replace(/(H)(\d)/g,"$1<sub>$2</sub>")).join("\n")}</pre>`}}
+function dibujarCiclo(m,E,opt){const order=E.order;const n=order.length;const R=52,cx=170,cy=116,W=340,Hh=232;const ang=k=>-Math.PI/2+2*Math.PI*k/n+(opt.rot||0);
+  const P=order.map((a,k)=>[cx+R*Math.cos(ang(k)),cy+R*Math.sin(ang(k))]);let s=`<svg class="molc" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Fórmula del ciclo">`;
+  for(let k=0;k<n;k++){const a=P[k],b=P[(k+1)%n];s+=`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" class="mb"/>`;
+    const o=bo(m,order[k],order[(k+1)%n]);if(o>1){const f=.78;const a2=[cx+(a[0]-cx)*f,cy+(a[1]-cy)*f],b2=[cx+(b[0]-cx)*f,cy+(b[1]-cy)*f];const sh=.12;const A=[a2[0]+(b2[0]-a2[0])*sh,a2[1]+(b2[1]-a2[1])*sh],B=[b2[0]+(a2[0]-b2[0])*sh,b2[1]+(a2[1]-b2[1])*sh];s+=`<line x1="${A[0].toFixed(1)}" y1="${A[1].toFixed(1)}" x2="${B[0].toFixed(1)}" y2="${B[1].toFixed(1)}" class="mb"/>`}}
+  const set=new Set(order);order.forEach((a,k)=>{const rs=m.adj[a].filter(e=>!set.has(e.to));rs.forEach((e,j)=>{const t=ramaTipo(m,a,e.to,set);const da=rs.length>1?(j?.55:-.55):0;const an=ang(k)+da;
+    const p0=[cx+R*Math.cos(an),cy+R*Math.sin(an)],p1=[cx+(R+22)*Math.cos(an),cy+(R+22)*Math.sin(an)];const tx=[cx+(R+28)*Math.cos(an)+(Math.cos(an)>.3?2:Math.cos(an)<-.3?-2:0),cy+(R+28)*Math.sin(an)+(Math.sin(an)>.3?12:Math.sin(an)<-.3?-2:5)];
+    s+=`<line x1="${P[k][0].toFixed(1)}" y1="${P[k][1].toFixed(1)}" x2="${p1[0].toFixed(1)}" y2="${p1[1].toFixed(1)}" class="mb"/>`;const lbl=(t==="isopropil"?"CH(CH3)2":(RAMATXT[t]||["?"])[0]).replace(/([H)])(\d)/g,"$1<tspan dy='4' font-size='10'>$2</tspan><tspan dy='-4'></tspan>");
+    s+=`<text x="${tx[0].toFixed(1)}" y="${tx[1].toFixed(1)}" class="ml" text-anchor="${Math.cos(an)>.3?"start":Math.cos(an)<-.3?"end":"middle"}">${lbl}</text>`;
+    if(t==="isopropil"){/* rama larga: se indica con texto */}})});
+  if(opt.num)order.forEach((a,k)=>{const q=[cx+(R-14)*Math.cos(ang(k)),cy+(R-14)*Math.sin(ang(k))+4];s+=`<text x="${q[0].toFixed(1)}" y="${q[1].toFixed(1)}" class="mn" text-anchor="middle">${k+1}</text>`});
+  return {html:s+"</svg>",pre:null}}
+
+/* ---- Generador de moléculas ---- */
+const rndI=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pickO=a=>a[Math.floor(Math.random()*a.length)];
+function molAzar(tipo){for(let tries=0;tries<400;tries++){const m=newMol();let L,cyc=false;
+    if(tipo==="ciclo"){cyc=true;L=rndI(3,8)}else L=rndI(4,tipo==="alcano"?9:10);
+    for(let k=0;k<L;k++)addC(m);for(let k=0;k<L-1;k++)bond(m,k,k+1);if(cyc){bond(m,L-1,0);m.ring=[...Array(L).keys()]}
+    const setB=(a,b,o)=>{m.adj[a].find(e=>e.to===b).o=o;m.adj[b].find(e=>e.to===a).o=o};
+    const nd=tipo==="alqueno"?rndI(1,2):tipo==="enino"?rndI(1,2):tipo==="ciclo"?rndI(0,Math.min(2,Math.floor(L/3))):0;const nt=tipo==="alquino"?rndI(1,2):tipo==="enino"?rndI(1,2):0;
+    const pos=[...Array(cyc?L:L-1).keys()];const used=new Set();
+    const placeIns=(o)=>{for(let t=0;t<20;t++){const k=pickO(pos);if(used.has(k)||used.has(k-1)||used.has(k+1))continue;used.add(k);setB(k,(k+1)%L,o);return true}return false};
+    let fine=true;for(let i=0;i<nd;i++)fine=fine&&placeIns(2);for(let i=0;i<nt;i++)fine=fine&&placeIns(3);if(!fine)continue;
+    const nsub=tipo==="ciclo"?rndI(L===3?1:0,Math.min(3,L-1)):rndI(tipo==="alcano"?1:0,3);
+    const tiposR=tipo==="ciclo"?["metil","metil","etil","propil","isopropil"]:["metil","metil","metil","etil","etil","propil","isopropil","etenil","etinil","metiliden"];
+    for(let i=0;i<nsub;i++){const c=cyc?rndI(0,L-1):rndI(1,L-2);const t=pickO(tiposR);attachRama(m,c,t)}
+    if(!valOk(m))continue;const N=nombrar(m);if(!N)continue;
+    if(tipo==="ciclo"&&nsub===0&&N.E.ins.length===0&&Math.random()<.5)continue;
+    const D=dibujar(m,N.E,{rev:!m.ring&&Math.random()<.5,rot:0});if(!D)continue;
+    // que el tipo que se pide se cumpla con la cadena principal elegida
+    const d=N.E.dob.length,t=N.E.tri.length;if(tipo==="alcano"&&(d||t))continue;if(tipo==="alqueno"&&(!d||t))continue;if(tipo==="alquino"&&(d||!t))continue;if(tipo==="enino"&&(!d||!t))continue;
+    if(N.E.order.length>12)continue;return {m,N,D}}return null}
+const TIPO_TXT={alcano:"alcano",alqueno:"alqueno",alquino:"alquino",enino:"hidrocarburo con dobles y triples enlaces",ciclo:"hidrocarburo cíclico"};
+function pasosOrg(m,N){const E=N.E,closed=!!m.ring,L=E.order.length;const P=[];const D=dibujar(m,E,{num:true})||dibujar(m,E,{num:true,rev:true})||{html:"",pre:""};
+  if(closed)P.push(`**Cadena principal:** el ciclo, de ${L} carbonos → «ciclo${RAIZ[L]}…». En los ciclos, el ciclo es siempre la cadena principal.`);
+  else P.push(`**Cadena principal:** la más larga, de ${L} carbonos${(N.E.tied||1)>1?" (hay varias igual de largas: se elige la que tiene más dobles y triples enlaces y, si sigue el empate, más radicales)":""}${E.ins.length?`, que contiene ${E.dob.length&&E.tri.length?"los dobles y triples enlaces":E.dob.length>1?"los dobles enlaces":E.dob.length?"el doble enlace":E.tri.length>1?"los triples enlaces":"el triple enlace"}`:""}.`);
+  if(D.html)P.push({html:D.html.replace('class="mol"','class="mol num"'),txt:"Numeración: "+(D.pre||"ciclo numerado")});
+  P.push(E.ins.length?`**Numeración:** desde el extremo que da los números más bajos a ${E.dob.length&&E.tri.length?"las insaturaciones (dobles o triples; si empatan, a los dobles)":E.dob.length?"los dobles enlaces":"los triples enlaces"}: ${E.dob.length?`doble${E.dob.length>1?"s":""} en ${E.dob.join(", ")}`:""}${E.dob.length&&E.tri.length?"; ":""}${E.tri.length?`triple${E.tri.length>1?"s":""} en ${E.tri.join(", ")}`:""}.`
+    :E.subs.length?`**Numeración:** desde el extremo que da los números más bajos a los radicales: ${E.sl.join(", ")}.`:"Sin radicales ni insaturaciones: no hace falta numerar.");
+  if(E.subs.length)P.push(`**Radicales:** ${E.subs.slice().sort((a,b)=>a.loc-b.loc).map(s=>`${s.t} en el ${s.loc}`).join(", ")}. Se escriben por orden alfabético${E.subs.length>1?" (sin contar di-, tri-…)":""}, con «di», «tri» si se repiten.`);
+  P.push(`Nombre: **${N.name}**${N.alts.length>1?` (también vale: ${N.alts.slice(1).join(", ")})`:""}.`);return P}
+function normOrg(s){return sinTildeO(String(s).toLowerCase()).replace(/\s+/g,"").replace(/[–—]/g,"-")}
+function g_nomOrg(o={}){const tipo=o.t||pickO(["alcano","alcano","alqueno","alqueno","alquino","enino","ciclo"]);const G=molAzar(tipo);if(!G)return g_nomOrg(o);const {m,N,D}=G;
+  return {enun:"Nombra este hidrocarburo:",html:D.html,tipo:"orgname",ans:N.alts,ansTex:"\\text{"+N.name+"}",pista:"1) Busca la cadena más larga (en los ciclos, el ciclo). 2) Numera para que las insaturaciones (y luego los radicales) tengan los números más bajos. 3) Radicales por orden alfabético, y la cadena al final.",
+    pasos:pasosOrg(m,N),mol:m,clase:TIPO_TXT[tipo]}}
+function mutar(m0){const m=JSON.parse(JSON.stringify(m0));const N=nombrar(m);const E=N.E;const order=E.order,L=order.length,set=new Set(order);const kind=pickO(["moverRama","moverIns","cambiarRama","alargar"]);
+  if(kind==="alargar"&&!m.ring){const end=order[L-1];if(hCount(m,end)<1)return null;const x=addC(m);bond(m,end,x);return m}
+  if(kind==="moverIns"&&E.ins.length){const k=E.ins[0]-1;const a=order[k],b=order[(k+1)%L];const o=bo(m,a,b);const k2=(k+pickO([1,-1,2])+L)%L;if(!m.ring&&k2>=L-1)return null;const c=order[k2],d=order[(k2+1)%L];if(bo(m,c,d)!==1)return null;
+    m.adj[a].find(e=>e.to===b).o=1;m.adj[b].find(e=>e.to===a).o=1;m.adj[c].find(e=>e.to===d).o=o;m.adj[d].find(e=>e.to===c).o=o;return m}
+  // mover o cambiar una rama: quitarla y volver a ponerla
+  const ram=[];order.forEach((a,k)=>m.adj[a].forEach(e=>{if(!set.has(e.to))ram.push({a,r:e.to,t:ramaTipo(m,a,e.to,set)})}));if(!ram.length)return null;const R=pickO(ram);
+  const rebuild=newMol();// reconstruir sin esa rama
+  const sub=new Set();const st=[R.r];while(st.length){const x=st.pop();sub.add(x);m.adj[x].forEach(e=>{if(e.to!==R.a&&!sub.has(e.to))st.push(e.to)})}
+  const map={};for(let a=0;a<m.n;a++)if(!sub.has(a))map[a]=addC(rebuild);for(let a=0;a<m.n;a++)if(!sub.has(a))m.adj[a].forEach(e=>{if(!sub.has(e.to)&&a<e.to)bond(rebuild,map[a],map[e.to],e.o)});
+  if(m.ring)rebuild.ring=m.ring.map(a=>map[a]);
+  const target=kind==="cambiarRama"?map[R.a]:map[pickO(order.filter(a=>a!==R.a&&(m.ring||(a!==order[0]&&a!==order[L-1]))))];if(target==null)return null;
+  const t=kind==="cambiarRama"?pickO(["metil","etil","propil","isopropil"].filter(x=>x!==R.t)):R.t;attachRama(rebuild,target,t);return rebuild}
+function g_formOrg(o={}){const tipo=o.t||pickO(["alcano","alqueno","alquino","enino","ciclo"]);const G=molAzar(tipo);if(!G)return g_formOrg(o);return formOrgMC(G.m)||g_formOrg(o)}
+function formOrgMC(m){const N=nombrar(m);const D=dibujar(m,N.E,{})||dibujar(m,N.E,{rev:true});
+  const opts=[{html:D.html,ok:true,nm:N.name}];let guard=0;while(opts.length<4&&guard++<200){const mm=mutar(m);if(!mm||!valOk(mm))continue;const NN=nombrar(mm);if(!NN||opts.some(x=>x.nm===NN.name))continue;const DD=dibujar(mm,NN.E,{rev:Math.random()<.5});if(!DD)continue;opts.push({html:DD.html,ok:false,nm:NN.name})}
+  if(opts.length<3)return null;
+  return {enun:`¿Qué fórmula corresponde a **${N.name}**?`,tipo:"mc",opts:opts.sort(()=>Math.random()-.5),pista:"Dibuja tú primero la cadena principal con sus carbonos numerados, coloca los dobles/triples enlaces y después los radicales. Luego compara.",
+    pasos:[`La cadena principal tiene ${N.E.order.length} carbonos («${RAIZ[N.E.order.length]}»)${N.E.ins.length?`, con ${N.E.dob.length?`doble en ${N.E.dob.join(", ")}`:""}${N.E.dob.length&&N.E.tri.length?" y ":""}${N.E.tri.length?`triple en ${N.E.tri.join(", ")}`:""}`:""}.`,...pasosOrg(m,N).slice(1),...opts.filter(x=>!x.ok).map(x=>`La opción con ${x.nm} no vale: ese es otro compuesto.`)],mol:m}}
+function g_nomOrgMC(o={}){const G=molAzar(o.t||pickO(["alcano","alqueno","alquino","enino","ciclo"]));if(!G)return g_nomOrgMC(o);const {m,N,D}=G;const E=N.E;const L=E.order.length;
+  const wrong=new Set();const rev=evalNumO(m,E.order.slice().reverse(),!!m.ring);if(rev.ok){const w=nombreDe(rev,!!m.ring,false);if(w!==N.name)wrong.add(w)}
+  const groups=N.name.split("-");if(E.subs.length>1){const subs=[...new Set(E.subs.map(s=>s.t))];if(subs.length>1){const sw=N.name.replace(new RegExp(subs[0]),"#").replace(new RegExp(subs[1]),subs[0]).replace("#",subs[1]);if(sw!==N.name)wrong.add(sw)}}
+  if(E.dob.length>1)wrong.add(N.name.replace(RAIZ[L]+"a-",RAIZ[L]+"-"));
+  if(!m.ring){wrong.add(N.name.replace(new RegExp(RAIZ[L]+"(?=a?[-a])"),RAIZ[L+1]||RAIZ[L-1]))}
+  for(let i=0;i<20&&wrong.size<3;i++){const mm=mutar(m);if(!mm||!valOk(mm))continue;const NN=nombrar(mm);if(NN&&NN.name!==N.name)wrong.add(NN.name)}
+  const opts=[N.name,...[...wrong].filter(w=>w!==N.name&&!N.alts.includes(w)).slice(0,3)];if(opts.length<3)return g_nomOrgMC(o);
+  return {enun:"¿Cuál es el nombre correcto?",html:D.html,tipo:"mc",opts:opts.sort(()=>Math.random()-.5).map(t=>({tex:"\\text{"+t+"}",ok:t===N.name})),pista:"Comprueba tres cosas: la cadena más larga, la numeración (números más bajos) y el orden alfabético de los radicales.",pasos:pasosOrg(m,N),mol:m}}
+function nomOrgFrom(m,enun){const N=nombrar(m);const D=dibujar(m,N.E,{})||dibujar(m,N.E,{rev:true});
+  return {enun:enun||"Nombra este hidrocarburo:",html:D.html,tipo:"orgname",ans:N.alts,ansTex:"\\text{"+N.name+"}",pista:"1) Busca la cadena más larga (en los ciclos, el ciclo). 2) Numera para que las insaturaciones (y luego los radicales) tengan los números más bajos. 3) Radicales por orden alfabético, y la cadena al final.",pasos:pasosOrg(m,N)}}
+if(typeof module!=="undefined")module.exports={formOrgMC,nomOrgFrom,newMol,addC,bond,nombrar,leerNombre,dibujar,molAzar,g_nomOrg,g_formOrg,g_nomOrgMC,normOrg,principal,formulaMol,RAIZ};
+
+/* ===== FyQ · Ajuste de reacciones ===== */
+// Especie: {parts, name}. Elementos sueltos y moléculas diatómicas
+const EL1=s=>({parts:[{s,n:1}],name:elName(s)});
+const DIAT={H:"hidrógeno",O:"oxígeno",N:"nitrógeno",Cl:"cloro",Br:"bromo",I:"yodo",F:"flúor"};
+const EL2=s=>({parts:[{s,n:2}],name:DIAT[s]});
+const SP=c=>({parts:c.parts,name:(c.n.tradicional||c.n.romanos||c.n.acuosa||c.n.sustitucion||c.n.prefijos)[0]});
+const AGUA={parts:[{s:"H",n:2},{s:"O",n:1}],name:"agua"};
+const CO2={parts:[{s:"C",n:1},{s:"O",n:2}],name:"dióxido de carbono"};
+const ACID=f=>ACIDOS.find(a=>fstr(acidParts(a))===f);
+// Ajuste: espacio nulo de la matriz de átomos (fracciones exactas)
+function fr(n,d=1){if(d<0){n=-n;d=-d}const g=gcdI(n,d);return [n/g,d/g]}
+const fsub=(a,b)=>fr(a[0]*b[1]-b[0]*a[1],a[1]*b[1]),fmul=(a,b)=>fr(a[0]*b[0],a[1]*b[1]),fdiv=(a,b)=>fr(a[0]*b[1],a[1]*b[0]);
+function ajustar(R,P){const sp=[...R,...P];const els=[...new Set(sp.flatMap(s=>Object.keys(composicion(s.parts))))];const n=sp.length;
+  const M=els.map(e=>sp.map((s,j)=>fr((composicion(s.parts)[e]||0)*(j<R.length?1:-1))));
+  // RREF
+  let row=0;const piv=[];for(let col=0;col<n&&row<M.length;col++){let p=row;while(p<M.length&&M[p][col][0]===0)p++;if(p===M.length)continue;[M[row],M[p]]=[M[p],M[row]];
+    const pv=M[row][col];M[row]=M[row].map(x=>fdiv(x,pv));for(let r=0;r<M.length;r++)if(r!==row&&M[r][col][0]!==0){const f=M[r][col];M[r]=M[r].map((x,j)=>fsub(x,fmul(f,M[row][j])))}piv.push(col);row++}
+  const free=[...Array(n).keys()].filter(c=>!piv.includes(c));if(free.length!==1)return null;const fcol=free[0];
+  const x=Array(n).fill(null);x[fcol]=fr(1);piv.forEach((c,r)=>{x[c]=fr(-M[r][fcol][0],M[r][fcol][1])});
+  const L=x.reduce((l,v)=>l*v[1]/gcdI(l,v[1]),1);let ints=x.map(v=>v[0]*L/v[1]);const g=ints.reduce((a,b)=>gcdI(a,b));ints=ints.map(v=>v/g);if(ints.some(v=>v<=0))return null;return ints}
+const eqTex=(R,P,co)=>{const t=(s,c)=>(c&&c>1?c+"\\,":"")+ftex(s.parts);return R.map((s,i)=>t(s,co&&co[i])).join("+")+"\\;\\longrightarrow\\;"+P.map((s,i)=>t(s,co&&co[R.length+i])).join("+")};
+// Tablas de átomos para la comprobación
+function tablaAtomos(R,P,co){const sp=[...R,...P];const els=[...new Set(sp.flatMap(s=>Object.keys(composicion(s.parts))))].sort((a,b)=>(MET[b]?1:0)-(MET[a]?1:0)||(a==="O")-(b==="O")||(a==="H")-(b==="H"));
+  const cnt=(L,off)=>e=>L.reduce((t,s,i)=>t+(composicion(s.parts)[e]||0)*co[off+i],0);const iz=cnt(R,0),de=cnt(P,R.length);
+  return {html:`<table class="sgn"><tr><th>Átomo</th>${els.map(e=>`<td><b>${e}</b></td>`).join("")}</tr><tr><th>Reactivos</th>${els.map(e=>`<td>${iz(e)}</td>`).join("")}</tr><tr><th>Productos</th>${els.map(e=>`<td>${de(e)}</td>`).join("")}</tr></table>`,
+    txt:"Átomos: "+els.map(e=>`${e}: ${iz(e)} a la izquierda y ${de(e)} a la derecha`).join("; ")}}
+const ORDEN_TXT="Se ajusta por tanteo: primero los metales, después los no metales distintos de H y O, luego el hidrógeno y por último el oxígeno. Si sale una fracción, se multiplica toda la ecuación para quitarla.";
+// Hidrocarburos para la combustión
+const HC=[["metano",1,4],["etano",2,6],["propano",3,8],["butano",4,10],["pentano",5,12],["hexano",6,14],["octano",8,18],["eteno",2,4],["propeno",3,6],["but-1-eno",4,8],["pent-1-eno",5,10],["etino",2,2],["propino",3,4],["but-1-ino",4,6],["benceno",6,6]];
+function reaccionAzar(tipo){const t=tipo||pickR(["sintesis","sintesis","descomp","combustion","combustion","neutral","neutral","desplaz","doble"]);
+  if(t==="sintesis"){const k=pickR(["MO","MX","HX","agua","NH3","oxac","hidrox","nmo"]);
+    if(k==="MO"){const M=pickR(["Na","K","Li","Mg","Ca","Al","Zn","Fe","Cu"]);const v=pickR(metPos(M));const c=cOxido(M,v);return {t,txt:`Síntesis del ${c.n.romanos[0]} a partir de sus elementos.`,R:[EL1(M),EL2("O")],P:[SP(c)]}}
+    if(k==="MX"){const M=pickR(["Na","K","Li","Mg","Ca","Al","Fe","Zn"]);const v=pickR(metPos(M));const X=pickR(["Cl","Br","I","F","S"]);const c=cSalBin(M,v,X);return {t,txt:`Síntesis del ${c.n.romanos[0]} a partir de sus elementos.`,R:[EL1(M),X==="S"?EL1("S"):EL2(X)],P:[SP(c)]}}
+    if(k==="HX"){const X=pickR(["Cl","Br","I","F"]);const c=cHaluroH(HAL.findIndex(h=>h[0]===X));return {t,txt:`Síntesis del ${c.n.prefijos[0]} a partir de sus elementos.`,R:[EL2("H"),EL2(X)],P:[{parts:c.parts,name:c.n.prefijos[0]}]}}
+    if(k==="agua")return {t,txt:"Síntesis del agua a partir de sus elementos.",R:[EL2("H"),EL2("O")],P:[AGUA]};
+    if(k==="NH3")return {t,txt:"Síntesis del amoniaco a partir de sus elementos.",R:[EL2("N"),EL2("H")],P:[{parts:[{s:"N",n:1},{s:"H",n:3}],name:"amoniaco"}]};
+    if(k==="nmo"){const [X,v]=pickR([["C",4],["C",2],["S",4],["S",6],["N",5],["P",5],["N",3]]);const c=cOxido(X,v);const nm=fstr(c.parts)==="CO"?"monóxido de carbono":c.n.prefijos[0];return {t,txt:`Síntesis del ${nm} a partir de sus elementos.`,R:[X==="N"?EL2("N"):EL1(X),EL2("O")],P:[{parts:c.parts,name:nm}]}}
+    if(k==="oxac"){const A=ACID(pickR(["H2SO4","H2SO3","H2CO3","HNO3","HNO2","H3PO4","HClO4","HClO"]));const ox=["Cl","Br","I"].includes(A.X)?cHaluroO(A.X,A.no):cOxido(A.X,A.no);
+      return {t,txt:`Síntesis del ácido ${A.trad} a partir del ${ox.n.romanos?ox.n.romanos[0]:ox.n.prefijos[0]} y agua.`,R:[{parts:ox.parts,name:ox.n.prefijos[0]},AGUA],P:[{parts:acidParts(A),name:"ácido "+A.trad}]}}
+    const M=pickR(["Na","K","Ca","Ba","Mg","Li"]);const v=metPos(M)[0];return {t,txt:`Síntesis del hidróxido de ${elName(M)} a partir de su óxido y agua.`,R:[SP(cOxido(M,v)),AGUA],P:[SP(cHidroxido(M,v))]}}
+  if(t==="descomp"){const k=pickR(["clorato","H2O2","carbonato","hidrox","NH3","AgX","HgO","agua"]);
+    if(k==="clorato"){const M=pickR(["K","Na"]);return {t,txt:`Descomposición del clorato de ${elName(M)} en cloruro de ${elName(M)} y oxígeno.`,R:[SP(cOxosal(M,1,ACID("HClO3")))],P:[SP(cSalBin(M,1,"Cl")),EL2("O")]}}
+    if(k==="H2O2")return {t,txt:"Descomposición del peróxido de hidrógeno en agua y oxígeno.",R:[{parts:[{s:"H",n:2},{s:"O",n:2}],name:"peróxido de hidrógeno"}],P:[AGUA,EL2("O")]};
+    if(k==="carbonato"){const M=pickR(["Mg","Ca","Ba","Zn"]);return {t,txt:`Descomposición del carbonato de ${elName(M)} en óxido de ${elName(M)} y dióxido de carbono.`,R:[SP(cOxosal(M,2,ACID("H2CO3")))],P:[SP(cOxido(M,2)),CO2]}}
+    if(k==="hidrox"){const [M,v]=pickR([["Cu",2],["Fe",3],["Al",3],["Mg",2],["Ca",2]]);const o=cOxido(M,v),h=cHidroxido(M,v);return {t,txt:`Descomposición del ${h.n.romanos[0]} en ${o.n.romanos[0]} y agua.`,R:[SP(h)],P:[SP(o),AGUA]}}
+    if(k==="NH3")return {t,txt:"Descomposición del amoniaco en sus elementos gaseosos.",R:[{parts:[{s:"N",n:1},{s:"H",n:3}],name:"amoniaco"}],P:[EL2("N"),EL2("H")]};
+    if(k==="AgX"){const X=pickR(["Br","Cl","I"]);const c=cSalBin("Ag",1,X);return {t,txt:`Descomposición del ${c.n.romanos[0]} en sus elementos.`,R:[SP(c)],P:[EL1("Ag"),EL2(X)]}}
+    if(k==="HgO")return {t,txt:"Descomposición del óxido de mercurio(II) en sus elementos.",R:[SP(cOxido("Hg",2))],P:[EL1("Hg"),EL2("O")]};
+    return {t,txt:"Descomposición del agua en sus elementos.",R:[AGUA],P:[EL2("H"),EL2("O")]}}
+  if(t==="combustion"){const [nm,C,H]=pickR(HC);return {t,txt:`Combustión del ${nm}${nm==="benceno"?" (C₆H₆)":""}.`,R:[{parts:[{s:"C",n:C},{s:"H",n:H}],name:nm},EL2("O")],P:[CO2,AGUA]}}
+  if(t==="neutral"){const A=pickR(["HCl","HBr","HI","HF","HNO3","H2SO4","H2CO3","HClO4","H3PO4","HClO3"]);const [M,v]=pickR([["Na",1],["K",1],["Li",1],["Ca",2],["Ba",2],["Mg",2],["Al",3],["Fe",3],["Zn",2]]);
+    const base=cHidroxido(M,v);let acid,sal;if(A.length<=3&&!/O/.test(A)){const X=A.replace("H","");const c=cHaluroH(HAL.findIndex(h=>h[0]===X));acid={parts:c.parts,name:c.n.acuosa[0]};sal=SP(cSalBin(M,v,X))}
+    else{const AA=ACID(A);acid={parts:acidParts(AA),name:"ácido "+AA.trad};sal=SP(cOxosal(M,v,AA))}
+    return {t,txt:`Neutralización del ${acid.name} con ${base.n.romanos[0]}.`,R:[acid,SP(base)],P:[sal,AGUA]}}
+  if(t==="desplaz"){const k=pickR(["acido","acido","agua","sal","hal"]);
+    if(k==="acido"){const [M,v]=pickR([["Zn",2],["Mg",2],["Fe",2],["Al",3],["Ca",2]]);const A=pickR(["HCl","H2SO4"]);const acid=A==="HCl"?{parts:[{s:"H",n:1},{s:"Cl",n:1}],name:"ácido clorhídrico"}:{parts:acidParts(ACID("H2SO4")),name:"ácido sulfúrico"};
+      const sal=A==="HCl"?SP(cSalBin(M,v,"Cl")):SP(cOxosal(M,v,ACID("H2SO4")));return {t,txt:`El ${elName(M)} reacciona con el ${acid.name} produciendo ${sal.name} e hidrógeno.`,R:[EL1(M),acid],P:[sal,EL2("H")]}}
+    if(k==="agua"){const M=pickR(["Na","K","Li"]);return {t,txt:`El ${elName(M)} reacciona con el agua formando hidróxido de ${elName(M)} e hidrógeno.`,R:[EL1(M),AGUA],P:[SP(cHidroxido(M,1)),EL2("H")]}}
+    if(k==="sal"){const [M,v]=pickR([["Fe",2],["Zn",2],["Mg",2],["Al",3]]);const s1=cOxosal("Cu",2,ACID("H2SO4")),s2=cOxosal(M,v,ACID("H2SO4"));return {t,txt:`El ${elName(M)} reacciona con el ${s1.n.tradicional[0]} dando ${s2.n.tradicional[0]} y cobre metálico.`,R:[EL1(M),SP(s1)],P:[SP(s2),EL1("Cu")]}}
+    const [X,Y]=pickR([["Cl","Br"],["Cl","I"],["Br","I"]]);const M=pickR(["K","Na"]);const a=cSalBin(M,1,Y),b=cSalBin(M,1,X);return {t,txt:`El ${DIAT[X]} desplaza al ${DIAT[Y]} del ${a.n.romanos[0]} formando ${b.n.romanos[0]} y ${DIAT[Y]}.`,R:[EL2(X),SP(a)],P:[SP(b),EL2(Y)]}}
+  // doble desplazamiento: AB + CD → AD + CB
+  const CAT=[["Na",1],["K",1],["Ag",1],["Ca",2],["Ba",2],["Pb",2],["Mg",2],["Cu",2],["Fe",3],["Al",3],["Zn",2]];const AN=["Cl","Br","I","S","NO3","SO4","CO3","PO4","OH"];
+  const sal=(M,v,a)=>a==="OH"?cHidroxido(M,v):a.length<=2?cSalBin(M,v,a):cOxosal(M,v,ACID({NO3:"HNO3",SO4:"H2SO4",CO3:"H2CO3",PO4:"H3PO4"}[a]));
+  for(let i=0;i<50;i++){const [A,va]=pickR(CAT),[C,vc]=pickR(CAT);const b=pickR(AN),d=pickR(AN);if(A===C||b===d)continue;if((b==="OH"||d==="OH")&&Math.random()<.7)continue;
+    const s1=sal(A,va,b),s2=sal(C,vc,d),p1=sal(A,va,d),p2=sal(C,vc,b);return {t:"doble",txt:`El ${SP(s1).name} reacciona con el ${SP(s2).name} produciendo ${SP(p1).name} y ${SP(p2).name}.`,R:[SP(s1),SP(s2)],P:[SP(p1),SP(p2)]}}
+  return reaccionAzar("doble")}
+const TIPOR={sintesis:"síntesis",descomp:"descomposición",combustion:"combustión",neutral:"neutralización",desplaz:"desplazamiento",doble:"doble desplazamiento"};
+function g_ajuste(o={}){for(let k=0;k<30;k++){const r=reaccionAzar(o.t);const co=ajustar(r.R,r.P);if(!co||co.some(c=>c>20))continue;const tab=tablaAtomos(r.R,r.P,co);const ini=tablaAtomos(r.R,r.P,co.map(()=>1));
+    const extra=r.t==="combustion"?["En la combustión de un hidrocarburo: ajusta primero el C (con el CO₂), luego el H (con el H₂O) y al final el O (con el O₂). Si el O₂ necesita un número con decimales, multiplica todo por 2."]:r.t==="neutral"?["En la neutralización: ácido + base → sal + agua. Ajusta primero el metal, luego el anión del ácido como un bloque, después el H y por último el O."]:[];
+    return {enun:`${r.txt} Escribe los coeficientes para ajustar la reacción (de ${TIPOR[r.t]}).`,tipo:"reac",escribir:false,R:r.R,P:r.P,ans:co,
+      pista:extra[0]||ORDEN_TXT,pasos:[`Sin ajustar, los átomos no coinciden:`,{html:ini.html,txt:ini.txt},...extra,ORDEN_TXT,`Reacción ajustada: $${eqTex(r.R,r.P,co)}$`,`Comprobación: ahora hay los mismos átomos de cada elemento a los dos lados.`,{html:tab.html,txt:tab.txt}],clase:TIPOR[r.t]}}
+  return g_ajuste({})}
+function g_tipoReac(){const r=reaccionAzar();const ops=Object.values(TIPOR);return {enun:`¿De qué tipo es esta reacción? $${eqTex(r.R,r.P)}$`,tipo:"mc",opts:ops.sort(()=>Math.random()-.5).slice(0,6).map(t=>({tex:"\\text{"+t+"}",ok:t===TIPOR[r.t]})).filter((x,i,a)=>a.some(y=>y.ok)?true:true),
+  pista:"Síntesis: A + B → AB. Descomposición: AB → A + B. Combustión: hidrocarburo + O₂ → CO₂ + H₂O. Neutralización: ácido + base → sal + agua. Desplazamiento: A + BC → AC + B. Doble desplazamiento: AB + CD → AD + CB.",
+  pasos:[`Es una reacción de **${TIPOR[r.t]}**.`,r.txt]}}
+if(typeof module!=="undefined")module.exports={ajustar,reaccionAzar,g_ajuste,g_tipoReac,eqTex};
+
+/* ===== Física y Química: temas, repaso de clase, simulacro y chuleta ===== */
+// Escribir la reacción (fórmulas) y ajustarla, como en la hoja del profesor
+function g_escribeReac(o={}){for(let k=0;k<30;k++){const r=o.r||reaccionAzar(o.t);const co=ajustar(r.R,r.P);if(!co||co.some(c=>c>20))continue;const tab=tablaAtomos(r.R,r.P,co);
+    const extra=r.t==="combustion"?"Combustión de un hidrocarburo: siempre reacciona con O₂ y da CO₂ y H₂O. Ajusta C, luego H y al final O; si sale media molécula de O₂, multiplica todo por 2.":r.t==="neutral"?"Neutralización: ácido + hidróxido → sal + agua.":"";
+    return {enun:`${r.txt} Escribe la fórmula de cada sustancia y ajusta la reacción.`,tipo:"reac",escribir:true,R:r.R,P:r.P,ans:co,
+      pista:"Primero escribe bien cada fórmula (recuerda que H₂, O₂, N₂, F₂, Cl₂, Br₂ e I₂ van de dos en dos). Después ajusta: metales, no metales, H y por último O.",
+      pasos:[`Las fórmulas: ${[...r.R,...r.P].map(s=>`${s.name} → $${ftex(s.parts)}$`).join("; ")}.`,...(r.t==="sintesis"||r.t==="descomp"?["Los gases hidrógeno, oxígeno, nitrógeno, flúor, cloro, bromo y yodo son moléculas de dos átomos: H₂, O₂, N₂, F₂, Cl₂, Br₂, I₂."]:[]),
+        `Sin ajustar: $${eqTex(r.R,r.P)}$`,...(extra?[extra]:[]),ORDEN_TXT,`Ajustada: $${eqTex(r.R,r.P,co)}$`,{html:tab.html,txt:tab.txt}],clase:TIPOR[r.t]}}
+  return g_escribeReac({})}
+const BINC=["oxido","oxidoNM","haluroO","peroxido","hidruroM","hidruroNM","haluroH","salbin","ionM"],TERC=["hidroxido","acido","acido","anion","oxosal","oxosal"];
+Object.assign(TEMAS,{
+  fq_form:{n:"Formular (inorgánica)",b:"Formulación inorgánica",g:o=>g_formular(o),m:"fq"},
+  fq_nom:{n:"Nombrar (inorgánica)",b:"Formulación inorgánica",g:o=>g_nombrar(Object.assign({unica:true},o)),m:"fq"},
+  fq_todas:{n:"Nombrar por todas las nomenclaturas",b:"Formulación inorgánica",g:o=>g_nombrar(Object.assign({todas:true},o)),m:"fq"},
+  fq_clase:{n:"¿Qué tipo de compuesto es?",b:"Formulación inorgánica",g:()=>g_clase(),m:"fq"},
+  fq_orgnom:{n:"Nombrar hidrocarburos",b:"Química del carbono",g:o=>g_nomOrg(o),m:"fq"},
+  fq_orgmc:{n:"Elegir el nombre correcto",b:"Química del carbono",g:o=>g_nomOrgMC(o),m:"fq"},
+  fq_orgform:{n:"Formular hidrocarburos",b:"Química del carbono",g:o=>g_formOrg(o),m:"fq"},
+  fq_ajuste:{n:"Ajustar reacciones",b:"Reacciones químicas",g:o=>g_ajuste(o),m:"fq"},
+  fq_escribe:{n:"Escribir y ajustar reacciones",b:"Reacciones químicas",g:o=>g_escribeReac(o),m:"fq"},
+  fq_tiporeac:{n:"Tipos de reacción",b:"Reacciones químicas",g:()=>g_tipoReac(),m:"fq"}});
+Object.assign(PESO_EXAMEN,{fq_form:3,fq_nom:2,fq_todas:3,fq_clase:1,fq_orgnom:3,fq_orgmc:1,fq_orgform:2,fq_ajuste:2,fq_escribe:2,fq_tiporeac:1});
+const SIM_PLAN_FQ=[["1",[["fq_orgnom"],["fq_orgnom",{t:"ciclo"}],["fq_orgform"],["fq_orgnom",{t:"enino"}]],[.75,.75,.75,.75]],
+  ["2",[["fq_todas",{clases:["oxido","hidruroM","salbin","peroxido","oxidoNM"]}],["fq_todas",{clases:["acido"]}],["fq_todas",{clases:["oxosal"]}],["fq_todas",{clases:["hidroxido","anion","haluroH","hidruroNM"]}]],[.75,.75,.75,.75]],
+  ["3",[["fq_form",{clases:["oxido","peroxido","salbin","haluroO"]}],["fq_form",{clases:["acido"]}],["fq_form",{clases:["oxosal"]}],["fq_form",{clases:["hidroxido","anion","ionM","hidruroM"]}]],[.5,.5,.5,.5]],
+  ["4",[["fq_escribe"],["fq_ajuste",{t:"combustion"}]],[1,1]]];
+
+/* ---- Índice de compuestos que sabe hacer el generador (para el repaso de clase) ---- */
+let IDXC=null;
+function idxComp(){if(IDXC)return IDXC;IDXC={};const add=f=>{try{const c=f();if(c&&c.parts){const k=fstr(c.parts,c.q);if(!IDXC[k])IDXC[k]=c}}catch(e){}};
+  const XS=["F","Cl","Br","I","S","Se","Te","N","P","As","C","Si","B"];
+  METL.forEach(M=>{add(()=>cPeroxido(M));metPos(M).forEach(v=>{add(()=>cPeroxido(M,v));add(()=>cOxido(M,v));add(()=>cHidruroM(M,v));add(()=>cHidroxido(M,v));add(()=>cIonMono(M,v));
+    XS.forEach(X=>add(()=>cSalBin(M,v,X)));ACIDOS.forEach(A=>add(()=>cOxosal(M,v,A)))})});
+  Object.keys(NOM).forEach(X=>{(NOM[X][3]||[]).forEach(v=>add(()=>HALG.includes(X)?cHaluroO(X,v):cOxido(X,v)));add(()=>cIonMono(X))});add(()=>cHaluroO("F",2));
+  HNM.forEach((h,i)=>add(()=>cHidruroNM(i)));HAL.forEach((h,i)=>add(()=>cHaluroH(i)));ACIDOS.forEach(A=>{add(()=>cAcido(A));add(()=>cAnion(A))});return IDXC}
+const fParse=f=>parseFormula(f);
+// Formular un nombre del profesor
+function FQf(id,nombre,formula,o={}){const P=fParse(formula);const c=idxComp()[P.canon];const pasos=o.pasos||(c?pasosFormular(c):[`La fórmula es $${ftex(P.parts,P.q)}$.`]);
+  return {id,tipo:"formula",enun:`Formula: **${nombre}**`,ans:P.canon,ansTex:ftex(P.parts,P.q),pista:"Identifica el tipo de compuesto y el número de oxidación de cada elemento: la suma tiene que dar 0 (o la carga, si es un ion).",pasos,tema:"fq_form",fallo:o.fallo}}
+// Nombrar por todas las nomenclaturas (los nombres del profesor; si el generador conoce el compuesto, también valen sus variantes)
+function FQn(id,formula,nombres,o={}){const P=fParse(formula);const c=idxComp()[P.canon];let fields;
+  if(c){fields=Object.keys(c.n).map(t=>({lab:"N. "+NOMB[t]+":",t:"name",ans:c.n[t].slice()}));
+    nombres.forEach(nm=>{if(!fields.some(f=>nameOk(nm,f.ans))){const f=o.donde&&o.donde[nm]!=null?fields[o.donde[nm]]:null;if(f)f.ans.push(nm);else fields.push({lab:(o.labExtra||"N. de adición")+":",t:"name",ans:[nm]})}});
+    fields.forEach(f=>{const t=nombres.find(nm=>nameOk(nm,f.ans));if(t){f.ans=[t,...f.ans.filter(x=>normName(x)!==normName(t))]}});
+    if(o.solo)fields=fields.filter(f=>nombres.some(nm=>nameOk(nm,f.ans)))}
+  else fields=nombres.map((nm,i)=>({lab:(o.labs?o.labs[i]:"Nombre "+(i+1))+":",t:"name",ans:[nm,...((o.alt||{})[nm]||[])]}));
+  const pasos=o.pasos||(c?Object.keys(c.n).flatMap((t,i)=>i?[`Nomenclatura ${NOMB[t]}: **${c.n[t][0]}**`]:pasosNombrar(c,t)):fields.map(f=>`${f.lab} **${f.ans[0]}**`));
+  return {id,tipo:fields.length>1?"multi":"name",fields:fields.length>1?fields:undefined,ans:fields.length>1?undefined:fields[0].ans,enun:`Nombra $${ftex(P.parts,P.q)}$ por todas las nomenclaturas${fields.length===1?" (solo tiene una)":""}:`,
+    pista:"Primero, qué tipo de compuesto es; después, el número de oxidación de cada elemento (suma 0, o la carga si es un ion).",pasos,tema:"fq_todas",fallo:o.fallo}}
+function FQon(id,nombre){const e=nomOrgFrom(leerNombre(nombre));e.id=id;e.tema="fq_orgnom";return e}
+function FQof(id,nombre){let e=null;for(let i=0;i<20&&!e;i++)e=formOrgMC(leerNombre(nombre));e.id=id;e.tema="fq_orgform";return e}
+// Reacciones de la hoja del profesor: "H2 + O2 = H2O" y los nombres en el mismo orden
+function FQr(id,txt,eq,names,t){const [iz,de]=eq.split("=");const sp=(s,i0)=>s.split("+").map((f,i)=>({parts:fParse(f.trim()).parts,name:names[i0+i]}));const R=sp(iz,0),P=sp(de,R.length);
+  const e=g_escribeReac({r:{t,txt,R,P}});e.id=id;e.enun=txt+" Escribe la fórmula de cada sustancia y ajusta la reacción.";e.tema="fq_escribe";return e}
+function REPASO_FQ_build(){const L=[];const G=g=>L.push({grupo:g});
+  G("Repaso 1ª evaluación · 1. Nombra o formula");
+  L.push(FQon("1·1","4-etil-2,2,4-trimetilhexano"),FQof("1·2","5-isopropil-3-metiloctano"),FQon("1·3","5-etinil-2-metiloct-3-ino"),FQof("1·4","4-metilpent-1-eno"),
+    FQon("1·5","4-etil-1,1,3-trimetilciclohexano"),FQon("1·6","7-etinil-6-propildodec-2-en-4,9-diino"),FQof("1·7","2,6-dimetilciclohepta-1,3-dieno"),FQon("1·8","2-etil-1,6-dimetilcicloocta-1,3,5-trieno"));
+  G("Repaso 1ª evaluación · 2. Nombra por todas las nomenclaturas");
+  [["Pb(OH)4",["Tetrahidróxido de plomo","Hidróxido de plomo(IV)"]],["H3SbO3",["Ácido antimonoso","Trihidrogeno(trioxidoantimonato)","Trihidroxidoantimonio"]],["HClO2",["Ácido cloroso","Hidrogeno(dioxidoclorato)","Hidroxidooxidocloro"]],
+   ["H2Te",["Telururo de dihidrógeno","Ácido telurhídrico"]],["MgO2",["Dióxido de magnesio","Peróxido de magnesio"]],["AsH3",["Trihidruro de arsénico","Arsano"]],["H2SiO3",["Ácido silícico","Dihidrogeno(trioxidosilicato)","Dihidroxidooxidosilicio"]],
+   ["H2MnO4",["Ácido mangánico","Dihidrogeno(tetraoxidomanganato)","Dihidroxidodioxidomanganeso"]],["HI",["Yoduro de hidrógeno","Ácido yodhídrico"]],["K2O2",["Dióxido de dipotasio","Peróxido de potasio"]],
+   ["Ca(ClO4)2",["Bis(tetraoxidoclorato) de calcio","Perclorato de calcio"]],["KIO",["Oxidoyodato de potasio","Hipoyodito de potasio"]],["CuF",["Fluoruro de cobre","Fluoruro de cobre(I)"]],
+   ["Pt(NO3)4",["Tetraquis(trioxidonitrato) de platino","Nitrato de platino(IV)"]],["FeH3",["Trihidruro de hierro","Hidruro de hierro(III)"]],["Ag3PO4",["Tetraoxidofosfato de triplata","Fosfato de plata"]]]
+   .forEach(([f,n],i)=>L.push(FQn("2·"+(i+1),f,n)));
+  G("Repaso 1ª evaluación · 3. Formula");
+  [["Óxido de hierro(III)","Fe2O3"],["Ácido antimonoso","H3SbO3"],["Hidróxido de cesio","CsOH"],["Dicloruro de oxígeno","OCl2"],["Telururo de estroncio","SrTe"],["Bromato de cadmio","Cd(BrO3)2"],["Ácido mangánico","H2MnO4"],
+   ["Bis(dioxidonitrato) de berilio","Be(NO2)2"],["Carbonato de manganeso(II)","MnCO3"],["Hidrogeno(tetraoxidoclorato)","HClO4"],["Sulfato de mercurio(I)","Hg2SO4","En las soluciones de clase pone HgSO4, pero eso sería sulfato de mercurio(II). El mercurio(I) va siempre de dos en dos: Hg₂²⁺, así que es Hg₂SO₄."],
+   ["Peróxido de estroncio","SrO2","En las soluciones de clase pone OsSe3, que es una errata: el peróxido de estroncio es SrO₂ (Sr con +2 y el grupo peróxido O₂²⁻)."],["Ácido carbónico","H2CO3"],["Dihidrogeno(dioxidoselenato)","H2SeO2",null,["Nomenclatura de hidrógeno: «dihidrogeno» → 2 H; «dioxido» → 2 O; «selenato» → el elemento central es el selenio.","Se escriben H, después el elemento central y por último el oxígeno: $\\mathrm{H_2SeO_2}$."]],["Ácido yodhídrico","HI"],["Carbonato de sodio","Na2CO3"]]
+   .forEach(([n,f,fallo,pasos],i)=>L.push(FQf("3·"+(i+1),n,f,{fallo,pasos})));
+  G("Repaso II · 1. Nombra o formula");
+  L.push(FQof("II1·1","3,5-dietil-2-metilheptano"),FQon("II1·2","3-etil-6,7-dimetil-4-propildodecano"),FQof("II1·3","3-etilhepta-1,5-dieno"),FQon("II1·4","6-etenilnon-3-eno"),
+    FQof("II1·5","6,9-dietil-3-metilundeca-1,4,7-triino"),FQof("II1·6","undeca-1,4-dien-9-ino"),FQon("II1·7","4-etenil-5-metil-6-metilidenoct-4-en-1-ino"),FQon("II1·8","1-etil-1-metil-2,2-dipropilciclopropano"));
+  G("Repaso II · 2. Nombra por todas las nomenclaturas");
+  [["CH4",["Tetrahidruro de carbono","Metano"]],["HIO",["Ácido hipoyodoso","Hidrogeno(oxidoyodato)","Hidroxidoyodo"]],
+   ["MgCO2",["Dioxidocarbonato de magnesio","Carbonito de magnesio"],{labs:["N. de composición (prefijos)","N. tradicional"],pasos:["Es una **oxosal**: catión Mg²⁺ y el anión $\\mathrm{CO_2^{2-}}$, que viene del ácido carbonoso $\\mathrm{H_2CO_2}$ (carbono con +2).","Tradicional: el ácido «carbonoso» (-oso) da el anión «carbonito» (-ito): **carbonito de magnesio**.","Composición: el anión tiene 2 oxígenos y un carbono: **dioxidocarbonato de magnesio**."]}],
+   ["NO",["Óxido de nitrógeno","Óxido de nitrógeno(II)"]],
+   ["ClO4-",["Tetraoxidoclorato(1-)","Perclorato"],{fallo:"En las soluciones de clase este apartado aparece como BrO⁻ (oxidobromato(1-), hipobromito), pero en el enunciado pone ClO₄⁻. Aquí se corrige el del enunciado."}],
+   ["S2-",["Sulfuro(2-)","Sulfuro"]],["Cu(OH)2",["Dihidróxido de cobre","Hidróxido de cobre(II)"]],["H4P2O5",["Ácido difosforoso","Tetrahidrogeno(pentaoxidodifosfato)","Tetrahidroxidooxidodifósforo"]],
+   ["Rb2O2",["Dióxido de dirubidio","Peróxido de rubidio"]],["FeH2",["Dihidruro de hierro","Hidruro de hierro(II)"]],["Al2(SO3)3",["Tris(trioxidosulfato) de dialuminio","Sulfito de aluminio"]],
+   ["OF2",["Difluoruro de oxígeno"],{solo:true}],["K3AsO3",["Trioxidoarsenato de tripotasio","Arsenito de potasio"]],["H2CrO4",["Ácido crómico","Dihidrogeno(tetraoxidocromato)","Dihidroxidodioxidocromo"]],
+   ["PbS2",["Disulfuro de plomo","Sulfuro de plomo(IV)"]],["Ag2O",["Óxido de diplata","Óxido de plata"]]].forEach(([f,n,o],i)=>L.push(FQn("II2·"+(i+1),f,n,o||{})));
+  G("Repaso II · 3. Formula");
+  [["Ácido bromhídrico","HBr"],["Peróxido de mercurio(II)","HgO2"],["Óxido de oro(I)","Au2O"],["Ion selenito","SeO3 2-"],["Fosfuro de boro","BP",["Es una **sal binaria** de dos no metales: el más electronegativo (P) va a la derecha y acaba en -uro.","El fósforo actúa con −3 y el boro con +3: $1\\cdot(+3)+1\\cdot(-3)=0$, así que va uno de cada: $\\mathrm{BP}$."]],
+   ["Permanganato de calcio","Ca(MnO4)2"],["Sulfuro de aluminio","Al2S3"],["Hidrogeno(trioxidonitrato)","HNO3"],["Cloruro(1-)","Cl-"],["Trioxidocarbonato de cobalto","CoCO3"],["Ácido dicrómico","H2Cr2O7"],
+   ["Hidróxido de zinc","Zn(OH)2"],["Sulfito de titanio(IV)","Ti(SO3)2"],["Trihidrogeno(tetraoxidofosfato)","H3PO4"],["Yodito de cadmio","Cd(IO2)2"],["Carbonato de níquel(III)","Ni2(CO3)3"]]
+   .forEach(([n,f,pasos],i)=>L.push(FQf("II3·"+(17+i),n,f,{pasos})));
+  G("Ajuste de reacciones · Síntesis");
+  [["Síntesis del agua a partir de sus elementos.","H2+O2=H2O",["hidrógeno","oxígeno","agua"]],["Síntesis del cloruro de hidrógeno a partir de sus elementos.","H2+Cl2=HCl",["hidrógeno","cloro","cloruro de hidrógeno"]],
+   ["Síntesis del óxido de magnesio a partir de sus elementos.","Mg+O2=MgO",["magnesio","oxígeno","óxido de magnesio"]],["Síntesis del ácido sulfúrico por reacción del óxido de azufre(VI) con agua.","SO3+H2O=H2SO4",["óxido de azufre(VI)","agua","ácido sulfúrico"]],
+   ["Síntesis del cloruro de sodio a partir de sus elementos.","Na+Cl2=NaCl",["sodio","cloro","cloruro de sodio"]],["Síntesis del trióxido de azufre a partir de óxido de azufre(IV) y oxígeno.","SO2+O2=SO3",["óxido de azufre(IV)","oxígeno","trióxido de azufre"]],
+   ["Síntesis del ácido carbónico mediante la unión de dióxido de carbono y agua.","CO2+H2O=H2CO3",["dióxido de carbono","agua","ácido carbónico"]],["Síntesis del sulfuro de hierro(II) a partir de sus elementos.","Fe+S=FeS",["hierro","azufre","sulfuro de hierro(II)"]]]
+   .forEach(([t,q,n],i)=>L.push(FQr("S"+(i+1),t,q,n,"sintesis")));
+  G("Ajuste de reacciones · Descomposición");
+  [["Descomposición del clorato de potasio en cloruro de potasio y oxígeno.","KClO3=KCl+O2",["clorato de potasio","cloruro de potasio","oxígeno"]],["Descomposición del peróxido de hidrógeno en agua y oxígeno.","H2O2=H2O+O2",["peróxido de hidrógeno","agua","oxígeno"]],
+   ["Descomposición del carbonato de magnesio en óxido de magnesio y dióxido de carbono.","MgCO3=MgO+CO2",["carbonato de magnesio","óxido de magnesio","dióxido de carbono"]],["Descomposición del hidróxido de cobre(II) en óxido de cobre(II) y agua.","Cu(OH)2=CuO+H2O",["hidróxido de cobre(II)","óxido de cobre(II)","agua"]],
+   ["Descomposición del amoniaco en sus elementos gaseosos.","NH3=N2+H2",["amoniaco","nitrógeno","hidrógeno"]],["Descomposición del bromuro de plata en sus elementos.","AgBr=Ag+Br2",["bromuro de plata","plata","bromo"]]]
+   .forEach(([t,q,n],i)=>L.push(FQr("D"+(i+1),t,q,n,"descomp")));
+  G("Ajuste de reacciones · Combustión");
+  [["metano","CH4"],["etano","C2H6"],["etino","C2H2"],["penteno","C5H10"],["benceno","C6H6"]].forEach(([nm,f],i)=>L.push(FQr("C"+(i+1),`Combustión del ${nm}${nm==="benceno"?" (C₆H₆)":nm==="penteno"?" (pent-1-eno)":""}.`,f+"+O2=CO2+H2O",[nm,"oxígeno","dióxido de carbono","agua"],"combustion")));
+  G("Ajuste de reacciones · Neutralización");
+  [["ácido clorhídrico","HCl","hidróxido de sodio","NaOH","cloruro de sodio","NaCl"],["ácido sulfúrico","H2SO4","hidróxido de sodio","NaOH","sulfato de sodio","Na2SO4"],["ácido nítrico","HNO3","hidróxido de calcio","Ca(OH)2","nitrato de calcio","Ca(NO3)2"],
+   ["ácido sulfúrico","H2SO4","hidróxido de aluminio","Al(OH)3","sulfato de aluminio","Al2(SO4)3"],["ácido carbónico","H2CO3","hidróxido de litio","LiOH","carbonato de litio","Li2CO3"],["ácido perclórico","HClO4","hidróxido de bario","Ba(OH)2","perclorato de bario","Ba(ClO4)2"],
+   ["ácido fluorhídrico","HF","hidróxido de calcio","Ca(OH)2","fluoruro de calcio","CaF2"]].forEach(([a,fa,b,fb,s,fs],i)=>L.push(FQr("N"+(i+1),`Neutralización del ${a} con ${b}.`,`${fa}+${fb}=${fs}+H2O`,[a,b,s,"agua"],"neutral")));
+  G("Ajuste de reacciones · Desplazamiento y doble desplazamiento");
+  [["El cinc reacciona con el ácido clorhídrico produciendo cloruro de cinc e hidrógeno.","Zn+HCl=ZnCl2+H2",["cinc","ácido clorhídrico","cloruro de cinc","hidrógeno"],"desplaz"],
+   ["El sodio reacciona con el agua formando hidróxido de sodio e hidrógeno.","Na+H2O=NaOH+H2",["sodio","agua","hidróxido de sodio","hidrógeno"],"desplaz"],
+   ["El hierro reacciona con el sulfato de cobre(II) dando sulfato de hierro(II) y cobre metálico.","Fe+CuSO4=FeSO4+Cu",["hierro","sulfato de cobre(II)","sulfato de hierro(II)","cobre"],"desplaz"],
+   ["El magnesio reacciona con el ácido sulfúrico produciendo sulfato de magnesio e hidrógeno.","Mg+H2SO4=MgSO4+H2",["magnesio","ácido sulfúrico","sulfato de magnesio","hidrógeno"],"desplaz"],
+   ["El cloro desplaza al bromo del bromuro de potasio formando cloruro de potasio y bromo.","Cl2+KBr=KCl+Br2",["cloro","bromuro de potasio","cloruro de potasio","bromo"],"desplaz"],
+   ["El yoduro de potasio reacciona con el nitrato de plomo(II) produciendo yoduro de plomo(II) y nitrato de potasio.","KI+Pb(NO3)2=PbI2+KNO3",["yoduro de potasio","nitrato de plomo(II)","yoduro de plomo(II)","nitrato de potasio"],"doble"],
+   ["El sulfuro de hierro(II) reacciona con el ácido clorhídrico produciendo cloruro de hierro(II) y sulfuro de hidrógeno.","FeS+HCl=FeCl2+H2S",["sulfuro de hierro(II)","ácido clorhídrico","cloruro de hierro(II)","sulfuro de hidrógeno"],"doble"],
+   ["El carbonato de sodio reacciona con el cloruro de calcio formando carbonato de calcio y cloruro de sodio.","Na2CO3+CaCl2=CaCO3+NaCl",["carbonato de sodio","cloruro de calcio","carbonato de calcio","cloruro de sodio"],"doble"]]
+   .forEach(([t,q,n,k],i)=>L.push(FQr("X"+(i+1),t,q,n,k)));
+  return L}
+
+const TEORIA_FQ=[["Números de oxidación",["El **oxígeno** actúa con −2 (en los peróxidos, −1). El **hidrógeno**, con +1 (con metales, −1).","Metales alcalinos (Li, Na, K, Rb, Cs) +1; alcalinotérreos (Be, Mg, Ca, Sr, Ba) +2; Zn y Cd +2; Ag +1; Al +3.","En un compuesto, la suma de los números de oxidación da **0**; en un ion, da su **carga**.","Para formular, se cruzan los números: $\\mathrm{Fe^{3+}}$ y $\\mathrm{O^{2-}}$ → $\\mathrm{Fe_2O_3}$. Si se puede, se simplifica (salvo el $\\mathrm{O_2^{2-}}$ de los peróxidos)."]],
+ ["Compuestos binarios",["**Óxidos** $\\mathrm{X_2O_n}$: «trióxido de dihierro» (prefijos) u «óxido de hierro(III)» (nº de oxidación). Si el metal tiene un solo número de oxidación, no se pone: «óxido de sodio».","**Haluros de oxígeno**: con F, Cl, Br, I el oxígeno va delante: $\\mathrm{OCl_2}$ dicloruro de oxígeno, $\\mathrm{O_5Cl_2}$ dicloruro de pentaoxígeno.","**Peróxidos**: grupo $\\mathrm{O_2^{2-}}$: $\\mathrm{Na_2O_2}$ peróxido de sodio (o dióxido de disodio).","**Hidruros metálicos** $\\mathrm{MH_n}$: «trihidruro de hierro», «hidruro de hierro(III)».","**Hidruros de B, C, Si, N, P, As, Sb**: borano, metano, silano, azano (amoniaco), fosfano, arsano, estibano.","**Haluros de hidrógeno**: $\\mathrm{HCl}$ cloruro de hidrógeno; disuelto en agua, ácido clorhídrico. $\\mathrm{H_2S}$ sulfuro de hidrógeno, ácido sulfhídrico.","**Sales binarias**: metal + no metal acabado en -uro: $\\mathrm{FeCl_3}$ tricloruro de hierro, cloruro de hierro(III)."]],
+ ["Hidróxidos, oxoácidos y oxosales",["**Hidróxidos** $\\mathrm{M(OH)_n}$: «dihidróxido de cobre», «hidróxido de cobre(II)».","**Oxoácidos** (tradicional): de menos a más nº de oxidación: hipo…oso, …oso, …ico, per…ico. Si el nº de oxidación es impar: $\\mathrm{HXO_{(n+1)/2}}$; si es par: $\\mathrm{H_2XO_{(n+2)/2}}$.","P, As y Sb sin prefijo llevan 3 H₂O: $\\mathrm{H_3PO_4}$ ácido fosfórico. «meta» = óxido + 1 H₂O; «di» = 2 moléculas de ácido − 1 H₂O ($\\mathrm{H_2Cr_2O_7}$ ácido dicrómico).","Cr y Mn: ácido crómico $\\mathrm{H_2CrO_4}$, dicrómico $\\mathrm{H_2Cr_2O_7}$, mangánico $\\mathrm{H_2MnO_4}$, permangánico $\\mathrm{HMnO_4}$.","Nomenclatura de hidrógeno: $\\mathrm{H_2SO_4}$ = dihidrogeno(tetraoxidosulfato). De adición: dihidroxidodioxidoazufre.","**Aniones**: el ácido pierde sus H y queda con esa carga: -oso → **-ito**, -ico → **-ato**. $\\mathrm{SO_4^{2-}}$ sulfato o tetraoxidosulfato(2-).","**Oxosales**: catión + anión: $\\mathrm{Fe_2(SO_4)_3}$ sulfato de hierro(III) = tris(tetraoxidosulfato) de dihierro. Con 2, 3, 4 grupos entre paréntesis: bis, tris, tetraquis."]],
+ ["Hidrocarburos: cómo nombrar",["1) **Cadena principal**: la más larga. Si hay varias igual de largas, la que tiene más dobles/triples enlaces y después la que tiene más radicales. En los ciclos, el ciclo.","2) **Numerar** desde el extremo que da números más bajos a los dobles y triples enlaces (si empatan, gana el doble); si no hay, a los radicales.","3) **Radicales** por orden alfabético (sin contar di-, tri-; «iso» sí cuenta): metil, etil, propil, isopropil, etenil (vinil), etinil, metiliden.","4) **Raíz** según los carbonos: met, et, prop, but, pent, hex, hept, oct, non, dec, undec, dodec. Terminación: -ano, -eno, -ino; dos dobles: -dieno (y se añade «a»: hepta-1,5-dieno). Dobles y triples: «-en-…-ino»: undeca-1,4-dien-9-ino.","**Comas** entre números y **guion** entre número y letra: 3,5-dietil-2-metilheptano.","En eteno, propeno, etino y propino no se ponen localizadores. En un ciclo con un solo radical o un solo doble enlace, tampoco: metilciclohexano, ciclohexeno."]],
+ ["Ajustar reacciones",["En una reacción ajustada hay el mismo número de átomos de cada elemento a cada lado.","Solo se cambian los **coeficientes** (los números de delante), nunca los subíndices de las fórmulas.","Orden de tanteo: 1) metales; 2) no metales distintos de H y O; 3) hidrógeno; 4) oxígeno. Si sale una fracción, multiplica todo por el denominador.","Combustión: $\\mathrm{C_xH_y}+\\mathrm{O_2}\\to\\mathrm{CO_2}+\\mathrm{H_2O}$. Neutralización: ácido + hidróxido → sal + agua.","Tipos: síntesis A + B → AB; descomposición AB → A + B; desplazamiento A + BC → AC + B; doble desplazamiento AB + CD → AD + CB."]]];
 
 /* ===== El control de la 1ª evaluación, apartado a apartado ===== */
 const EXAMEN=[
@@ -792,7 +1350,7 @@ function REPASO_build(){const S=(f,z,p,op)=>{const s=signStudy(f,z,p,op);return 
  {id:"L3c",tema:"logprop",enun:"Sabiendo que $\\log2\\approx0{,}3$ y $\\log3\\approx0{,}5$, calcula $\\log\\dfrac34$",tipo:"num",ans:-.1,tol:.011,ansTxt:"-0,1",pista:"4 = 2²",pasos:["$\\log\\dfrac34=\\log3-2\\log2=0{,}5-0{,}6=-0{,}1$."]}]}
 
 /* ===== App ===== */
-const APP_VERSION="2026-12-06.2";
+const APP_VERSION="2026-12-12.1";
 // Dirección del script de Google de E (Implementar > Aplicación web). Vacía = la app funciona sin cuenta y sin profe.
 const REGISTRO_URL="https://script.google.com/macros/s/AKfycbyESJCxtYv3xiYEX3lX1k08F7_S1Fg-ps8NTqlS412kt4aqQdSuDX-G44yjoqKkgp4Hzg/exec";
 const $=s=>document.querySelector(s);
@@ -805,6 +1363,7 @@ function mt(s){return String(s).split(/(\$[^$]+\$)/).map(p=>p.startsWith("$")&&p
 const visLen=t=>t.replace(/\\(dfrac|frac|sqrt|left|right|cdot|text|mathrm|quad|pm|geq|leq|infty|cup)/g,"#").replace(/[{}\\ ]/g,"").length;
 function mtLong(s,lim=22){let prevBlock=false;return String(s).split(/(\$[^$]+\$)/).map(p=>{if(p.startsWith("$")&&p.endsWith("$")&&p.length>1){const t=p.slice(1,-1);const L=visLen(t);
     prevBlock=L>lim||(/frac/.test(t)&&L>12);if(!prevBlock)return km(t);
+    if(/\\longrightarrow/.test(t)){const [l,r]=t.split(/(?:\\;)?\\longrightarrow(?:\\;)?/);return `<span class="eqb">${km(l,true)}</span><span class="eqb">${km("\\longrightarrow\\;"+r,true)}</span>`}
     const parts=splitEq(t);if(parts.length>2){const lines=[parts[0]+"="+parts[1],...parts.slice(2).map(x=>"="+x)];return lines.map(x=>`<span class="eqb">${km(x,true)}</span>`).join("")}
     return `<span class="eqb">${km(t,true)}</span>`}
   if(prevBlock)p=p.replace(/^\s*[.,;:]\s*/,"");prevBlock=false;return esc(p).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>")}).join("")}
@@ -830,6 +1389,11 @@ function mtReply(s){s=String(s).replace(/\\\(|\\\)/g,"$").replace(/\\\[|\\\]/g,"
 const todayStr=()=>new Date().toISOString().slice(0,10);
 
 /* ---------- Estado ---------- */
+let MAT=(()=>{try{const v=JSON.parse(localStorage.getItem("e4:mat"));return v==="fq"?"fq":"mat"}catch(e){return "mat"}})();
+const matDe=t=>(TEMAS[t]&&TEMAS[t].m)||"mat";
+const temasM=(m=MAT)=>Object.keys(TEMAS).filter(k=>matDe(k)===m);
+const MATN={mat:"Matemáticas",fq:"Física y Química"};
+const simPlan=(m=MAT)=>m==="fq"?SIM_PLAN_FQ:SIM_PLAN;
 let stats=LS.get("stats",{});      // tema → {n, ok, h:[últimos 10 a la primera]}
 let sims=LS.get("sims",[]);        // simulacros: {f, nota}
 let exam=LS.get("exam",{});        // control y repaso de clase → {ok, f}
@@ -839,7 +1403,7 @@ function rec(t,ok,part){if(!TEMAS[t])return;const s=stats[t]||(stats[t]={n:0,ok:
 // Lo último que hizo en cada tema (para la nota estimada): 1 si acertó a la primera; si no, la parte de casillas que acertó al primer intento
 function recLast(t,ok,part){if(!TEMAS[t])return;const s=stats[t]||(stats[t]={n:0,ok:0,h:[]});s.u=ok?1:Math.max(0,Math.min(1,part||0));s.uf=todayStr();save()}
 function weight(t){const a=acc(t),n=(stats[t]||{h:[]}).h.length;if(a==null)return PESO_EXAMEN[t]||1;const w=(1-a)*4+.4;return n<4?(w+(PESO_EXAMEN[t]||1))/2:w}
-function recomendados(n=3){return Object.keys(TEMAS).sort((a,b)=>weight(b)-weight(a)).slice(0,n)}
+function recomendados(n=3){return temasM().sort((a,b)=>weight(b)-weight(a)).slice(0,n)}
 
 /* ---------- Gráficas ---------- */
 function plot(g,size=300){const R=8,S=size/(2*R),X=x=>(x+R)*S,Y=y=>(R-y)*S;const f=FN[g.t](g.p);let s=`<svg class="plot" viewBox="0 0 ${size} ${size}" role="img" aria-label="Gráfica de una función">`;
@@ -873,32 +1437,66 @@ function checkVal(t,raw,ans,o={}){raw=String(raw==null?"":raw).trim();const tol=
   if(t==="expr"){if(!raw)return {ok:false,bad:1,msg:"Escribe tu respuesta."};if(o.noParen&&/\(/.test(raw))return {ok:false,bad:1,msg:"Escríbelo desarrollado, sin paréntesis."};
     if(o.needParen&&!/\(/.test(raw))return {ok:false,bad:1,msg:"Escríbelo factorizado: como producto de paréntesis."};if(o.noFrac&&/\/.*x|x.*\//.test(raw))return {ok:false,bad:1,msg:"El cociente es un polinomio: sin fracciones con x."};
     let A;try{A=parseExpr(raw)}catch(e){return {ok:false,bad:1,msg:MSG_MAL}}return {ok:sameExpr(A,parseExpr(ans))}}
+  if(t==="formula"){if(!raw)return {ok:false,bad:1,msg:"Escribe la fórmula."};const P=parseFormula(raw);
+    if(!P)return {ok:false,bad:1,msg:"No entiendo la fórmula. Escribe cada símbolo con su mayúscula y los subíndices como números: Fe2O3, Ca(OH)2, SO4 2-."};
+    if(P.err==="mayus")return {ok:false,bad:1,msg:"Los símbolos de los elementos empiezan con mayúscula: Na, Cl, O…"};
+    if(P.err==="simbolo")return {ok:false,bad:1,msg:"Hay un símbolo que no es de ningún elemento. Ojo con mayúsculas y minúsculas: Co es cobalto; CO es carbono y oxígeno."};
+    const A=parseFormula(ans);if(P.canon===A.canon)return {ok:true};
+    if(sameComp(P.parts,A.parts))return {ok:false,msg:P.q!==A.q?"Los átomos están bien; revisa la carga del ion.":"Tiene los átomos justos, pero no está escrita como se escribe: revisa el orden de los elementos o los paréntesis."};
+    const ks=x=>Object.keys(composicion(x)).sort().join();if(ks(P.parts)===ks(A.parts))return {ok:false,msg:"Los elementos están bien, pero no los subíndices: revisa los números de oxidación."};return {ok:false}}
+  if(t==="name"){if(!raw)return {ok:false,bad:1,msg:"Escribe el nombre."};if(nameOk(raw,ans))return {ok:true};
+    if(ans.some(a=>/\(/.test(a)&&normName(a.replace(/\s*\([^)]*\)/g,""))===normName(raw)))return {ok:false,msg:"Te falta el número entre paréntesis: el de oxidación en romanos, o la carga si es un ion."};
+    if(/\([IVX]+\)/i.test(raw)&&nameOk(raw.replace(/\s*\([IVX]+\)/gi,""),ans))return {ok:false,msg:"Este elemento solo tiene un número de oxidación: no se pone entre paréntesis."};return {ok:false}}
+  if(t==="orgname"){if(!raw)return {ok:false,bad:1,msg:"Escribe el nombre."};const n=normOrg(raw);if(ans.some(a=>normOrg(a)===n))return {ok:true};
+    const st=x=>normOrg(x).replace(/[-,]/g,"");if(ans.some(a=>st(a)===st(raw)))return {ok:false,msg:"Casi: revisa comas y guiones. Coma entre números (2,3) y guion entre número y letra (2-metil)."};
+    const nn=x=>normOrg(x).replace(/[\d,-]/g,"");if(ans.some(a=>nn(a)===nn(raw)))return {ok:false,msg:"Los radicales y la cadena están bien; revisa los números (localizadores)."};
+    const tk=x=>{const t=normOrg(x);const L=t.match(/(\d[\d,]*-)?(di|tri|tetra)?(metiliden|metil|etenil|vinil|etinil|etil|isopropil|propil)/g)||[];const last=L.length?t.lastIndexOf(L[L.length-1])+L[L.length-1].length:0;return L.map(z=>z.replace(/-$/,"")).sort().join("|")+"#"+t.slice(last).replace(/^-/,"")};
+    if(ans.some(a=>tk(a)===tk(raw)))return {ok:false,msg:"Todo está bien menos el orden: los radicales se escriben por orden alfabético (sin contar di-, tri-…)."};
+    try{const m=leerNombre(raw);const N=m&&valOk(m)&&nombrar(m);if(N&&ans.includes(N.name))return {ok:false,msg:"Ese nombre describe la misma molécula, pero no sigue las normas: revisa la cadena principal y que los números sean los más bajos."}}catch(err){}
+    return {ok:false}}
   return {ok:false}}
-function check(e,r){if(e.tipo==="tf"||e.tipo==="mc")return {ok:r===true};
+function checkReac(e,r){const sp=[...e.R,...e.P],per=e.escribir?2:1,co=[],fOk=[],malF=[];let bad=null;
+  sp.forEach((s,i)=>{const cr=String(r[i*per]||"").trim();const c=cr===""?1:/^\d+$/.test(cr)?+cr:NaN;if(!(c>=1))bad=bad||"Los coeficientes son números enteros (si es 1, puedes dejar la casilla vacía).";co.push(c);
+    if(e.escribir){const fr=String(r[i*per+1]||"").trim();if(!fr){bad=bad||"Escribe la fórmula de todas las sustancias.";return}const cf=checkVal("formula",fr,fstr(s.parts));if(cf.bad)bad=bad||cf.msg;fOk[i]=cf.ok;if(!cf.ok)malF.push(s.name)}});
+  if(bad)return {ok:false,bad:1,msg:bad};const coOk=co.map((c,i)=>c===e.ans[i]);const campos=sp.flatMap((s,i)=>e.escribir?[coOk[i],fOk[i]]:[coOk[i]]);
+  if(!malF.length&&coOk.every(Boolean))return {ok:true,campos};const parcial=campos.filter(Boolean).length/campos.length;let msg;
+  if(malF.length)msg=`Revisa la fórmula de: ${malF.join(", ")}.`;
+  else if(co.every((c,i)=>c*e.ans[0]===e.ans[i]*co[0]))msg="Está ajustada, pero se puede simplificar: los coeficientes tienen que ser los enteros más pequeños posibles.";
+  else{const cnt=(L,off)=>el=>L.reduce((t,s,i)=>t+(composicion(s.parts)[el]||0)*co[off+i],0);const els=Object.keys(composicion(e.R.flatMap(s=>s.parts)));const el=els.find(x=>cnt(e.R,0)(x)!==cnt(e.P,e.R.length)(x));
+    msg=el?`Todavía no está ajustada: con tus coeficientes hay ${cnt(e.R,0)(el)} átomos de ${el} a la izquierda y ${cnt(e.P,e.R.length)(el)} a la derecha.`:"No es correcto."}
+  return {ok:false,campos,parcial,msg}}
+function check(e,r){if(e.tipo==="reac")return checkReac(e,r);if(e.tipo==="tf"||e.tipo==="mc")return {ok:r===true};
   if(e.tipo==="multi"){const res=e.fields.map((f,i)=>checkVal(f.t||"num",r[i],f.ans,Object.assign({tol:e.tol,coord:/OX/.test(f.lab)?0:/OY/.test(f.lab)?1:null},f.opt||{})));const bad=res.find(x=>x.bad);if(bad)return {ok:false,bad:1,msg:bad.msg};
     const nota=res.map(x=>x.nota).filter(Boolean)[0];if(res.every(x=>x.ok))return {ok:true,campos:res.map(x=>x.ok),nota};const lb=f=>f.lab.replace(/\s*[:=]+\s*$/,"").replace(/:.*$/,"");
     const malos=e.fields.filter((f,i)=>!res[i].ok).map(lb),buenos=e.fields.filter((f,i)=>res[i].ok).map(lb);
     return {ok:false,campos:res.map(x=>x.ok),parcial:res.filter(x=>x.ok).length/res.length,msg:`Mal: ${malos.join(", ")}.${buenos.length?` Bien: ${buenos.join(", ")}.`:""}`}}
   return checkVal(e.tipo,r,e.ans,Object.assign({tol:e.tol,extra:e.extra},e.exprOpt||{}))}
-function valTex(t,ans,f){if(t==="int")return intTex(ans);if(t==="expr")return (f&&f.ansTex)||astTex(parseExpr(ans));if(ans===null)return "\\text{no hay}";
+function valTex(t,ans,f){if(t==="name"||t==="orgname")return "\\text{"+ans[0]+"}";if(t==="formula"){const P=parseFormula(ans);return ftex(P.parts,P.q)}if(t==="int")return intTex(ans);if(t==="expr")return (f&&f.ansTex)||astTex(parseExpr(ans));if(ans===null)return "\\text{no hay}";
   if(t==="set")return ans.length?ans.map(qtexNum).join(";\\ "):"\\text{no tiene}";return qtexNum(ans)}
-function ansTex(e){if(e.tipo==="tf")return e.ans?"\\text{Verdadero}":"\\text{Falso}";if(e.tipo==="mc")return (e.opts.find(o=>o.ok)||{}).tex||"";
+function ansTex(e){if(e.tipo==="tf")return e.ans?"\\text{Verdadero}":"\\text{Falso}";if(e.tipo==="mc"){const i=e.opts.findIndex(o=>o.ok);return i<0?"":e.opts[i].tex||`\\text{la opción ${"abcde"[i]})}`}
+  if(e.tipo==="reac")return eqTex(e.R,e.P,e.ans);if(e.tipo==="formula")return e.ansTex||valTex("formula",e.ans);if(e.tipo==="name"||e.tipo==="orgname")return "\\text{"+e.ans[0]+"}";
   if(e.tipo==="multi")return e.fields.map(f=>{const m=f.lab.match(/^(.*?)\s*([xy])\s*=\s*$/);return m?`\\text{${m[1]} }${m[2]}=${valTex(f.t||"num",f.ans,f)}`:`\\text{${f.lab.replace(/[=:]\s*$/,"").trim()}: }${valTex(f.t||"num",f.ans,f)}`}).join(";\\quad ");
   if(e.tipo==="expr")return e.ansTex||astTex(parseExpr(e.ans));return valTex(e.tipo,e.ans)}
 const ansPlain=e=>plain(ansTex(e));
 
 /* ---------- Teclado de símbolos y vista previa ---------- */
-const KEYS={num:["^","√(","∛(","/","(",")","-",";","no"],set:["^","√(","∛(","/","(",")","-",";","no"],int:["(","[",")","]",",","∪","∞","-","ℝ","{","}","/","no"],expr:["x","x^2","^","(",")","/","+","-","√("]};
+const KEYS={num:["^","√(","∛(","/","(",")","-",";","no"],set:["^","√(","∛(","/","(",")","-",";","no"],int:["(","[",")","]",",","∪","∞","-","ℝ","{","}","/","no"],expr:["x","x^2","^","(",")","/","+","-","√("],
+  formula:["(",")","2","3","4","5","+","-"],name:["(",")","I","II","III","IV","á","é","í","ó"],orgname:["-",",","di","tri","metil","etil","ciclo"],coefn:["1","2","3","4","5","6","7","8","9"]};
 const KHELP={num:"Puedes escribir potencias (2^3), raíces (√8 o sqrt(8)) y fracciones (-7/3). Si no hay, «no».",set:"Si hay varias soluciones, sepáralas con ; (punto y coma). Puedes usar ^, √ y fracciones. Si no hay ninguna, «no».",
-  int:"Intervalos como (-∞,3]∪[4,+∞), ℝ-{2}, o desigualdades como x≥3. Si no hay solución, «no».",expr:"Escribe la expresión con x: potencias con ^ (x^2), multiplicación sin signo (2x(x-1)), fracciones con /."};
-function fieldHtml(kind,i,lab){return `<div class="fld" data-kind="${kind}">${lab?`<span class="flab">${esc(lab)}</span>`:`<span class="flab">${kind==="int"?"":km(kind==="expr"?"":"x =")}</span>`}<div class="fin"><input class="txtin" data-f="${i}" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text"><div class="prev"></div></div></div>`}
+  int:"Intervalos como (-∞,3]∪[4,+∞), ℝ-{2}, o desigualdades como x≥3. Si no hay solución, «no».",expr:"Escribe la expresión con x: potencias con ^ (x^2), multiplicación sin signo (2x(x-1)), fracciones con /.",
+  formula:"Símbolos con su mayúscula y subíndices como números: Fe2O3, Ca(OH)2. Iones: SO4 2- o Fe 3+.",name:"Las tildes y las mayúsculas dan igual. Números de oxidación en romanos entre paréntesis: hierro(III).",
+  orgname:"Comas entre números (2,3-dimetil) y guion entre número y letra (pent-1-eno). Las tildes dan igual.",coefn:"Un número entero. Si es 1, puedes dejarlo vacío."};
+function fieldHtml(kind,i,lab){return `<div class="fld" data-kind="${kind}">${lab?`<span class="flab">${esc(lab)}</span>`:`<span class="flab">${kind==="int"?"":km(kind==="expr"?"":"x =")}</span>`}<div class="fin"><input class="txtin" data-f="${i}" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="${kind==="coefn"?"numeric":"text"}"><div class="prev"></div></div></div>`}
+function prevHtml(v,kind){if(!String(v).trim())return "";if(kind==="name"||kind==="orgname"||kind==="coefn")return "";
+  if(kind==="formula"){const P=parseFormula(v);if(!P)return `<span class="warn">No entiendo la fórmula</span>`;if(P.err)return `<span class="warn">${P.err==="mayus"?"Los símbolos empiezan con mayúscula":"Hay un símbolo que no es un elemento"}</span>`;return `<span class="muted small">Se lee:</span> ${km(ftex(P.parts,P.q))}`}
+  const t=previewTex(v,kind);return t===null?`<span class="warn">No entiendo cómo está escrito</span>`:`<span class="muted small">Se lee:</span> ${km(t)}`}
 function bindInputs(root){const kbd=root.querySelector(".kbd");let cur=null;
   const setK=inp=>{cur=inp;const kind=inp.closest(".fld").dataset.kind;kbd.hidden=false;kbd.innerHTML=KEYS[kind].map(k=>`<button type="button" class="key" data-k="${esc(k)}">${esc(k==="x^2"?"x²":k==="√("?"√":k==="∛("?"∛":k)}</button>`).join("")+`<button type="button" class="key del" data-k="⌫" aria-label="Borrar">⌫</button>`;
     root.querySelector(".khelp").textContent=KHELP[kind];
     kbd.querySelectorAll(".key").forEach(b=>{b.addEventListener("mousedown",ev=>ev.preventDefault());b.addEventListener("click",()=>{if(!cur||cur.disabled)return;const k=b.dataset.k;const s=cur.selectionStart??cur.value.length,e2=cur.selectionEnd??s;
       if(k==="⌫"){if(s===e2&&s>0)cur.setRangeText("",s-1,s,"end");else cur.setRangeText("",s,e2,"end")}else cur.setRangeText(k==="no"?"no":k,s,e2,"end");cur.dispatchEvent(new Event("input"));cur.focus({preventScroll:true})})})};
   root.querySelectorAll(".fld .txtin").forEach(inp=>{const pv=inp.parentNode.querySelector(".prev");const kind=inp.closest(".fld").dataset.kind;
-    inp.addEventListener("focus",()=>setK(inp));inp.addEventListener("input",()=>{inp.closest(".fld").classList.remove("fok","fko");const t=previewTex(inp.value,kind);pv.innerHTML=!inp.value.trim()?"":t===null?`<span class="warn">No entiendo cómo está escrito</span>`:`<span class="muted small">Se lee:</span> ${km(t)}`})})}
+    inp.addEventListener("focus",()=>setK(inp));inp.addEventListener("input",()=>{inp.closest(".fld").classList.remove("fok","fko");pv.innerHTML=prevHtml(inp.value,kind)})})}
 
 function marcaCampos(root,c){if(!c||!c.campos)return;root.querySelectorAll(".inp .fld").forEach((f,i)=>{f.classList.remove("fok","fko");f.classList.add(c.campos[i]?"fok":"fko")})}
 /* ---------- Un ejercicio en pantalla ---------- */
@@ -907,20 +1505,23 @@ function mountEx(box,e,opt={}){const id="ex"+(++exSeq);const st={fails:0,shown:f
   const examMode=!!opt.exam;const typed=!["tf","mc"].includes(e.tipo);
   let inp="";
   if(e.tipo==="tf")inp=`<div class="row opts tf"><button class="opt" data-v="1">Verdadero</button><button class="opt" data-v="0">Falso</button></div>`;
-  else if(e.tipo==="mc")inp=`<div class="opts mc">${e.opts.map((o,i)=>`<button class="opt" data-i="${i}"><span class="ol">${"abcde"[i]})</span> ${km(o.tex)}</button>`).join("")}</div>`;
+  else if(e.tipo==="mc")inp=`<div class="opts mc">${e.opts.map((o,i)=>`<button class="opt${o.html?" ohtml":""}" data-i="${i}"><span class="ol">${"abcde"[i]})</span> ${o.html||km(o.tex)}</button>`).join("")}</div>`;
+  else if(e.tipo==="reac"){const sp=[...e.R,...e.P];let k=0;const fin=(kind,lab)=>`<div class="fld ${kind==="coefn"?"coefld":"formfld"}" data-kind="${kind}"><div class="fin"><input class="txtin" data-f="${k++}" aria-label="${esc(lab)}" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="${kind==="coefn"?"numeric":"text"}"><div class="prev"></div></div></div>`;
+    inp=`<div class="reac">${sp.map((s,i)=>`<div class="sp"><div class="spr">${fin("coefn","Coeficiente de "+s.name)}${e.escribir?fin("formula","Fórmula de "+s.name):`<span class="spf">${km(ftex(s.parts))}</span>`}</div><span class="spn">${esc(s.name)}</span></div>${i===e.R.length-1?'<span class="arrow">→</span>':i<sp.length-1?'<span class="plus">+</span>':""}`).join("")}</div><p class="small muted">Si un coeficiente es 1, puedes dejar su casilla vacía.</p>`}
   else if(e.tipo==="multi")inp=`<div class="multi">${e.fields.map((f,i)=>fieldHtml(f.t||"num",i,f.lab)).join("")}</div>`;
-  else inp=`<div class="multi">${fieldHtml(e.tipo,0,e.tipo==="int"?"Solución:":e.tipo==="expr"?"Respuesta:":"")}</div>`;
+  else inp=`<div class="multi">${fieldHtml(e.tipo,0,e.tipo==="int"?"Solución:":e.tipo==="expr"?"Respuesta:":e.tipo==="formula"?"Fórmula:":e.tipo==="name"||e.tipo==="orgname"?"Nombre:":"")}</div>`;
   if(typed)inp+=`<div class="kbd" hidden></div><p class="small muted khelp"></p>`;
-  box.innerHTML=`<div class="ex" id="${id}">${opt.head?`<div class="exhead">${opt.head}</div>`:""}<div class="enun" data-quote="enunciado">${mt(e.enun)}</div>${e.graf?plot(e.graf):""}
+  box.innerHTML=`<div class="ex" id="${id}">${opt.head?`<div class="exhead">${opt.head}</div>`:""}<div class="enun" data-quote="enunciado">${mt(e.enun)}</div>${e.graf?plot(e.graf):""}${e.html?`<div class="molbox">${e.html}</div>`:""}
     <div class="inp">${inp}</div>
     ${examMode?"":`<div class="row acts"><button class="btn" data-ok ${typed?"":"hidden"}>Comprobar</button><button class="btn ghost small" data-pista>Pista</button><button class="btn ghost small" data-sol>Ver la solución</button></div>`}
     <div class="fb" aria-live="polite"></div><div class="pis" hidden></div><div class="sol" hidden></div><div class="after"></div>
     ${examMode?"":profeHtml(id)}</div>`;
   const root=box.querySelector(".ex"),fb=root.querySelector(".fb"),sol=root.querySelector(".sol"),pis=root.querySelector(".pis");
   if(typed)bindInputs(root);
-  const getResp=()=>{if(e.tipo==="tf"||e.tipo==="mc")return st.pick;const v=[...root.querySelectorAll(".fld .txtin")].map(x=>x.value);return e.tipo==="multi"?v:v[0]};
+  const getResp=()=>{if(e.tipo==="tf"||e.tipo==="mc")return st.pick;const v=[...root.querySelectorAll(".fld .txtin")].map(x=>x.value);return e.tipo==="multi"||e.tipo==="reac"?v:v[0]};
   e._get=()=>{const r=getResp();if(e.tipo==="tf")return r==null?null:(r===e.ans);if(e.tipo==="mc")return r==null?null:!!e.opts[r].ok;return r};
-  e._raw=()=>{const r=getResp();if(e.tipo==="tf")return r==null?"(sin contestar)":(r?"Verdadero":"Falso");if(e.tipo==="mc")return r==null?"(sin contestar)":plain(e.opts[r].tex);
+  e._raw=()=>{const r=getResp();if(e.tipo==="tf")return r==null?"(sin contestar)":(r?"Verdadero":"Falso");if(e.tipo==="mc")return r==null?"(sin contestar)":e.opts[r].nm?"opción "+"abcde"[r]+") (es "+e.opts[r].nm+")":plain(e.opts[r].tex);
+    if(e.tipo==="reac"){const sp=[...e.R,...e.P],per=e.escribir?2:1;return sp.map((s,i)=>(String(r[i*per]||"").trim()||"")+" "+(e.escribir?(String(r[i*per+1]||"").trim()||"?"):fstr(s.parts))).map((x,i)=>x.trim()+(i===e.R.length-1?" →":"")).join(" + ").replace(/→ \+/g,"→")}
     if(e.tipo==="multi")return r.map((v,i)=>e.fields[i].lab+" "+(v||"(vacío)")).join(" | ");return r||"(vacío)"};
   e._empty=()=>{const r=getResp();return r==null||(Array.isArray(r)?r.every(x=>!String(x).trim()):!String(r).trim())};
   // Solución paso a paso: se enseña de uno en uno y cada paso permite preguntar
@@ -988,14 +1589,14 @@ setInterval(()=>{if(document.visibilityState!=="visible")return;if(page==="simul
 // Cada apartado del simulacro vale lo mismo que en el examen; se multiplica por el acierto a la primera de ese tema (últimos 10).
 function ultimo(t){const s=stats[t];if(!s)return null;if(s.u!=null)return s.u;return s.h&&s.h.length?s.h[s.h.length-1]:null}
 function notaEstimada(){let pts=0,cub=0;const flojos=[],sin=[];
-  SIM_PLAN.forEach(([n,list,w])=>list.forEach(([t],i)=>{const u=ultimo(t);if(u==null){sin.push(t);return}pts+=w[i]*u;cub+=w[i];if(u<1)flojos.push([t,w[i]*(1-u)])}));
+  simPlan().forEach(([n,list,w])=>list.forEach(([t],i)=>{const u=ultimo(t);if(u==null){sin.push(t);return}pts+=w[i]*u;cub+=w[i];if(u<1)flojos.push([t,w[i]*(1-u)])}));
   if(cub<2)return null;const nota=pts/cub*10;
   return {nota,cub:cub/10,sin:[...new Set(sin)],flojos:[...new Map(flojos.sort((x,y)=>y[1]-x[1]).map(f=>[f[0],f])).keys()].slice(0,3)}}
-function notaHtml(){const N=notaEstimada();const last=sims[sims.length-1];
+function notaHtml(){const N=notaEstimada();const sm=sims.filter(s=>(s.mat||"mat")===MAT);const last=sm[sm.length-1];
   if(!N)return `<section class="card"><h2>Si el examen fuera hoy…</h2><p class="muted">Haz unos cuantos ejercicios de varios temas y aquí verás tu nota estimada.</p></section>`;
   const n=N.nota.toFixed(1).replace(".",",");const pct=Math.round(N.cub*100);
   return `<section class="card"><div class="top"><h2>Si el examen fuera hoy…</h2><span class="nota ${N.nota>=5?"ap":"sus"}">${n}</span></div>
-   <p class="small">Nota estimada sobre 10, con el reparto de puntos del examen y <b>lo último que has hecho en cada tema</b>: cuenta entero si lo acertaste a la primera, y la parte que acertaste si tenía varias casillas. En el examen también puntúa el planteamiento.</p>
+   <p class="small">Nota estimada sobre 10, con el reparto de puntos ${MAT==="fq"?"del simulacro":"del examen"} y <b>lo último que has hecho en cada tema</b>: cuenta entero si lo acertaste a la primera, y la parte que acertaste si tenía varias casillas. En el examen también puntúa el planteamiento.</p>
    <p class="small muted">Calculada con los temas que valen el ${pct} % de la nota${pct<60?" (todavía poco fiable: practica más temas)":""}.${N.sin.length?` Sin datos aún: ${N.sin.map(t=>TEMAS[t].n).join(", ")}.`:""}</p>
    ${N.flojos.length?`<p class="small">Lo que más nota te quita: ${N.flojos.map(t=>`<button class="linkb" data-go="tema-${t}">${esc(TEMAS[t].n)}</button>`).join(", ")}.</p>`:""}
    ${last?`<p class="small muted">Tu último simulacro: <b>${last.nota.toFixed(1).replace(".",",")}</b> (${last.f.slice(8,10)}/${last.f.slice(5,7)}). El simulacro es la medida más fiable.</p>`:`<p class="small muted">Para una medida más fiable, haz un simulacro.</p>`}</section>`}
@@ -1007,32 +1608,35 @@ function go(p){if(SAVER)SAVER();SAVER=null;CUR=null;
   page=p;window.scrollTo(0,0);render()}
 function render(){const a=$("#app");hideSelAsk();if(page==="seguir"&&PEND.r)return startSession(a,null,0,PEND.r);
   if(page==="inicio")return renderInicio(a);if(page==="examen")return renderSet(a,EXAMEN,"Tu control, corregido","Hazlo primero sin mirar. Al terminar cada apartado verás cómo se hace y qué pasó en tu examen.","control");
+  if(page==="repaso"&&MAT==="fq")return renderSet(a,REPASO_FQ,"Repaso de clase · Física y Química","Las dos hojas de repaso de formulación y la de ajuste de reacciones que os dio el profesor, resueltas paso a paso.","repasofq");
   if(page==="repaso")return renderSet(a,REPASO,"Repaso de clase","La hoja de repaso de la 1ª evaluación y la de logaritmos que os dio el profesor, resueltas paso a paso con el método de clase.","repaso");
   if(page==="teoria")return renderTeoria(a);if(page==="simulacro")return renderSimulacro(a);if(page.startsWith("tema-"))return startSession(a,[page.slice(5)],8);if(page==="mix")return startSession(a,null,10)}
 function bar(v){return `<span class="bar"><i style="width:${Math.round((v||0)*100)}%"></i></span>`}
-function renderInicio(a){const rec=recomendados(3);const bloques={};for(const k in TEMAS)(bloques[TEMAS[k].b]=bloques[TEMAS[k].b]||[]).push(k);
-  const hechos=EXAMEN.filter(x=>exam[x.id]&&exam[x.id].ok).length;const RP=REPASO.filter(x=>!x.grupo);const hechosR=RP.filter(x=>exam["R"+x.id]&&exam["R"+x.id].ok).length;const last=sims.slice(-3).reverse();const au=auth();
+function renderInicio(a){const rec=recomendados(3);const bloques={};temasM().forEach(k=>(bloques[TEMAS[k].b]=bloques[TEMAS[k].b]||[]).push(k));const FQ=MAT==="fq";
+  const hechos=EXAMEN.filter(x=>exam[x.id]&&exam[x.id].ok).length;const RP=(FQ?REPASO_FQ:REPASO).filter(x=>!x.grupo);const pre=FQ?"F":"R";const hechosR=RP.filter(x=>exam[pre+x.id]&&exam[pre+x.id].ok).length;const last=sims.filter(s=>(s.mat||"mat")===MAT).slice(-3).reverse();const au=auth();
   a.innerHTML=`<div class="wrap">
-   <header class="top"><div><p class="eyebrow">Matemáticas · 4º ESO</p><h1>Preparar el examen</h1></div>${au&&!au.local?`<span class="pill">${esc(au.nombre||"Conectado")}</span>`:""}</header>
+   <header class="top"><div><p class="eyebrow">${MATN[MAT]} · 4º ESO</p><h1>Preparar el examen</h1></div>${au&&!au.local?`<span class="pill">${esc(au.nombre||"Conectado")}</span>`:""}</header>
+   <div class="seg" role="tablist">${["mat","fq"].map(m=>`<button role="tab" data-mat="${m}" class="${m===MAT?"on":""}" aria-selected="${m===MAT}">${MATN[m]}</button>`).join("")}</div>
    ${PEND.r?`<section class="card hero"><h2>Tienes una ronda a medias</h2><p>${esc(PEND.r.title||"Práctica")}: vas por el ejercicio ${Math.min(PEND.r.i+1,PEND.r.q.length)} de ${PEND.r.q.length}.</p><div class="row"><button class="btn" id="seguir">Continuar</button><button class="btn ghost" id="descR">Descartar</button></div></section>`:""}
-   ${PEND.s?`<section class="card hero"><h2>Tienes un simulacro a medias</h2><p>Te quedan ${Math.floor(Math.max(0,3000-(PEND.s.acc||0)/1000)/60)} minutos.</p><div class="row"><button class="btn" data-go="simulacro">Continuar</button></div></section>`:""}
+   ${PEND.s?`<section class="card hero"><h2>Tienes un simulacro de ${MATN[PEND.s.mat||"mat"]} a medias</h2><p>Te quedan ${Math.floor(Math.max(0,3000-(PEND.s.acc||0)/1000)/60)} minutos.</p><div class="row"><button class="btn" data-go="simulacro">Continuar</button></div></section>`:""}
    ${notaHtml()}
    <section class="card ${PEND.r||PEND.s?"":"hero"}"><h2>Práctica recomendada</h2><p>10 ejercicios mezclados. Salen más los temas que más fallas; ahora mismo: ${rec.map(t=>`<b>${esc(TEMAS[t].n)}</b>`).join(", ")}.</p><button class="btn" data-go="mix">Empezar</button></section>
-   <section class="card"><div class="top"><h2>Repaso de clase</h2><span class="muted small">${hechosR}/${RP.length} bien</span></div><p>Las hojas de repaso y de logaritmos que os dio el profesor, resueltas con el método de clase.</p><button class="btn ghost" data-go="repaso">Hacer el repaso</button></section>
-   <section class="card"><div class="top"><h2>Tu control, corregido</h2><span class="muted small">${hechos}/${EXAMEN.length} bien</span></div><p>Repite los ${EXAMEN.length} apartados del control y mira qué pasó en cada uno.</p><button class="btn ghost" data-go="examen">Repasar el control</button></section>
+   <section class="card"><div class="top"><h2>Repaso de clase</h2><span class="muted small">${hechosR}/${RP.length} bien</span></div><p>${FQ?"Las dos hojas de repaso de formulación y la de ajuste de reacciones que os dio el profesor, resueltas paso a paso.":"Las hojas de repaso y de logaritmos que os dio el profesor, resueltas con el método de clase."}</p><button class="btn ghost" data-go="repaso">Hacer el repaso</button></section>
+   ${FQ?"":`<section class="card"><div class="top"><h2>Tu control, corregido</h2><span class="muted small">${hechos}/${EXAMEN.length} bien</span></div><p>Repite los ${EXAMEN.length} apartados del control y mira qué pasó en cada uno.</p><button class="btn ghost" data-go="examen">Repasar el control</button></section>`}
    <section class="card"><h2>Practicar por temas</h2><p class="small muted">Los temas del examen. La barra es tu acierto a la primera en los últimos 10 ejercicios de cada uno.</p>
     ${Object.entries(bloques).map(([b,ks])=>`<h3 class="blk">${esc(b)}</h3><div class="tiles">${ks.map(k=>{const v=acc(k);return `<button class="tile" data-go="tema-${k}"><span class="tn">${esc(TEMAS[k].n)}${rec.includes(k)?' <span class="tag">repasar</span>':""}</span>${bar(v)}<span class="small muted">${v==null?"Sin empezar":Math.round(v*100)+" %"}</span></button>`}).join("")}</div>`).join("")}</section>
-   <section class="card"><div class="top"><h2>Simulacro de examen</h2><span class="muted small">50 minutos · nota sobre 10</span></div><p>Un examen nuevo con todos los temas: verdadero o falso, funciones, ecuaciones, inecuaciones y logaritmos. No ves si aciertas hasta que lo entregas.</p>
+   <section class="card"><div class="top"><h2>Simulacro de examen</h2><span class="muted small">50 minutos · nota sobre 10</span></div><p>${FQ?"Un examen nuevo como las hojas de repaso: hidrocarburos, nombrar por todas las nomenclaturas, formular y ajustar reacciones.":"Un examen nuevo con todos los temas: verdadero o falso, funciones, ecuaciones, inecuaciones y logaritmos."} No ves si aciertas hasta que lo entregas.</p>
     ${last.length?`<p class="small">Últimos: ${last.map(s=>`<b>${s.nota.toFixed(1).replace(".",",")}</b> <span class="muted">(${s.f.slice(8,10)}/${s.f.slice(5,7)})</span>`).join(" · ")}</p>`:""}<button class="btn ghost" data-go="simulacro">Hacer un simulacro</button></section>
    <section class="card"><h2>Chuleta</h2><p>Los métodos de clase y lo que hay que saber de memoria.</p><button class="btn ghost" data-go="teoria">Ver la chuleta</button></section>
    <footer class="small muted">${REGISTRO_URL?(au&&!au.local?`Progreso guardado en la nube. <button class="linkb" id="salir">Cerrar sesión</button>`:""):"Progreso guardado en este navegador."} · v${APP_VERSION}</footer></div>`;
   a.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.go)));
+  a.querySelectorAll("[data-mat]").forEach(b=>b.addEventListener("click",()=>{if(b.dataset.mat===MAT)return;MAT=b.dataset.mat;try{localStorage.setItem("e4:mat",JSON.stringify(MAT))}catch(e){}logEvent({evento:"cambia a "+MATN[MAT]});render()}));
   const sg=$("#seguir");if(sg)sg.onclick=()=>{page="seguir";window.scrollTo(0,0);render()};
   const dr=$("#descR");if(dr)dr.onclick=()=>{if(!window.confirm("¿Descartar la ronda a medias?"))return;PEND.r=null;savePend();render()};
   const s=$("#salir");if(s)s.addEventListener("click",()=>{LS.set("auth",null);showLogin()})}
 
 /* ---------- Sesión de práctica ---------- */
-function pickTemas(n){const out=[];const ks=Object.keys(TEMAS);for(let i=0;i<n;i++){const pool=ks.filter(k=>k!==out[out.length-1]);const tot=pool.reduce((s,k)=>s+weight(k),0);let r=Math.random()*tot;
+function pickTemas(n){const out=[];const ks=temasM();for(let i=0;i<n;i++){const pool=ks.filter(k=>k!==out[out.length-1]);const tot=pool.reduce((s,k)=>s+weight(k),0);let r=Math.random()*tot;
   for(const k of pool){r-=weight(k);if(r<=0){out.push(k);break}}if(out.length<i+1)out.push(pool[0])}return out}
 function startSession(a,temas,n,RS){let S;
   if(RS){temas=RS.temas;n=RS.n;S={q:RS.q.map(it=>({t:it.t,again:it.again,done:it.done,e:it.e?rebuildEx(it.e):null})),i:RS.i,ok1:RS.ok1,tot:RS.tot,re:new Set(RS.re||[]),acc:RS.acc||0};if(S.q[S.i]&&S.q[S.i].done)S.i++}
@@ -1065,9 +1669,9 @@ function renderSet(a,list,title,intro,kind){SETX=[];SAVER=()=>{SETX.forEach(([k,
   <div id="exlist" class="stack"></div><button class="btn ghost" data-go="inicio">Volver al inicio</button></div>`;
   a.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.go)));const L=$("#exlist");
   list.forEach(x=>{if(x.grupo){const h=document.createElement("h2");h.className="grp";h.textContent=x.grupo;L.appendChild(h);return}
-    const key=(kind==="repaso"?"R":"")+x.id;const d=document.createElement("section");d.className="card";L.appendChild(d);const e=Object.assign({},x);const prev=exam[key];
+    const key=(kind==="repaso"?"R":kind==="repasofq"?"F":"")+x.id;const d=document.createElement("section");d.className="card";L.appendChild(d);const e=Object.assign({},x);const prev=exam[key];
     const dr=!(prev&&prev.ok)&&PEND.d[key]?PEND.d[key]:null;SETX.push([key,e]);
-    mountEx(d,e,{noFocus:true,restore:dr,head:`<b>${esc(x.id.replace(/^(\d)([a-z]+)$/,"$1 $2)").replace(/^(\d)(I+)$/,"$1 $2)"))}</b> <span class="muted small">${x.pts?String(x.pts).replace(".",",")+" puntos":""}${prev?` · ${prev.ok?"✓ bien la última vez":"repasar"}`:""}</span>`,
+    mountEx(d,e,{noFocus:true,restore:dr,head:`<b>${esc(String(x.id).replace(/^(\d)([a-z]+)$/,"$1 $2)").replace(/^(\d)(I+)$/,"$1 $2)"))}</b> <span class="muted small">${x.pts?String(x.pts).replace(".",",")+" puntos":""}${prev?` · ${prev.ok?"✓ bien la última vez":"repasar"}`:""}</span>`,
       onDone:(r)=>{delete PEND.d[key];savePend();exam[key]={ok:r.first,f:todayStr()};if(x.tema)rec(x.tema,r.first,r.part);else save();logEx(kind,e,r,{sub:"apartado "+x.id})}})})}
 
 /* ---------- Simulacro ---------- */
@@ -1075,16 +1679,16 @@ const SIM_PLAN=[["1",[["pol",{v:"tf"}],["polresto"],["frac",{v:"tf"}],["expfun"]
   ["3",[["expcambio"],["irr"],["expsimple"],["logdef",{v:"base"}]],[1,1,.5,.5]],["4",[["ineq2"],["ineqrac"]],[.75,.75]],["5",[["logprop"],["logexpr"]],[.5,.5]]];
 let SIM=null;
 function simLeft(){return Math.max(0,50*60-Math.round(SIM.acc/1000))}
-function renderSimulacro(a){if(!SIM&&PEND.s){SIM={items:PEND.s.items.map(rebuildEx),acc:PEND.s.acc||0,done:false,restore:PEND.s.snaps||[]};logEvent({evento:"retoma un simulacro pausado"})}
+function renderSimulacro(a){if(!SIM&&PEND.s){SIM={items:PEND.s.items.map(rebuildEx),acc:PEND.s.acc||0,done:false,restore:PEND.s.snaps||[],mat:PEND.s.mat||"mat"};logEvent({evento:"retoma un simulacro pausado"})}
   if(!SIM){a.innerHTML=`<div class="wrap"><button class="back" data-go="inicio">← Inicio</button><h1>Simulacro de examen</h1>
-   <section class="card"><p>5 ejercicios, 15 apartados, 10 puntos: verdadero o falso, funciones, ecuaciones, inecuaciones y logaritmos.</p><ul><li>Tienes 50 minutos. El reloj se ve arriba, pero no te corta.</li><li>Puedes pausarlo y seguir otro día: el reloj se para mientras no lo tienes abierto.</li><li>No sabrás si aciertas hasta que lo entregues.</li><li>Ten papel a mano, como en el examen de verdad.</li></ul>
+   <section class="card"><p>${MAT==="fq"?"4 ejercicios, 14 apartados, 10 puntos: 1) hidrocarburos (3 p.), 2) nombrar por todas las nomenclaturas (3 p.), 3) formular (2 p.) y 4) ajustar reacciones (2 p.). El reparto de puntos es una estimación: no tenemos un examen vuestro de Física y Química.":"5 ejercicios, 15 apartados, 10 puntos: verdadero o falso, funciones, ecuaciones, inecuaciones y logaritmos."}</p><ul><li>Tienes 50 minutos. El reloj se ve arriba, pero no te corta.</li><li>Puedes pausarlo y seguir otro día: el reloj se para mientras no lo tienes abierto.</li><li>No sabrás si aciertas hasta que lo entregues.</li><li>Ten papel a mano, como en el examen de verdad.</li></ul>
    <button class="btn" id="go">Empezar el simulacro</button></section></div>`;
    a.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.go)));
-   $("#go").onclick=()=>{const items=[];SIM_PLAN.forEach(([n,list,w])=>list.forEach(([t,o],i)=>{const e=genEx(t,o);e._pts=w[i];e.pts=w[i];e.lab=n+" "+"abcd"[i]+")";items.push(e)}));
-     SIM={items,acc:0,done:false};logEvent({evento:"simulacro empezado"});renderSimulacro(a)};return}
-  a.innerHTML=`<div class="wrap"><div class="top sticky"><button class="back" id="bk">← Pausar y salir</button><span class="clock" id="clk"></span></div><h1>Simulacro</h1><p class="small muted">Se guarda solo. Si sales, el reloj se para y puedes seguir otro día desde el inicio.</p><div id="sl" class="stack"></div>
+   $("#go").onclick=()=>{const items=[];simPlan().forEach(([n,list,w])=>list.forEach(([t,o],i)=>{const e=genEx(t,o);e._pts=w[i];e.pts=w[i];e.lab=n+" "+"abcd"[i]+")";items.push(e)}));
+     SIM={items,acc:0,done:false,mat:MAT};logEvent({evento:"simulacro empezado",sub:MATN[MAT]});renderSimulacro(a)};return}
+  a.innerHTML=`<div class="wrap"><div class="top sticky"><button class="back" id="bk">← Pausar y salir</button><span class="clock" id="clk"></span></div><h1>Simulacro${SIM.mat==="fq"?" de Física y Química":""}</h1><p class="small muted">Se guarda solo. Si sales, el reloj se para y puedes seguir otro día desde el inicio.</p><div id="sl" class="stack"></div>
     <div class="row"><button class="btn" id="ent">Entregar</button><button class="btn ghost" id="desc">Descartar el simulacro</button></div><div id="res"></div></div>`;
-  const snap=()=>{if(!SIM||SIM.done)return;PEND.s={items:SIM.items,acc:SIM.acc,snaps:SIM.items.map(exSnap)};savePend()};SAVER=snap;
+  const snap=()=>{if(!SIM||SIM.done)return;PEND.s={items:SIM.items,acc:SIM.acc,snaps:SIM.items.map(exSnap),mat:SIM.mat||"mat"};savePend()};SAVER=snap;
   $("#bk").onclick=()=>{if(!SIM.done)snap();SIM=null;go("inicio")};
   $("#desc").onclick=()=>{if(!window.confirm("¿Descartar este simulacro? Se pierde lo que llevas."))return;PEND.s=null;savePend();SIM=null;SAVER=null;go("inicio")};
   const L=$("#sl");const rs=SIM.restore||[];SIM.items.forEach((e,i)=>{const d=document.createElement("section");d.className="card";L.appendChild(d);mountEx(d,e,{exam:true,noFocus:true,restore:rs[i]||null,head:`<b>${e.lab}</b> <span class="muted small">${String(e.pts).replace(".",",")} p.</span>`})});SIM.restore=null;
@@ -1097,8 +1701,8 @@ function renderSimulacro(a){if(!SIM&&PEND.s){SIM={items:PEND.s.items.map(rebuild
       logEvent({evento:"simulacro: apartado",tema:e.tema,ok:c.ok,sub:e.lab+" · "+String(e.pts).replace(".",",")+" p."+(c.parcial?" · a medias":""),ejercicio:plain(e.enun)+(e.graf?" [gráfica: "+plain(fnTex(e.graf.t,e.graf.p))+"]":""),respuestas:vacio?"(sin contestar)":plain(e._raw()),correcta:ansPlain(e)});
       root.querySelectorAll(".inp .opt,.inp .txtin").forEach(x=>x.disabled=true);const kb=root.querySelector(".kbd");if(kb)kb.hidden=true;const fb=root.querySelector(".fb");fb.className="fb "+(c.ok?"ok":"ko");
       marcaCampos(root,c);fb.innerHTML=c.ok?"Bien."+(c.nota?" "+esc(c.nota):""):(c.parcial?`A medias. ${esc(c.msg||"")} `:"Mal o sin contestar. ")+`<br>Respuesta correcta: ${km(ansTex(e))}`;e._showSol(true)});
-    const min=Math.round(SIM.acc/60000);nota=Math.round(nota*100)/100;sims.push({f:todayStr(),nota,min});save();
-    logEvent({evento:"simulacro entregado",nota,min,detalle:Object.entries(porTema).map(([k,v])=>TEMAS[k].n+" "+v.filter(Boolean).length+"/"+v.length).join(" · ")});
+    const min=Math.round(SIM.acc/60000);nota=Math.round(nota*100)/100;sims.push({f:todayStr(),nota,min,mat:SIM.mat||"mat"});save();
+    logEvent({evento:"simulacro entregado",nota,min,sub:MATN[SIM.mat||"mat"],detalle:Object.entries(porTema).map(([k,v])=>TEMAS[k].n+" "+v.filter(Boolean).length+"/"+v.length).join(" · ")});
     $("#ent").remove();$("#desc").remove();$("#res").innerHTML=`<section class="card hero"><h2>Nota: ${nota.toFixed(2).replace(".",",")}</h2><p>${min} minutos. Debajo de cada apartado tienes la solución. Los temas que has fallado ya cuentan para la práctica recomendada.</p><button class="btn" id="fin">Volver al inicio</button></section>`;
     $("#fin").onclick=()=>{SIM=null;go("inicio")};$("#res").scrollIntoView({behavior:"smooth"})}}
 
@@ -1110,7 +1714,7 @@ const TEORIA=[["Polinomios",["**Ruffini** para dividir entre $(x-a)$: se pone $a
  ["Potencias",["$a^m\\cdot a^n=a^{m+n}$, $\\dfrac{a^m}{a^n}=a^{m-n}$, $(a^m)^n=a^{mn}$, $a^{-n}=\\dfrac1{a^n}$, $\\sqrt[n]{a^m}=a^{m/n}$.","Una **suma** de potencias no tiene propiedad: $2^x+2^3\\neq2^{x+3}$."]],
  ["Ecuaciones",["**Irracionales:** dejo la raíz sola, elevo al cuadrado, resuelvo y **compruebo SIEMPRE** en la ecuación del principio.","**Exponenciales, misma base:** factorizo las bases ($25=5^2$, $\\sqrt[3]{16}=2^{4/3}$) e igualo exponentes. Si queda $a^x=$ negativo, no tiene solución.","**Exponenciales con varios términos:** 1) propiedades de las potencias ($3^{2x-1}=\\frac{(3^x)^2}{3}$, $2^{2-x}=\\frac{4}{2^x}$); 2) cambio $a^x=Z$; 3) resuelvo; 4) deshago el cambio ($Z\\leq0$ no vale).","**Logarítmicas:** junto en un solo log, igualo argumentos y compruebo (no hay log de negativos ni de 0)."]],
  ["Logaritmos",["$\\log_b A=x\\iff b^x=A$, con $b>0$, $b\\neq1$ y $A>0$.","$\\log_b1=0$, $\\log_bb=1$, $\\log10=1$, $\\log100=2$, $\\log0{,}01=-2$.","$\\log(M\\cdot N)=\\log M+\\log N$, $\\log\\dfrac MN=\\log M-\\log N$, $\\log a^n=n\\log a$, $\\log\\sqrt[n]a=\\dfrac1n\\log a$.","$\\log5=\\log\\dfrac{10}{2}=1-\\log2$. Para decimales: $0{,}06=\\dfrac{6}{100}$."]]];
-function renderTeoria(a){a.innerHTML=`<div class="wrap"><button class="back" data-go="inicio">← Inicio</button><h1>Chuleta</h1>${TEORIA.map(([t,l])=>`<section class="card"><h2>${esc(t)}</h2><ul>${l.map(x=>`<li>${mt(x)}</li>`).join("")}</ul></section>`).join("")}</div>`;
+function renderTeoria(a){a.innerHTML=`<div class="wrap"><button class="back" data-go="inicio">← Inicio</button><h1>Chuleta${MAT==="fq"?" · Física y Química":""}</h1>${(MAT==="fq"?TEORIA_FQ:TEORIA).map(([t,l])=>`<section class="card"><h2>${esc(t)}</h2><ul>${l.map(x=>`<li>${mt(x)}</li>`).join("")}</ul></section>`).join("")}</div>`;
   a.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.go)))}
 
 /* ---------- Cuenta, registro y sincronización ---------- */
@@ -1120,7 +1724,7 @@ function deviceInfo(){let id=LS.get("dev",null);if(!id){id="d"+Math.random().toS
 const online=()=>{const a=auth();return !!(REGISTRO_URL&&a&&!a.local)};
 async function api(body){const a=auth();const r=await fetch(REGISTRO_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({clave:a?a.pass:"",disp:deviceInfo()},body))});return r.json()}
 function showLogin(msg){const m=$("#login");m.hidden=false;
-  m.innerHTML=`<div class="login-box"><p class="eyebrow">Matemáticas · 4º ESO</p><h1>Entrar</h1><p>Escribe tu contraseña. Así tu progreso se guarda y puedes seguir desde cualquier dispositivo.</p>
+  m.innerHTML=`<div class="login-box"><p class="eyebrow">4º ESO · Preparar los exámenes</p><h1>Entrar</h1><p>Escribe tu contraseña. Así tu progreso se guarda y puedes seguir desde cualquier dispositivo.</p>
    <form id="lgf" class="row"><input id="lgp" class="txtin" type="password" autocomplete="current-password" aria-label="Contraseña" style="flex:1"><button class="btn">Entrar</button></form><p id="lgm" class="small">${msg?esc(msg):""}</p></div>`;
   $("#lgp").focus();$("#lgf").addEventListener("submit",async ev=>{ev.preventDefault();const pass=$("#lgp").value.trim();if(!pass)return;$("#lgm").textContent="Comprobando…";
     try{const r=await fetch(REGISTRO_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({tipo:"login",clave:pass,disp:deviceInfo()})});const j=await r.json();
@@ -1169,8 +1773,10 @@ function bindProfe(id,e){const box=document.getElementById(id+"p");if(!box)retur
   box.querySelector("[data-po]").onclick=()=>openProfe(id,e);box.querySelector("[data-cx]").onclick=()=>setCita(id,e,null);
   box.querySelector("[data-pf]").addEventListener("submit",ev=>{ev.preventDefault();const i=box.querySelector("[data-pq]");const q=i.value.trim();if(q){i.value="";profeAsk(id,e,q)}})}
 function profeContext(e){const st=e._st||{};const n=e.pasos.length;
-  return [`Tema: ${TEMAS[e.tema]?TEMAS[e.tema].n:e.tema}`,`Ejercicio: ${plain(e.enun)}`,e.opts?`Opciones: ${e.opts.map((o,i)=>"abcde"[i]+") "+plain(o.tex)).join("   ")}`:"",
-    e.graf?`Hay una gráfica dibujada (el alumno solo ve el dibujo): ${plain(fnTex(e.graf.t,e.graf.p))}`:"",`Respuesta correcta: ${ansPlain(e)}`,
+  return [`Tema: ${TEMAS[e.tema]?TEMAS[e.tema].n:e.tema}`,`Ejercicio: ${plain(e.enun)}`,e.opts?`Opciones: ${e.opts.map((o,i)=>"abcde"[i]+") "+(o.nm?"una fórmula dibujada que corresponde a "+o.nm+(o.ok?" (la correcta)":""):plain(o.tex))).join("   ")}`:"",
+    e.graf?`Hay una gráfica dibujada (el alumno solo ve el dibujo): ${plain(fnTex(e.graf.t,e.graf.p))}`:"",
+    e.html?(/<pre/.test(e.html)?`Fórmula semidesarrollada que ve dibujada:\n${e.html.replace(/<sub>(\d+)<\/sub>/g,"$1").replace(/<[^>]+>/g,"").replace(/&amp;/g,"&")}`:"Ve dibujado un ciclo (fórmula de esqueleto con sus radicales). Su nombre correcto es la respuesta correcta."):"",
+    e.tipo==="reac"?`Reacción: ${[...e.R,...e.P].map(s=>s.name+" = "+fstr(s.parts)).join("; ")}${e.escribir?" (tiene que escribir él las fórmulas y los coeficientes)":" (las fórmulas se le dan; solo pone los coeficientes)"}`:"",`Respuesta correcta: ${ansPlain(e)}`,
     `Lo que ha contestado: ${st.tries&&st.tries.length?st.tries.join("  |  "):"(todavía nada)"}`,`Intentos fallidos: ${st.fails||0}`,
     `Solución que ve en pantalla: ${st.done?(st.steps?`hasta el paso ${Math.min(st.steps,n)} de ${n}`:"no la ha abierto"):"todavía no"}`,
     `Solución de referencia, con el método de su clase (no la sueltes entera de golpe):\n${e.pasos.map((p,i)=>`Paso ${i+1}: ${stepTxt(p)}`).join("\n")}`].filter(Boolean).join("\n")}
@@ -1181,7 +1787,7 @@ async function profeAsk(id,e,q){const P=PROF[id];const box=document.getElementBy
   put("me",(cita?`<div class="qcita">${cita.tipo==="paso"?"Paso "+cita.n:cita.tipo==="enunciado"?"Enunciado":"«"+mt((cita.show||cita.tex).slice(0,160))+"»"}</div>`:"")+esc(q));
   const w=put("bot","<p>Pensando…</p>");P.n++;box.querySelectorAll("[data-chips] .chip,[data-pf] button,[data-pq]").forEach(x=>x.disabled=true);
   const citaTxt=cita?(cita.tipo==="paso"?`Paso ${cita.n} de la solución: ${cita.tex}`:cita.tipo==="enunciado"?"El enunciado":cita.tex):"";
-  try{const j=await api({tipo:"profe",tema:e.tema,ejercicio:plain(e.enun),contexto:profeContext(e),cita:citaTxt,planteamiento:plan,pregunta:q,historial:P.hist.slice(-12)});
+  try{const j=await api({tipo:"profe",materia:matDe(e.tema),tema:e.tema,ejercicio:plain(e.enun),contexto:profeContext(e),cita:citaTxt,planteamiento:plan,pregunta:q,historial:P.hist.slice(-12)});
     if(j.error==="clave"){w.remove();LS.set("auth",null);showLogin("Tu contraseña ya no es válida.");return}
     const r=j.respuesta||"No he podido contestar. Prueba otra vez.";w.innerHTML=mtReply(r);fitEqs(w);
     P.hist.push({role:"user",content:(citaTxt?`[Duda sobre: ${citaTxt}] `:"")+(plan?`[Lo que lleva hecho: ${plan}] `:"")+q},{role:"assistant",content:r});
@@ -1204,7 +1810,7 @@ document.addEventListener("selectionchange",()=>{clearTimeout(selT);selT=setTime
   b.onclick=()=>{const P=PROF[ex.id];if(!P)return;const li=node.closest("li[data-step]");openProfe(ex.id,P.e,{tipo:"sel",paso:li?+li.dataset.step+1:0,tex:(li?`(en el paso ${+li.dataset.step+1}) `:"")+t.txt.slice(0,300),show:t.show.slice(0,400)});b.hidden=true;s.removeAllRanges()}},250)});
 
 /* ---------- Arranque ---------- */
-const REPASO=REPASO_build();
+const REPASO=REPASO_build();const REPASO_FQ=REPASO_FQ_build();
 async function checkUpdate(){if(location.protocol==="file:"||!navigator.onLine||page!=="inicio")return;try{const r=await fetch(location.href.split("#")[0].split("?")[0]+"?v="+Date.now(),{cache:"no-store"});const t=await r.text();
   const m=t.match(/const APP_VERSION="([^"]+)"/);if(m&&m[1]>APP_VERSION&&page==="inicio")location.reload()}catch(e){}}
 window.addEventListener("focus",checkUpdate);

@@ -1621,7 +1621,7 @@ function deviceInfo(){let id=LS.get("dev",null);if(!id){id="d"+Math.random().toS
   const ua=navigator.userAgent;const so=/CrOS/.test(ua)?"ChromeOS (Chromebook)":/Android/.test(ua)?"Android":/iPhone|iPad|iPod/.test(ua)?"iOS":/Windows/.test(ua)?"Windows":/Mac OS X/.test(ua)?"macOS":/Linux/.test(ua)?"Linux":"Otro";
   const nav=/Edg\//.test(ua)?"Edge":/OPR\//.test(ua)?"Opera":/Firefox\//.test(ua)?"Firefox":/Chrome\//.test(ua)?"Chrome":/Safari\//.test(ua)?"Safari":"Otro";
   return {id,so,nav,movil:/Mobi|Android|iPhone/.test(ua),pantalla:screen.width+"x"+screen.height,ver:APP_VERSION}}
-const APP_VERSION="2026-12-11.4";
+const APP_VERSION="2026-12-13.1";
 function authFailed(){LS.set("auth",null);showLogin("Tu contraseña ya no es válida. Vuelve a escribirla.")}
 function showLogin(msg){const m=$("#login");m.hidden=false;$("#infbtn").hidden=true;
   m.innerHTML=`<div class="login-box"><h1>Mi práctica diaria</h1><p>Escribe tu contraseña para empezar. Así tu progreso se guarda y puedes seguir en cualquier dispositivo.</p>
@@ -1654,7 +1654,7 @@ function profeHtml(id,teo){return cfg().url?`<div class="profe" id="${id}"><butt
   <div class="row profe-chips">${["No entiendo el enunciado","¿Dónde me he equivocado?","Dame una pista",teo?"Explícamelo":"Enséñame cómo se hace"].map(t=>`<button type="button" class="chip" data-profe-chip>${t}</button>`).join("")}<button type="button" class="chip" data-profe-chip data-profe-wrap hidden>Resúmemelo y dime qué hago</button></div><div class="profe-log" data-profe-log></div><p class="small" data-profe-left hidden style="margin:4px 0;font-weight:600"></p><form class="row" data-profe-form><input class="txtin" data-profe-q placeholder="Escribe o pulsa 🎤 y habla…" aria-label="Tu duda" style="flex:1;min-width:0;max-width:none">${window.SpeechRecognition||window.webkitSpeechRecognition?'<button type="button" class="btn ghost small" data-profe-mic aria-label="Hablar">🎤</button>':""}<button class="btn small">Enviar</button></form>
   <p class="small muted">Esto es para hablar con el profe: lo que escribas aquí no es la respuesta. La respuesta del ejercicio se pone arriba.</p></div></div>`:""}
 const PROFE_MAX=20;const PROFE_MEM={};let PROFE_DIA=null;   // PROFE_DIA: mensajes que le quedan hoy, según el script
-function bindProfe(id,tema,getCtx){const box=document.getElementById(id);if(!box)return;const mk=id+"|"+tema+"|"+((getCtx&&getCtx.key)||String(getCtx?getCtx():"").slice(0,160));const st=PROFE_MEM[mk]||(PROFE_MEM[mk]={hist:[],n:0});
+function bindProfe(id,tema,getCtx){const box=document.getElementById(id);if(!box)return;const mk=id+"|"+tema+"|"+((getCtx&&getCtx.key)||String(getCtx?getCtx():"").slice(0,160))+"|"+(typeof state!=="undefined"&&state&&state.qs&&state.i!=null?curHash+"#"+state.i:"");const st=PROFE_MEM[mk]||(PROFE_MEM[mk]={hist:[],n:0});
   const openB=()=>{box.querySelector("[data-profe-open]").hidden=true;box.querySelector("[data-profe-body]").hidden=false};box._open=openB;
   box.querySelector("[data-profe-open]").addEventListener("click",()=>{openB()});
   const log=box.querySelector("[data-profe-log]");const clean=t=>String(t||"").replace(/\*\*/g,"");
@@ -4946,7 +4946,7 @@ function spellPerfect(v,it){const V=nrmA(v);if(it.a.some(a=>nrmA(a)===V))return 
 /* --- no se puede pegar en las respuestas --- */
 ["paste","drop"].forEach(ev=>document.addEventListener(ev,e=>{const t=e.target;if(t&&t.closest&&t.closest("#app")&&t.matches&&t.matches("input,textarea")){e.preventDefault();
   try{const el=document.createElement("div");el.className="xptoast";el.textContent="Aquí no se puede pegar: escríbelo tú";document.body.appendChild(el);setTimeout(()=>el.remove(),1800)}catch(x){}
-  try{logEvent({evento:"intentó pegar",materia:curHash})}catch(x){}}},true));
+  try{const k="pegar:"+curHash;if(Date.now()-(window.__pg&&window.__pg[k]||0)>60000){window.__pg=window.__pg||{};window.__pg[k]=Date.now();logEvent({evento:"intentó pegar",materia:curHash})}}catch(x){}}},true));
 
 function chkScore(k,v){return chkScore3(k,v)}
 function cajaOk(v,it){return cajaOk2(v,it)}

@@ -69,6 +69,12 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 #tools h3{color:var(--ink);opacity:.6;font:500 11.5px Rubik;margin:6px 8px 0}
 #view{position:absolute;left:200px;bottom:12px;display:flex;gap:6px}
 #view button{background:rgba(22,56,50,.92);color:var(--ink);width:44px;height:44px;font-size:18px}
+#layers{position:absolute;left:400px;right:362px;bottom:12px;display:flex;gap:4px;overflow-x:auto;padding:4px;background:rgba(22,56,50,.92);border-radius:12px}
+#layers button{flex:none;background:transparent;color:var(--ink);padding:8px 10px;min-height:40px;font-size:13.5px;display:flex;align-items:center;gap:6px}
+#layers button i{width:12px;height:12px;border-radius:50%;display:inline-block}
+#layers button[aria-pressed=true]{background:var(--paper);color:var(--text)}
+#legend{position:absolute;left:400px;bottom:70px;background:rgba(246,242,231,.96);border-radius:10px;padding:8px 12px;font-size:13.5px;max-width:420px;display:none;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+@media(max-width:820px){#layers{left:8px;right:8px;top:8px;bottom:auto}#legend{left:8px;top:64px;bottom:auto}}
 #info{position:absolute;left:200px;top:10px;background:rgba(246,242,231,.96);border-radius:12px;padding:10px 12px;font-size:13.5px;min-width:200px;max-width:290px;display:none;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 #info b{display:block;font-size:15px;margin-bottom:2px}
 #info div{display:flex;justify-content:space-between;gap:12px}
@@ -91,6 +97,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
     <button id="zOut" aria-label="Alejar">−</button>
   </div>
   <div id="info"></div>
+  <div id="layers" role="toolbar" aria-label="Capas del mapa"></div>
+  <div id="legend" role="status"></div>
   <div id="tip"></div>
   <div id="toast" role="status"></div>
   <div id="loading"><div><p id="loadTxt">Cargando la ciudad…</p><div class="lbar"><i id="loadBar"></i></div></div></div>
@@ -956,7 +964,7 @@ const MODELS = {
   ind3:['industrial/building-e','industrial/building-f','industrial/building-l','industrial/building-m','industrial/building-r'],
   extra:['industrial/chimney-small','industrial/chimney-medium','industrial/chimney-large','industrial/detail-tank','industrial/detail-tank-large','industrial/water-tower','industrial/building-c','industrial/shipping-container-a','industrial/shipping-container-c','suburban/planter','suburban/tree-large','suburban/path-stones-long','suburban/fence-low','commercial/detail-parasol-a','commercial/detail-parasol-b'],
   trees:['nature/tree_default','nature/tree_oak','nature/tree_detailed','nature/tree_fat','nature/tree_pineRoundA','nature/tree_pineRoundC','nature/tree_pineTallA','nature/tree_small','nature/plant_bush','nature/plant_bushLarge','nature/flower_redA','nature/flower_yellowA','nature/flower_purpleA'],
-  more:['roads/bridge-pillar-wide','graveyard/gravestone-cross','graveyard/gravestone-round','graveyard/gravestone-bevel','graveyard/gravestone-wide','graveyard/grave','graveyard/iron-fence','graveyard/iron-fence-border-gate','graveyard/pine','graveyard/crypt',
+  more:['roads/bridge-pillar-wide','roads/road-slant-high','graveyard/gravestone-cross','graveyard/gravestone-round','graveyard/gravestone-bevel','graveyard/gravestone-wide','graveyard/grave','graveyard/iron-fence','graveyard/iron-fence-border-gate','graveyard/pine','graveyard/crypt',
     'nature/grass','nature/grass_large','nature/grass_leafs','nature/lily_large','nature/lily_small','nature/rock_smallA','nature/rock_smallC','nature/rock_largeA','nature/stone_smallA','nature/plant_bushSmall','nature/plant_flatTall',
     'nature/tree_default_fall','nature/tree_oak_dark','nature/tree_pineTallB','nature/tree_cone','nature/tree_default_dark','nature/tree_fat_fall','nature/tree_pineSmallA','suburban/building-type-n','industrial/building-k','commercial/building-e','commercial/building-n','commercial/building-l'],
   cars:['cars/sedan','cars/suv','cars/van','cars/taxi','cars/hatchback-sports','cars/truck','cars/delivery','cars/sedan-sports','cars/suv-luxury','cars/police','cars/ambulance','cars/firetruck','cars/garbage-truck'],
@@ -1026,21 +1034,23 @@ function ensure(b, need){
   });
   b.cap = cap;
 }
-let frame = []; // [name, x, z, rotY, scale, y]
-function put(name, x, z, rot = 0, s = 1, y = 0){ if (LIB[name]) frame.push(name, x, z, rot, s, y); }
+let frame = []; // [name, x, z, rotY, scale, y, tinte]
+let tint = 0xffffff;
+function put(name, x, z, rot = 0, s = 1, y = 0){ if (LIB[name]) frame.push(name, x, z, rot, s, y, tint); }
+const tcol = new THREE.Color();
 function flush(list, dynamicSet){
   const counts = new Map();
-  for (let i = 0; i < list.length; i += 6) counts.set(list[i], (counts.get(list[i]) || 0) + 1);
+  for (let i = 0; i < list.length; i += 7) counts.set(list[i], (counts.get(list[i]) || 0) + 1);
   for (const [name, b] of batches) if (!counts.has(name) && b.dynamic === dynamicSet){ b.n = 0; for (const m of b.meshes) m.count = 0; }
   for (const [name, n] of counts){ const b = batch(name, dynamicSet); ensure(b, n); b.n = 0; }
-  for (let i = 0; i < list.length; i += 6){
+  for (let i = 0; i < list.length; i += 7){
     const b = batches.get(list[i]);
     tmpQ.setFromAxisAngle(YAX, list[i+3]); tmpS.setScalar(list[i+4]); tmpP.set(list[i+1], list[i+5], list[i+2]);
-    tmpM.compose(tmpP, tmpQ, tmpS);
-    for (const m of b.meshes) m.setMatrixAt(b.n, tmpM);
+    tmpM.compose(tmpP, tmpQ, tmpS); tcol.setHex(list[i+6]);
+    for (const m of b.meshes){ m.setMatrixAt(b.n, tmpM); m.setColorAt(b.n, tcol); }
     b.n++;
   }
-  for (const [name] of counts){ const b = batches.get(name); for (const m of b.meshes){ m.count = b.n; m.instanceMatrix.needsUpdate = true; } }
+  for (const [name] of counts){ const b = batches.get(name); for (const m of b.meshes){ m.count = b.n; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } }
 }
 
 // terreno natural: orillas suaves, fondo del río y colinas alrededor del mapa
@@ -1091,7 +1101,7 @@ function buildTerrain(){
     const jx = x + hash(Math.round(x*10), Math.round(z*10), 1)*0.7, jz = z + hash(Math.round(x*10), Math.round(z*10), 2)*0.7;
     const t = hAt(jx, jz); if (t.w > 0.15 || t.out < 1) continue;
     if (noise(jx*1.3 + 50, jz*1.3 + 50) < 0.45) continue;
-    scenery.push(pick(TREES, hash(Math.round(jx*7), Math.round(jz*7), 3)), jx, jz, hash(Math.round(jx*5), 0, 4)*6, 0.6 + hash(Math.round(jz*5), 0, 5)*0.5, t.h);
+    scenery.push(pick(TREES, hash(Math.round(jx*7), Math.round(jz*7), 3)), jx, jz, hash(Math.round(jx*5), 0, 4)*6, 0.6 + hash(Math.round(jz*5), 0, 5)*0.5, t.h, 0xffffff);
   }
 }
 // casillas de color: zonas, carreteras y mapas por capas
@@ -1123,7 +1133,12 @@ const bolts = pool(boltTex, 600, 0.6, {depthTest:false});
 bolts.renderOrder = 10;
 const glows = pool(glowTex, 3000, 1.1, {blending:THREE.AdditiveBlending});
 const smokeP = pool(smokeTex, 2400, 0.9, {opacity:0.75});
-let chims = [], lampPts = [];
+let chims = [], lampPts = [], ringsStatic = [], selSvc = -1;
+const RINGC = {pol:'#3d6fd6', fire:'#ff6a3d', health:'#e0443a', edu:'#2f8f5b'};
+const rings = new THREE.InstancedMesh(new THREE.RingGeometry(0.965, 1, 96).rotateX(-Math.PI/2), new THREE.MeshBasicMaterial({transparent:true, opacity:0.9, depthWrite:false}), 120);
+rings.count = 0; rings.frustumCulled = false; rings.renderOrder = 6; scene.add(rings);
+const discs = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 96).rotateX(-Math.PI/2), new THREE.MeshBasicMaterial({transparent:true, opacity:0.12, depthWrite:false}), 8);
+discs.count = 0; discs.frustumCulled = false; discs.renderOrder = 5; scene.add(discs);
 const ICON = {
   pol:['#3d6fd6', g => { g.beginPath(); g.moveTo(32,14); g.lineTo(46,20); g.lineTo(44,36); g.quadraticCurveTo(40,46,32,50); g.quadraticCurveTo(24,46,20,36); g.lineTo(18,20); g.closePath(); g.fill(); }],
   fire:['#ff6a3d', g => { g.beginPath(); g.moveTo(32,12); g.quadraticCurveTo(48,30,44,40); g.quadraticCurveTo(40,52,32,52); g.quadraticCurveTo(22,52,20,40); g.quadraticCurveTo(20,32,26,26); g.quadraticCurveTo(28,32,31,33); g.quadraticCurveTo(28,22,32,12); g.fill(); }],
@@ -1136,13 +1151,13 @@ const ICON = {
 const iconPts = {};
 for (const [k, [bg, draw]] of Object.entries(ICON)){
   const tex = spriteTex(g => { g.fillStyle = bg; g.beginPath(); g.arc(32,32,30,0,Math.PI*2); g.fill(); g.lineWidth = 4; g.strokeStyle = '#fff'; g.stroke(); g.fillStyle = '#fff'; draw(g); });
-  iconPts[k] = pool(tex, 200, 0.75);
+  iconPts[k] = pool(tex, 200, 1.05);
 }
 
 // colores del suelo
 const C = h => new THREE.Color(h);
 const GC = {grassA:C('#7fc25a'), grassB:C('#68aa48'), sand:C('#dccb90'), road:C('#9aa0a6'), lotR:C('#b3dc93'), lotC:C('#a9c6e6'), lotI:C('#e8d6a0'),
-  yardR:C('#8fca68'), pave:C('#cfccc1'), conc:C('#bbb3a0'), park:C('#63c25a'), pow:C('#a9a195')};
+  yardR:C('#8fca68'), pave:C('#b9d3ee'), conc:C('#d9c58f'), park:C('#63c25a'), pow:C('#a9a195')};
 function noise(x,y){
   const s = 7, X = x/s, Y = y/s, x0 = Math.floor(X), y0 = Math.floor(Y), fx = X - x0, fy = Y - y0;
   const sm = t => t*t*(3 - 2*t), a = hash(x0,y0,11), b = hash(x0+1,y0,11), c = hash(x0,y0+1,11), d = hash(x0+1,y0+1,11);
@@ -1164,7 +1179,8 @@ function groundColor(gx,gy){
   if (k === K.C) return gcol.copy(S.lvl[i] ? GC.pave : GC.lotC);
   if (k === K.I) return gcol.copy(S.lvl[i] ? GC.conc : GC.lotI);
   if (k === K.POW) return gcol.copy(GC.pow);
-  if (k === K.PUMP || k === K.HOSP || k === K.LIB || k === K.HALL || k === K.POL || k === K.FIRE) return gcol.copy(GC.pave);
+  if (k === K.PUMP) return gcol.set('#cfccc1');
+  if (k >= 8 && k !== K.SCH && k !== K.CEM) return gcol.set({8:'#9db8ee', 9:'#f0a898', 10:'#f2eeee', 12:'#d6c2ef', 13:'#eadbb6'}[k] || '#cfccc1');
   if (k === K.PARK || k === K.SCH || k === K.CEM) return gcol.copy(GC.park);
   return null;
 }
@@ -1183,6 +1199,16 @@ const ROADSET = (() => {
   return map;
 })();
 function isRoad(x,y){ return inb(x,y) && S.kind[id(x,y)] === K.ROAD; }
+const DECK = 0.5;
+let ramp = new Int8Array(N*N).fill(-1);
+function isBridge(x,y){ return isRoad(x,y) && S.terr[id(x,y)]; }
+function deckY(px, pz){ // altura de la calzada en un punto (puentes y rampas)
+  const x = Math.floor(px), y = Math.floor(pz); if (!inb(x,y)) return 0;
+  const i = id(x,y); if (S.terr[i] && S.kind[i] === K.ROAD) return DECK;
+  const d = ramp[i]; if (d < 0) return 0;
+  const fx = px - x, fz = pz - y, t = d === 0 ? fx : d === 1 ? fz : d === 2 ? 1 - fx : 1 - fz;
+  return DECK*clamp(t, 0, 1);
+}
 function faceRoad(x,y){
   for (let r = 1; r <= 2; r++) for (let d = 0; d < 4; d++){ const [dx,dy] = DIRS[d]; if (isRoad(x + dx*r, y + dy*r)) return Math.atan2(dx, dy); }
   return Math.floor(hash(x,y,4)*4)*Math.PI/2;
@@ -1198,17 +1224,25 @@ function putRot(name, ax, az, rot, lx, lz, r2 = 0, s = 1, y = 0){ // pieza en co
 }
 
 function rebuild(){
-  frame = scenery.slice(); chims = []; lampPts = [];
+  frame = scenery.slice(); chims = []; lampPts = []; tint = 0xffffff; ringsStatic = [];
+  // rampas: carretera en tierra, recta, que entra en un puente
+  ramp.fill(-1);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++){
+    const i = id(x,y); if (S.kind[i] !== K.ROAD || S.terr[i]) continue;
+    for (let d = 0; d < 4; d++){ const [dx,dy] = DIRS[d];
+      if (isBridge(x+dx, y+dy) && !isBridge(x-dx, y-dy) && !isRoad(x+dy, y+dx) && !isRoad(x-dy, y-dx)){ ramp[i] = d; break; } }
+  }
   const bolt = [], icons = {}; for (const k in ICON) icons[k] = [];
   let nl = 0;
   const kind = S.kind, lvl = S.lvl;
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++){
     const i = id(x,y), k = kind[i], L = lvl[i], cx = x + 0.5, cz = y + 0.5, h = hash(x,y), h2 = hash(x,y,7), h3 = hash(x,y,13);
+    tint = 0xffffff;
     if (S.terr[i]){
       if (k === K.ROAD){ // puente
         let m = 0; DIRS.forEach(([dx,dy], d) => { if (isRoad(x+dx, y+dy)) m |= 1 << d; });
-        const [nm, r] = ROADSET[m]; put(nm, cx, cz, r, 1, 0.01);
-        put('roads/bridge-pillar-wide', cx, cz, 0, 1.2, -0.6);
+        const [nm, r] = ROADSET[m]; put(nm, cx, cz, r, 1, DECK);
+        put('roads/bridge-pillar-wide', cx, cz, 0, 2.2, -0.6);
       } else {
         let shore = false; for (const [dx,dy] of DIRS) if (inb(x+dx,y+dy) && !S.terr[id(x+dx,y+dy)]) shore = true;
         if (shore && h < 0.3) put(h < 0.15 ? 'nature/lily_large' : 'nature/lily_small', x + 0.2 + h2*0.6, y + 0.2 + h3*0.6, h*6, 0.6, -0.11);
@@ -1219,11 +1253,15 @@ function rebuild(){
     if (gc){ lotMesh.setMatrixAt(nl, tmpM.makeTranslation(cx, 0.006, cz)); lotMesh.setColorAt(nl, gc); nl++; }
     if (k === K.ROAD){
       let m = 0; DIRS.forEach(([dx,dy], d) => { if (isRoad(x+dx, y+dy)) m |= 1 << d; });
-      const [nm, r] = ROADSET[m]; put(nm, cx, cz, r, 1, 0.01);
+      const rd = ramp[i];
+      if (rd >= 0) put('roads/road-slant-high', cx, cz, [0, -Math.PI/2, Math.PI, Math.PI/2][rd], 1, 0.01);
+      else { const [nm, r] = ROADSET[m]; put(nm, cx, cz, r, 1, 0.01); }
       if (h < 0.22 && m !== 15){ put('roads/light-square', x + 0.13, y + 0.13, h2 < 0.5 ? 0 : Math.PI/2, 0.55); lampPts.push(x + 0.13, 0.5, y + 0.13); }
       continue;
     }
     const rot = () => faceRoad(x,y);
+    tint = k === K.R ? (L >= 2 ? 0xffd9b8 : 0xffffff) : k === K.C ? (L === 3 ? 0xc8e4ff : 0xa9d0ff) : k === K.I ? 0xf2d58a : 0xffffff;
+    if (k >= 8) tint = {pol:0x6f9cff, fire:0xff7a66, hosp:0xfff2f2, sch:0xffcf5a, lib:0xd2a8ff, hall:0xffe6b0, cem:0xffffff}[SERV_BY_K[k]];
     if (k === K.R && L){
       if (L === 1){ put(pick(MODELS.res1, h), cx, cz, rot()); if (h2 > 0.6) put('nature/tree_oak', x + 0.85, y + 0.85, h*6, 0.28); }
       else put(pick(L === 2 ? MODELS.res2 : MODELS.res3, h), cx, cz, rot());
@@ -1263,9 +1301,12 @@ function rebuild(){
         for (let gx2 = 0; gx2 < 4; gx2++) for (let gz2 = 0; gz2 < 3; gz2++){ const hh = hash(x + gx2, y + gz2, 21); putRot(pick(['graveyard/gravestone-cross','graveyard/gravestone-round','graveyard/gravestone-bevel','graveyard/gravestone-wide'], hh), ax, az, r, -0.6 + gx2*0.4, -0.55 + gz2*0.42, 0, 0.2); }
         putRot('graveyard/crypt', ax, az, r, 0.7, 0.65, 0, 0.22); putRot('graveyard/pine', ax, az, r, -0.75, 0.7, 0, 0.3); putRot('graveyard/pine', ax, az, r, 0.8, -0.8, 1, 0.26);
         for (const lx of [-0.75, -0.25, 0.25]) putRot('graveyard/iron-fence', ax, az, r, lx, 0.97, 0, 0.5); putRot('graveyard/iron-fence-border-gate', ax, az, r, 0.72, 0.97, 0, 0.5); }
-      icons[key].push(ax, f > 1 ? 2.3 : 1.55, az);
+      icons[key].push(ax, f > 1 ? 2.4 : 1.65, az);
+      if (SERV[key].r && (overlay === SERV[key].cov)) ringsStatic.push(ax, az, SERV[key].r*(0.6 + 0.4*fundOf(SERV[key].fund)), RINGC[SERV[key].cov]);
       if (D && !D.power[i]) bolt.push(ax, f > 1 ? 2.9 : 2.1, az);
-    } else if (k === K.NONE && S.tree[i]){
+    }
+    tint = 0xffffff;
+    if (k === K.NONE && S.tree[i]){
       const n = 2 + Math.floor(h*3);
       const TR = ['nature/tree_default','nature/tree_oak','nature/tree_detailed','nature/tree_fat','nature/tree_pineRoundA','nature/tree_pineRoundC','nature/tree_pineTallA','nature/tree_small','nature/tree_default_dark','nature/tree_oak_dark','nature/tree_pineTallB','nature/tree_cone'];
       for (let j = 0; j < n; j++) put(pick(TR, hash(x,y,j+5)), x + 0.2 + hash(x,y,j+1)*0.6, y + 0.2 + hash(x,y,j+9)*0.6, hash(x,y,j+3)*6, 0.55 + hash(x,y,j+7)*0.45);
@@ -1348,7 +1389,7 @@ function updateLife(dt, tNow){
     if (mult && !step(a, dt*a.v*mult)){ cars.splice(c, 1); continue; }
     const dx = a.nx - a.x, dy = a.ny - a.y;
     const x = a.x + 0.5 + dx*a.t - dy*0.14, z = a.y + 0.5 + dy*a.t + dx*0.14;
-    list.push(a.m, x, z, Math.atan2(dx, dy), 1, 0.02);
+    list.push(a.m, x, z, Math.atan2(dx, dy), 1, 0.02 + deckY(x, z), 0xffffff);
   }
   flush(list, true);
   // peatones por la acera
@@ -1361,15 +1402,15 @@ function updateLife(dt, tNow){
     const x = a.x + 0.5 + dx*a.t - dy*off, z = a.y + 0.5 + dy*a.t + dx*off, r = Math.atan2(dx, dy);
     const sw = walk ? Math.sin(tNow*9 + a.ph) : 0;
     tmpQ.setFromAxisAngle(YAX, r); tmpS.setScalar(1);
-    tmpP.set(x, Math.abs(sw)*0.004, z); tmpM.compose(tmpP, tmpQ, tmpS);
+    tmpP.set(x, Math.abs(sw)*0.004 + deckY(x, z), z); tmpM.compose(tmpP, tmpQ, tmpS);
     pBody.setMatrixAt(n, tmpM); pBody.setColorAt(n, a.cloth); pHead.setMatrixAt(n, tmpM); pHead.setColorAt(n, a.skin);
     tmpS.set(1, 1, 1 + sw*0.6); tmpM.compose(tmpP, tmpQ, tmpS); pLegs.setMatrixAt(n, tmpM); pLegs.setColorAt(n, CLOTH[6]);
     if (a.dog && nd < PMAX){
       const bx = x + dx*0.1 + dy*0.05*a.side, bz = z + dy*0.1 - dx*0.05*a.side;
-      tmpS.setScalar(1); tmpP.set(bx, Math.abs(Math.sin(tNow*14 + a.ph))*0.006, bz); tmpM.compose(tmpP, tmpQ, tmpS);
+      tmpS.setScalar(1); tmpP.set(bx, Math.abs(Math.sin(tNow*14 + a.ph))*0.006 + deckY(bx, bz), bz); tmpM.compose(tmpP, tmpQ, tmpS);
       dBody.setMatrixAt(nd, tmpM); dBody.setColorAt(nd, a.dc); dHead.setMatrixAt(nd, tmpM); dHead.setColorAt(nd, a.dc);
       tmpS.set(1, 1, 1 + Math.sin(tNow*14 + a.ph)*0.3); tmpM.compose(tmpP, tmpQ, tmpS); dLegs.setMatrixAt(nd, tmpM); dLegs.setColorAt(nd, a.dc);
-      lp.set([x + dx*0.02, 0.09, z + dy*0.02, bx + dx*0.03, 0.05, bz + dy*0.03], nl*6); nl++; nd++;
+      { const dy0 = deckY(x, z); lp.set([x + dx*0.02, 0.09 + dy0, z + dy*0.02, bx + dx*0.03, 0.05 + dy0, bz + dy*0.03], nl*6); } nl++; nd++;
     }
     n++;
   }
@@ -1396,7 +1437,20 @@ function updateFx(tNow){
   glows.material.opacity = night;
   waterNorm.offset.set(tNow*0.012, tNow*0.007);
 }
+function drawRings(){
+  const list = ringsStatic.slice(), dl = [];
+  const add = (x, z, r, c, disc) => { list.push(x, z, r, c); if (disc) dl.push(x, z, r, c); };
+  if (preview && SERV[tool] && SERV[tool].r && preview.cells.length){ const sv = SERV[tool], c0 = preview.cells[0]; add(c0.x + sv.size/2, c0.y + sv.size/2, sv.r*(0.6 + 0.4*fundOf(sv.fund)), RINGC[sv.cov], true); }
+  if (selSvc >= 0 && S.kind[selSvc] >= 8){ const key = SERV_BY_K[S.kind[selSvc]], sv = SERV[key]; if (sv.r) add(selSvc % N + sv.size/2, ((selSvc / N) | 0) + sv.size/2, sv.r*(0.6 + 0.4*fundOf(sv.fund)), RINGC[sv.cov], true); }
+  let n = 0;
+  for (let i = 0; i < list.length && n < 120; i += 4, n++){ tmpS.set(list[i+2], 1, list[i+2]); tmpP.set(list[i], 0.06, list[i+1]); tmpQ.identity(); tmpM.compose(tmpP, tmpQ, tmpS); rings.setMatrixAt(n, tmpM); rings.setColorAt(n, gcol.set(list[i+3])); }
+  rings.count = n; rings.instanceMatrix.needsUpdate = true; if (rings.instanceColor) rings.instanceColor.needsUpdate = true;
+  let m = 0;
+  for (let i = 0; i < dl.length && m < 8; i += 4, m++){ tmpS.set(dl[i+2], 1, dl[i+2]); tmpP.set(dl[i], 0.05, dl[i+1]); tmpQ.identity(); tmpM.compose(tmpP, tmpQ, tmpS); discs.setMatrixAt(m, tmpM); discs.setColorAt(m, gcol.set(dl[i+3])); }
+  discs.count = m; discs.instanceMatrix.needsUpdate = true; if (discs.instanceColor) discs.instanceColor.needsUpdate = true;
+}
 function drawUI(){
+  drawRings();
   if (preview){
     let n = 0;
     for (const c of preview.cells){ if (n >= 4096) break;
@@ -1460,6 +1514,8 @@ cv.addEventListener('pointermove', e => {
     pan.x = e.clientX; pan.y = e.clientY; return;
   }
   hover = inb(g.x,g.y) ? {x:g.x, y:g.y} : null;
+  if (tool === 'hand' && !drag){ const t = $('tip'), nm = hover && tileName(hover.x, hover.y);
+    if (nm){ t.textContent = nm; t.style.display = 'block'; t.style.left = (g.sx + 16) + 'px'; t.style.top = (g.sy + 12) + 'px'; } else t.style.display = 'none'; }
   if (drag){ preview = plan(tool, drag.a, {x:clamp(g.x,0,N-1), y:clamp(g.y,0,N-1)}); showTip(g); }
   else if (tool !== 'hand' && hover && e.pointerType === 'mouse'){ preview = plan(tool, hover, hover); showTip(g); }
   else if (tool !== 'hand'){ preview = null; hideTip(); }
@@ -1494,9 +1550,20 @@ function showTip(g){
   t.textContent = !preview.valid ? (preview.why || 'No se puede aquí') : tool === 'del' ? `Demoler ${n} · ${eur(preview.cost)}` : `${eur(preview.cost)}${n > 1 ? ' · ' + n + ' casillas' : ''}`;
   t.style.display = 'block'; t.style.left = (g.sx + 16) + 'px'; t.style.top = (g.sy + 12) + 'px';
 }
+function tileName(x, y){
+  const i = id(x,y), k = S.kind[i], L = S.lvl[i];
+  if (k >= 8) return SERV[SERV_BY_K[k]].n;
+  if (k === K.R) return L ? ['', 'Casa', 'Bloque de pisos', 'Torre de viviendas'][L] + ' · residencial' : 'Solar residencial vacío';
+  if (k === K.C) return L ? ['', 'Tienda', 'Oficinas', 'Rascacielos de oficinas'][L] + ' · comercial' : 'Solar comercial vacío';
+  if (k === K.I) return L ? ['', 'Taller', 'Fábrica', 'Gran fábrica'][L] + ' · industrial' : 'Solar industrial vacío';
+  if (k === K.POW) return 'Central eléctrica'; if (k === K.PUMP) return 'Bombeo de agua'; if (k === K.PARK) return 'Parque';
+  if (k === K.ROAD) return S.terr[i] ? 'Puente' : 'Carretera';
+  return '';
+}
 function hideTip(){ $('tip').style.display = 'none'; }
 function inspect(g){
   const box = $('info');
+  selSvc = inb(g.x,g.y) && S.kind[id(g.x,g.y)] >= 8 ? S.anc[id(g.x,g.y)] : -1;
   if (!inb(g.x,g.y)){ box.style.display = 'none'; return; }
   const i = id(g.x,g.y), k = S.kind[i], L = S.lvl[i], yes = v => v ? 'sí' : '<span style="color:#d23c2c">no</span>';
   const name = k >= 8 ? SERV[SERV_BY_K[k]].n : S.terr[i] ? (k === K.ROAD ? 'Puente' : 'Agua') : k === K.ROAD ? 'Carretera' : k === K.R ? 'Residencial' : k === K.C ? 'Comercial' : k === K.I ? 'Industrial' : k === K.POW ? 'Central eléctrica' : k === K.PUMP ? 'Bombeo de agua' : k === K.PARK ? 'Parque' : S.tree[i] ? 'Bosque' : 'Terreno libre';
@@ -1592,7 +1659,20 @@ $('tabs').addEventListener('click', e => { const b = e.target.closest('button');
 $('ptog').onclick = () => $('panel').classList.toggle('open');
 const OVS = [['none','Normal','La ciudad tal cual.'],['pol','Policía','Verde: zonas con comisaría cerca.'],['fire','Bomberos','Verde: zonas a las que llegan los bomberos.'],['health','Salud','Verde: zonas con hospital cerca.'],['edu','Educación','Verde: zonas con colegio o biblioteca cerca.'],['pow','Electricidad','Amarillo: tiene luz. Rojo: sin luz.'],['wat','Agua','Azul: tiene agua. Rojo: sin agua.'],['poll','Contaminación','Cuanto más rojo, más humo. La industria y las centrales contaminan.'],['lv','Valor del suelo','Verde: zonas buenas para vivir (agua cerca, parques, sin humo).']];
 $('ovs').innerHTML = OVS.map(([k,t,d]) => `<label class="ov"><input type="radio" name="ov" value="${k}" ${k === 'none' ? 'checked' : ''}><span><b>${t}</b><small>${d}</small></span></label>`).join('');
-$('ovs').addEventListener('change', e => { overlay = e.target.value; dirty = true; });
+const LAYC = {none:'#7fc25a', pow:'#ffd64d', wat:'#5ab4ee', pol:'#3d6fd6', fire:'#ff6a3d', health:'#e0443a', edu:'#2f8f5b', poll:'#a05a3a', lv:'#3fbf55'};
+const LAYN = {none:'Normal', pow:'Luz', wat:'Agua', pol:'Policía', fire:'Bomberos', health:'Salud', edu:'Educación', poll:'Humo', lv:'Valor'};
+const LAYD = {pow:'Amarillo: tiene electricidad. Rojo: sin luz. La luz llega por carreteras y edificios que se tocan.', wat:'Azul: tiene agua. Rojo: sin agua. El agua llega por la misma red y el bombeo necesita luz.',
+  pol:'Círculo azul: lo que cubre cada comisaría. Verde: zona protegida. Rojo: casas y negocios sin policía.', fire:'Círculo naranja: lo que cubre cada parque de bomberos. Rojo: edificios a los que no llegan.',
+  health:'Círculo rojo: lo que cubre cada hospital. Rojo en el suelo: sin hospital cerca.', edu:'Círculo verde: lo que cubre cada colegio o biblioteca. Rojo: sin educación cerca.',
+  poll:'Cuanto más rojo, más humo de fábricas y centrales.', lv:'Verde: zonas buenas para vivir (agua cerca, parques, servicios, sin humo).'};
+function setOverlay(v){ overlay = v; dirty = true; renderLayers(); const r = document.querySelector(`#ovs input[value="${v}"]`); if (r) r.checked = true; }
+function renderLayers(){
+  $('layers').innerHTML = Object.keys(LAYN).map(k => `<button data-l="${k}" aria-pressed="${overlay === k}"><i style="background:${LAYC[k]}"></i>${LAYN[k]}</button>`).join('');
+  const lg = $('legend'); lg.textContent = LAYD[overlay] || ''; lg.style.display = LAYD[overlay] ? 'block' : 'none';
+}
+$('layers').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setOverlay(b.dataset.l); });
+renderLayers();
+$('ovs').addEventListener('change', e => setOverlay(e.target.value));
 $('bSave').onclick = () => save(false);
 function renderDiffs(){
   const cur = S && DIFF[S.diff] ? S.diff : 'normal';
@@ -1669,7 +1749,7 @@ new ResizeObserver(resize).observe(cv);
 requestAnimationFrame(loop);
 loadModels(p => { $('loadBar').style.width = Math.round(p*100) + '%'; $('loadTxt').textContent = 'Cargando la ciudad… ' + Math.round(p*100) + ' %'; })
   .then(() => { ready = true; dirty = true; $('loading').hidden = true; if (!had) showWelcome(true); });
-window.NC = {get S(){return S}, get D(){return D}, setLight:v => {lightMode = v; lstep = -1;}, cloudCreate, cloudOpen, plan, apply, monthStep, recompute, setOverlay:v => {overlay = v; dirty = true;}, setZoom:z => {cam.dist = 34/z;}, get ready(){return ready}, cam, setPitch:p => {cam.pitch = p;}, rotate, centerOn:(x,y) => {centerOn(x,y); dirty = true;}};
+window.NC = {get S(){return S}, get D(){return D}, setLight:v => {lightMode = v; lstep = -1;}, cloudCreate, cloudOpen, plan, apply, monthStep, recompute, setOverlay:v => setOverlay(v), setZoom:z => {cam.dist = 34/z;}, get ready(){return ready}, cam, setPitch:p => {cam.pitch = p;}, rotate, centerOn:(x,y) => {centerOn(x,y); dirty = true;}};
 }
 </script>
 </body>

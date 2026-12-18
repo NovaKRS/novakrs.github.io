@@ -59,11 +59,12 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 #stage{position:relative;overflow:hidden;background:radial-gradient(circle at 50% 40%,#2a5c52,#132f2a)}
 #cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
 #tools{position:absolute;left:10px;top:10px;bottom:10px;width:178px;display:flex;flex-direction:column;gap:4px;overflow-y:auto;padding:8px;background:rgba(22,56,50,.92);border-radius:14px}
-#tools button{display:grid;grid-template-columns:26px 1fr;grid-template-rows:auto auto;column-gap:8px;align-items:center;text-align:left;background:transparent;color:var(--ink);padding:6px 8px;min-height:44px}
+#tools button{flex:none;display:grid;grid-template-columns:26px 1fr;grid-template-rows:auto auto;column-gap:8px;align-items:center;text-align:left;background:transparent;color:var(--ink);padding:6px 8px;min-height:44px}
 #tools button svg{grid-row:span 2;width:26px;height:26px}
 #tools button b{font-weight:500;font-size:14px}
 #tools button small{font-size:11.5px;opacity:.65}
 #tools button:hover{background:rgba(255,255,255,.08)}
+#tools button.lock{opacity:.5}
 #tools button[aria-pressed=true]{background:var(--paper);color:var(--text)}
 #tools h3{color:var(--ink);opacity:.6;font:500 11.5px Rubik;margin:6px 8px 0}
 #view{position:absolute;left:200px;bottom:12px;display:flex;gap:6px}
@@ -208,6 +209,9 @@ tr.tot td{font-weight:700;border-bottom:0}
       <div class="tax"><label for="tR">Residencial</label><output id="oR"></output><input id="tR" type="range" min="0" max="20" step="1"><small id="xR"></small></div>
       <div class="tax"><label for="tC">Comercial</label><output id="oC"></output><input id="tC" type="range" min="0" max="20" step="1"><small id="xC"></small></div>
       <div class="tax"><label for="tI">Industrial</label><output id="oI"></output><input id="tI" type="range" min="0" max="20" step="1"><small id="xI"></small></div>
+      <h2>Servicios públicos</h2>
+      <p>Más financiación: llegan más lejos pero cuestan más. Menos: ahorras, pero cubren menos.</p>
+      <div id="funds"></div>
       <h2>Préstamos</h2>
       <p><b>Tipo de interés: 7,4 % al año (TAE 7,7 %).</b> Por cada 10.000 € que te presta el banco devuelves 200 € al mes durante 5 años: 12.000 € en total. Los 2.000 € de más son los intereses.</p>
       <div id="loanBtns"><button class="btn" data-a="10000">10.000 € · 200 €/mes</button><button class="btn" data-a="25000">25.000 € · 500 €/mes</button><button class="btn" data-a="50000">50.000 € · 1.000 €/mes</button></div>
@@ -264,7 +268,19 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 {
 const N = 64;
-const K = {NONE:0, ROAD:1, R:2, C:3, I:4, POW:5, PUMP:6, PARK:7};
+const K = {NONE:0, ROAD:1, R:2, C:3, I:4, POW:5, PUMP:6, PARK:7, POL:8, FIRE:9, HOSP:10, SCH:11, LIB:12, HALL:13, CEM:14};
+const SERV = {
+  pol:{k:8, n:'Comisaría de policía', size:1, cost:1500, up:70, r:9, unlock:200, cov:'pol', fund:'pol'},
+  fire:{k:9, n:'Parque de bomberos', size:1, cost:1500, up:70, r:9, unlock:200, cov:'fire', fund:'fire'},
+  hosp:{k:10, n:'Hospital', size:2, cost:5000, up:150, r:13, unlock:800, cov:'health', fund:'health'},
+  sch:{k:11, n:'Colegio', size:2, cost:3000, up:100, r:9, unlock:0, cov:'edu', fund:'edu'},
+  lib:{k:12, n:'Biblioteca', size:1, cost:1200, up:35, r:8, unlock:500, cov:'edu', fund:'edu', w:0.6},
+  hall:{k:13, n:'Ayuntamiento', size:2, cost:8000, up:80, unlock:1500, unique:1},
+  cem:{k:14, n:'Cementerio', size:2, cost:1500, up:20, unlock:800}
+};
+const SERV_BY_K = Object.fromEntries(Object.entries(SERV).map(([key, v]) => [v.k, key]));
+const FUNDS = {pol:'Policía', fire:'Bomberos', health:'Salud', edu:'Educación'};
+const BRIDGE = 60;
 const ZK = {2:'R',3:'C',4:'I'};
 const COST = {road:10, R:20, C:25, I:25, pow:2500, pump:1200, park:150, del:5};
 const UPKEEP = {road:0.5, pow:110, pump:55, park:4};
@@ -316,7 +332,7 @@ function genTerrain(seed){
 function newCity(seed){
   const {terr, tree} = genTerrain(seed);
   S = {v:1, seed, name:'Villanueva', terr, tree, kind:new Uint8Array(N*N), lvl:new Uint8Array(N*N), anc:new Int32Array(N*N).fill(-1),
-       money:DIFF.normal.money, diff:'normal', rescued:false, month:0, tax:{R:8, C:8, I:8}, hist:[], msgs:[], said:{}, goals:{}, lastTax:{R:8, C:8, I:8}, everNet:false, cloud:null, loans:[]};
+       money:DIFF.normal.money, diff:'normal', rescued:false, month:0, tax:{R:8, C:8, I:8}, hist:[], msgs:[], said:{}, goals:{}, lastTax:{R:8, C:8, I:8}, everNet:false, cloud:null, loans:[], fund:{pol:100, fire:100, health:100, edu:100}};
   clearCenter();
   say('Bienvenido, alcalde. Empieza trazando una carretera con la herramienta Carretera. Mira los objetivos para saber qué hacer después.', 'info');
 }
@@ -327,19 +343,21 @@ function clearCenter(){
 
 /* ---------- simulación ---------- */
 function isZone(k){return k >= 2 && k <= 4;}
-function consumption(i){const k = S.kind[i]; return isZone(k) ? S.lvl[i] : 0;}
+function consumption(i){const k = S.kind[i]; return isZone(k) ? S.lvl[i] : (k >= 8 && S.anc[i] === i ? 2 : 0);}
+const fundOf = g => clamp(((S.fund || {})[g] ?? 100), 50, 150)/100;
 function recompute(){
   const n = N*N, kind = S.kind, lvl = S.lvl;
   const road = new Uint8Array(n), power = new Uint8Array(n), water = new Uint8Array(n);
   const poll = new Float32Array(n), lv = new Float32Array(n);
   const st = {pop:0, cj:0, ij:0, roads:0, pows:0, pumps:0, pumpsOn:0, parks:0, zR:0, zC:0, zI:0, bR:0, bC:0, bI:0,
-              lvl3:0, noRoad:0, noPowLots:0, noPowBuilt:0, capped:0, pUsed:0, pCap:0, wUsed:0, wCap:0, pollR:0, unwater:0};
+              serv:{pol:0, fire:0, hosp:0, sch:0, lib:0, hall:0, cem:0}, cov:{pol:0, fire:0, health:0, edu:0}, lvl3:0, noRoad:0, noPowLots:0, noPowBuilt:0, capped:0, pUsed:0, pCap:0, wUsed:0, wCap:0, pollR:0, unwater:0};
   for (let i = 0; i < n; i++){
     const k = kind[i];
     if (k === K.ROAD) st.roads++;
     else if (k === K.PARK) st.parks++;
     else if (k === K.POW && S.anc[i] === i) st.pows++;
     else if (k === K.PUMP) st.pumps++;
+    else if (k >= 8 && S.anc[i] === i) st.serv[SERV_BY_K[k]]++;
   }
   // acceso a carretera (distancia <= 2)
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++){
@@ -386,6 +404,18 @@ function recompute(){
       poll[id(x+dx, y+dy)] += src*(1 - d/5);
     }
   }
+  // cobertura de servicios públicos (solo si el edificio tiene luz)
+  const cov = {pol:new Float32Array(n), fire:new Float32Array(n), health:new Float32Array(n), edu:new Float32Array(n)};
+  for (let i = 0; i < n; i++){
+    const k = kind[i]; if (k < 8 || S.anc[i] !== i || !power[i]) continue;
+    const sv = SERV[SERV_BY_K[k]]; if (!sv.cov) continue;
+    const r = sv.r*(0.6 + 0.4*fundOf(sv.fund)), w = sv.w || 1, cx = i % N + sv.size/2, cy = ((i / N) | 0) + sv.size/2, arr = cov[sv.cov];
+    for (let y = Math.max(0, Math.floor(cy - r)); y < Math.min(N, Math.ceil(cy + r)); y++)
+      for (let x = Math.max(0, Math.floor(cx - r)); x < Math.min(N, Math.ceil(cx + r)); x++){
+        const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy); if (d > r) continue;
+        const v = Math.min(1, (1 - d/r)*1.6)*w, j = id(x,y); if (v > arr[j]) arr[j] = v;
+      }
+  }
   // valor del suelo
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++){
     const i = id(x,y); let v = 0.42, parks = 0, wat = 0;
@@ -395,13 +425,13 @@ function recompute(){
       if (kind[j] === K.PARK) parks++;
       if (S.terr[j] && Math.abs(dx) <= 3 && Math.abs(dy) <= 3) wat = 1;
     }
-    v += Math.min(parks, 3)*0.12 + wat*0.12 - Math.min(poll[i], 2)*0.3;
+    v += Math.min(parks, 3)*0.12 + wat*0.12 - Math.min(poll[i], 2)*0.3 + cov.pol[i]*0.1 + cov.health[i]*0.06 + cov.edu[i]*0.06 + cov.fire[i]*0.04;
     lv[i] = clamp(v, 0, 1);
   }
   for (let i = 0; i < n; i++){
     const k = kind[i]; if (!isZone(k)) continue;
     const L = lvl[i];
-    if (k === K.R){st.zR++; st.pop += RES[L]; if (L) {st.bR++; st.pollR += poll[i];}}
+    if (k === K.R){st.zR++; st.pop += RES[L]; if (L) {st.bR++; st.pollR += poll[i]; for (const c in cov) st.cov[c] += cov[c][i];}}
     if (k === K.C){st.zC++; st.cj += CJOB[L]; if (L) st.bC++;}
     if (k === K.I){st.zI++; st.ij += IJOB[L]; if (L) st.bI++;}
     if (L === 3) st.lvl3++;
@@ -413,14 +443,23 @@ function recompute(){
   st.work = work; st.jobs = jobs;
   st.unemp = work > 0 ? Math.max(0, work - jobs)/work : 0;
   st.pollR = st.bR ? st.pollR/st.bR : 0;
+  for (const c in st.cov) st.cov[c] = st.bR ? st.cov[c]/st.bR : 0;
   const builtTot = st.bR + st.bC + st.bI;
   const parkB = Math.min(10, st.parks/(st.bR/15 + 1)*5), taxCI = (S.tax.C + S.tax.I)/2;
+  const svPart = (c, name, from, lo, span, ok, fix, unlock) => st.pop < from ? {k:c, n:name, v:0, ok:`Aún no hace falta (desde ${fmt(from)} habitantes).`, fix} :
+    {k:c, n:name, v:lo*clamp((st.pop - from)/1500, 0.2, 1)*(1 - st.cov[c]) + (lo + span)*st.cov[c], ok, fix:st.pop < unlock ? `Se desbloquea con ${fmt(unlock)} habitantes.` : fix, max:lo + span};
   st.hapParts = [
     {k:'taxR', n:'Impuesto residencial', v:-Math.max(0, S.tax.R - 7)*3, ok:'Por debajo del 8 % no molesta a nadie.', fix:`Está al ${S.tax.R} %. Cada punto por encima del 7 % resta 3 de felicidad. Bájalo en Presupuesto si tus cuentas lo permiten.`},
     {k:'taxCI', n:'Impuestos a empresas', v:-Math.max(0, taxCI - 9)*1.2, ok:'Están en un nivel razonable.', fix:`De media están al ${Math.round(taxCI)} %. Por encima del 9 % la gente lo nota en precios y empleo.`},
     {k:'unemp', n:'Paro', v:-st.unemp*55, ok:'Casi todos tienen trabajo.', fix:`Un ${Math.round(st.unemp*100)} % busca trabajo. Pinta zona comercial o industrial con luz y agua.`},
     {k:'poll', n:'Contaminación en las casas', v:-st.pollR*14, ok:'Las casas respiran aire limpio.', fix:'Hay casas cerca de fábricas o centrales. Separa la industria de las viviendas y pon parques entre medias.'},
     {k:'power', n:'Edificios sin luz', v:-(builtTot ? st.noPowBuilt/builtTot*35 : 0), ok:'Todos los edificios tienen electricidad.', fix:`${st.noPowBuilt} edificios están sin luz. Conecta la red o construye otra central.`},
+    svPart('pol', 'Seguridad', 300, -8, 12, 'Hay comisaría cerca de casi todas las casas.', `Solo un ${Math.round(st.cov.pol*100)} % de las casas tiene policía cerca. Pon una comisaría junto a los barrios sin cubrir (mira el mapa Policía).`, 200),
+    svPart('fire', 'Bomberos', 300, -5, 7, 'Los bomberos llegan a tiempo a casi todas partes.', `Solo un ${Math.round(st.cov.fire*100)} % de las casas tiene bomberos cerca. La gente teme los incendios.`, 200),
+    svPart('health', 'Salud', 800, -8, 12, 'Hay hospital cerca de casi todos.', `Solo un ${Math.round(st.cov.health*100)} % de las casas tiene hospital cerca. Construye uno (necesita luz).`, 800),
+    svPart('edu', 'Educación', 300, -6, 10, 'Los niños tienen colegio cerca.', `Solo un ${Math.round(st.cov.edu*100)} % de las casas tiene colegio o biblioteca cerca. Sin educación no hay oficinas ni torres.`, 0),
+    {k:'cem', n:'Cementerio', v:st.pop >= 1000 ? (st.serv.cem ? 1 : -6) : 0, ok:st.serv.cem ? 'Hay cementerio.' : 'Aún no hace falta (desde 1.000 habitantes).', fix:'Una ciudad de más de 1.000 personas necesita cementerio. Su ausencia preocupa a los vecinos.'},
+    {k:'hall', n:'Ayuntamiento', v:st.serv.hall ? 3 : 0, ok:st.serv.hall ? 'El ayuntamiento da orgullo a la ciudad.' : 'Se desbloquea con 1.500 habitantes y suma felicidad.', fix:st.pop < 1500 ? 'Se desbloquea con 1.500 habitantes y suma 3 de felicidad.' : 'Constrúyelo: suma 3 de felicidad.', max:3},
     {k:'parks', n:'Parques', v:parkB, ok:'Hay parques suficientes: suman lo máximo.', fix:`Suman ${Math.round(parkB)} de 10 posibles. Un parque por cada 15 edificios de viviendas aproximadamente.`, max:10},
   ];
   st.hap = clamp(72 + st.hapParts.reduce((a,b) => a + b.v, 0), 0, 100);
@@ -430,13 +469,13 @@ function recompute(){
   st.dI = clamp((st.pop*0.32 - st.ij + 25)/(st.pop*0.12 + 30), -1, 1) - te(S.tax.I);
   for (const k of ['dR','dC','dI']) st[k] = clamp(st[k], -1, 1);
   st.fin = finance(S.tax, st);
-  D = {road, power, water, poll, lv, st};
+  D = {road, power, water, poll, lv, st, cov};
 }
 function finance(t, st){
   const dm = dif(), mi = dm.inc, mu = dm.up;
   const inc = {R: st.pop*t.R/100*3.2*mi, C: st.cj*t.C/100*6*mi, I: st.ij*t.I/100*5*mi};
-  const exp = {road: st.roads*UPKEEP.road*mu, pow: st.pows*UPKEEP.pow*mu, pump: st.pumps*UPKEEP.pump*mu, park: st.parks*UPKEEP.park*mu, loan: (S.loans || []).reduce((s,l) => s + l.pay, 0)};
-  const ti = inc.R + inc.C + inc.I, te = exp.road + exp.pow + exp.pump + exp.park + exp.loan;
+  const exp = {road: st.roads*UPKEEP.road*mu, pow: st.pows*UPKEEP.pow*mu, pump: st.pumps*UPKEEP.pump*mu, park: st.parks*UPKEEP.park*mu, serv: Object.entries(SERV).reduce((a,[key,v]) => a + st.serv[key]*v.up*mu*(v.fund ? fundOf(v.fund) : 1), 0), loan: (S.loans || []).reduce((s,l) => s + l.pay, 0)};
+  const ti = inc.R + inc.C + inc.I, te = exp.road + exp.pow + exp.pump + exp.park + exp.serv + exp.loan;
   return {inc, exp, ti, te, net: ti - te};
 }
 function monthStep(){
@@ -455,8 +494,8 @@ function monthStep(){
     if (k === K.R && st.hap < 30 && R < 0.03){ lvl[i]--; continue; }
     let max = water[i] ? 2 : 1;
     if (water[i]){
-      if (k === K.R && lv[i] > 0.6 && st.pop > 1500) max = 3;
-      if (k === K.C && lv[i] > 0.45 && st.pop > 2500) max = 3;
+      if (k === K.R && lv[i] > 0.6 && st.pop > 1500 && D.cov.edu[i] > 0.25) max = 3;
+      if (k === K.C && lv[i] > 0.45 && st.pop > 2500 && st.cov.edu > 0.35) max = 3;
       if (k === K.I && st.pop > 2000) max = 3;
     }
     if (L < max && d > 0.08 && R < 0.07*d*(k === K.R ? lv[i] + 0.4 : 1)) lvl[i]++;
@@ -521,6 +560,11 @@ function advise(){
   const h = S.hist.slice(-3);
   if (h.length === 3 && h.every(m => m.net < 0) && S.money >= 0 && st.pop > 50)
     say(`Llevas 3 meses gastando más de lo que ingresas (${eur(f.net)} al mes). Tu dinero se acabará en unos ${Math.max(1, Math.floor(S.money/-f.net))} meses si no cambias algo.`, 'warn', 'deficit', 12);
+  if (st.pop >= 300 && st.serv.sch === 0) say('Ya viven familias con niños y no hay colegio. Sin educación la felicidad baja y no llegarán oficinas ni torres. Construye un colegio (2×2) cerca de las casas.', 'warn', 'nosch', 12);
+  if (st.pop >= 400 && (st.serv.pol === 0 || st.serv.fire === 0)) say(`La ciudad crece y no hay ${st.serv.pol === 0 && st.serv.fire === 0 ? 'policía ni bomberos' : st.serv.pol === 0 ? 'policía' : 'bomberos'}. La gente se siente insegura. Cada comisaría o parque de bomberos cubre un radio alrededor: míralo en Mapas.`, 'warn', 'nosec', 12);
+  if (st.pop >= 900 && st.serv.hosp === 0) say('Ya puedes construir un hospital. Sin él, la salud resta felicidad cada vez más.', 'warn', 'nohosp', 12);
+  if (st.pop >= 1000 && st.serv.cem === 0) say('Una ciudad de más de 1.000 personas necesita cementerio. Es barato y evita que baje la felicidad.', 'info', 'nocem', 18);
+  if (st.pop > 2500 && st.cov.edu < 0.35 && st.zC > 0) say('Las empresas de oficinas (nivel 3) buscan gente formada y no la encuentran: la mayoría de las casas no tiene colegio cerca.', 'info', 'noedu3', 18);
   if (Math.max(S.tax.R, S.tax.C, S.tax.I) >= 13) say('Tienes impuestos altos. Ingresas más por persona, pero la ciudad crece menos o incluso pierde gente.', 'info', 'hightax', 12);
   if (st.hap < 35 && st.pop > 100) say(`La felicidad está en ${Math.round(st.hap)} y la gente infeliz se va. Lo que más resta ahora: ${[...st.hapParts].filter(p => p.v < -0.5).sort((a,b) => a.v - b.v).slice(0, 2).map(p => p.n.toLowerCase() + ' (' + Math.round(p.v) + ')').join(' y ') || 'nada en concreto'}. Mira el desglose arriba en Asesor.`, 'bad', 'unhappy', 8);
 }
@@ -542,6 +586,8 @@ function financeTips(){
   const big = [['las carreteras', f.exp.road], ['las centrales', f.exp.pow], ['los bombeos', f.exp.pump], ['los parques', f.exp.park]].sort((a,b) => b[1] - a[1])[0];
   if (big[1] > f.ti*0.4 && big[1] > 0) tips.push(`Tu mayor gasto es ${big[0]} (${eur(big[1])} al mes): demuele lo que no se use.`);
   if (broke && !S.rescued) tips.push('Si nada de esto basta, pide el rescate del Estado en Presupuesto: paga la deuda una sola vez.');
+  const highF = Object.entries(S.fund || {}).filter(([g,v]) => v > 100).map(([g]) => FUNDS[g].toLowerCase());
+  if (highF.length) tips.push(`Financias por encima del 100 % ${highF.join(' y ')}: bajarlo a 100 % ahorra dinero (aunque cubrirá menos).`);
   if (S.diff !== 'facil') tips.push('También puedes pasar al nivel Fácil en Partida.');
   return tips;
 }
@@ -556,8 +602,11 @@ const GOALS = [
   ['p500', 'Llega a 500 habitantes', st => st.pop >= 500],
   ['net', 'Termina un mes ganando dinero', st => S.everNet],
   ['park', 'Construye un parque', st => st.parks > 0],
+  ['sch', 'Construye un colegio', st => st.serv.sch > 0],
+  ['secu', 'Pon una comisaría y un parque de bomberos', st => st.serv.pol > 0 && st.serv.fire > 0],
   ['p2k', 'Llega a 2.000 habitantes', st => st.pop >= 2000],
   ['l3', 'Consigue un edificio de nivel 3 (el más alto)', st => st.lvl3 > 0],
+  ['hall', 'Construye el ayuntamiento', st => st.serv.hall > 0],
   ['p5k', 'Llega a 5.000 habitantes sin deudas', st => st.pop >= 5000 && S.money >= 0],
 ];
 function checkGoals(){
@@ -571,8 +620,8 @@ const b64 = a => { let s = ''; for (let i = 0; i < a.length; i += 8192) s += Str
 const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function pack(withCloud){
-  const plants = []; for (let i = 0; i < N*N; i++) if (S.kind[i] === K.POW && S.anc[i] === i) plants.push(i);
-  const o = {v:2, seed:S.seed, name:S.name, kind:b64(S.kind), lvl:b64(S.lvl), tree:b64(S.tree), plants, money:Math.round(S.money), month:S.month,
+  const plants = [], multi = []; for (let i = 0; i < N*N; i++) if (S.anc[i] === i){ if (S.kind[i] === K.POW) plants.push(i); else if (S.kind[i] >= 8 && SERV[SERV_BY_K[S.kind[i]]].size > 1) multi.push(i); }
+  const o = {v:2, seed:S.seed, name:S.name, kind:b64(S.kind), lvl:b64(S.lvl), tree:b64(S.tree), plants, multi, fund:S.fund, money:Math.round(S.money), month:S.month,
     tax:S.tax, hist:S.hist.slice(-36), msgs:S.msgs.slice(0, 15), said:S.said, goals:S.goals, lastTax:S.lastTax, everNet:!!S.everNet, loans:S.loans || [], diff:S.diff || 'normal', rescued:!!S.rescued};
   if (withCloud && S.cloud) o.cloud = S.cloud;
   return o;
@@ -582,14 +631,15 @@ function unpack(o){
   const t = genTerrain(o.seed | 0);
   const kind = unb64(o.kind), lvl = unb64(o.lvl), tree = unb64(o.tree);
   if (kind.length !== N*N || lvl.length !== N*N || tree.length !== N*N) throw new Error('tamaño');
-  for (let i = 0; i < N*N; i++){ if (kind[i] > 7) kind[i] = 0; if (lvl[i] > 3) lvl[i] = 3; if (t.terr[i]) kind[i] = 0; }
+  for (let i = 0; i < N*N; i++){ if (kind[i] > 14) kind[i] = 0; if (lvl[i] > 3) lvl[i] = 3; if (t.terr[i] && kind[i] !== K.ROAD) kind[i] = 0; }
   const anc = new Int32Array(N*N).fill(-1);
-  for (let i = 0; i < N*N; i++) if (kind[i] === K.PUMP || kind[i] === K.PARK) anc[i] = i;
+  for (let i = 0; i < N*N; i++) if (kind[i] === K.PUMP || kind[i] === K.PARK || (kind[i] >= 8 && SERV[SERV_BY_K[kind[i]]].size === 1)) anc[i] = i;
+  for (const a of (Array.isArray(o.multi) ? o.multi : [])){ const k0 = kind[a], ax = a % N; if (k0 < 8 || ax + 1 >= N || a + N + 1 >= N*N) continue; for (const j of [a, a + 1, a + N, a + N + 1]) if (kind[j] === k0) anc[j] = a; }
   for (const a of (Array.isArray(o.plants) ? o.plants : [])){
     const ax = a % N, ay = (a / N) | 0; if (!inb(ax + 1, ay + 1)) continue;
     for (const j of [a, a + 1, a + N, a + N + 1]) if (kind[j] === K.POW) anc[j] = a;
   }
-  for (let i = 0; i < N*N; i++) if (kind[i] === K.POW && anc[i] < 0) kind[i] = 0;
+  for (let i = 0; i < N*N; i++) if ((kind[i] === K.POW || kind[i] >= 8) && anc[i] < 0) kind[i] = 0;
   const num = (v, d = 0) => Number.isFinite(+v) ? +v : d;
   const tx = v => clamp(Math.round(num(v, 8)), 0, 20);
   const KINDS = ['info','warn','bad','good'];
@@ -599,7 +649,7 @@ function unpack(o){
     msgs:(Array.isArray(o.msgs) ? o.msgs : []).map(m => ({t:num(m?.t) | 0, text:String(m?.text || '').slice(0, 500), kind:KINDS.includes(m?.kind) ? m.kind : 'info'})),
     said:Object.fromEntries(Object.entries(o.said || {}).map(([k,v]) => [String(k).slice(0, 20), num(v)])),
     goals:Object.fromEntries(Object.entries(o.goals || {}).filter(([k]) => GOALS.some(g => g[0] === k)).map(([k]) => [k, 1])),
-    lastTax:{R:tx(o.lastTax?.R), C:tx(o.lastTax?.C), I:tx(o.lastTax?.I)}, everNet:!!o.everNet, diff:DIFF[o.diff] ? o.diff : 'normal', rescued:!!o.rescued,
+    lastTax:{R:tx(o.lastTax?.R), C:tx(o.lastTax?.C), I:tx(o.lastTax?.I)}, everNet:!!o.everNet, diff:DIFF[o.diff] ? o.diff : 'normal', fund:Object.fromEntries(Object.keys(FUNDS).map(g => [g, clamp(Math.round(num(o.fund?.[g], 100)/10)*10, 50, 150)])), rescued:!!o.rescued,
     loans:(Array.isArray(o.loans) ? o.loans : []).slice(0, LOAN.max).map(l => ({m:clamp(num(l?.m) | 0, 0, LOAN.months), pay:clamp(num(l?.pay), 0, LOAN.maxPay)})).filter(l => l.m > 0),
     cloud:o.cloud && typeof o.cloud.slug === 'string' ? {name:String(o.cloud.name).slice(0, 40), slug:String(o.cloud.slug).slice(0, 40), ph:String(o.cloud.ph || '')} : null};
 }
@@ -753,16 +803,25 @@ const TOOLS = [
   {k:'pow', name:'Central eléctrica', sub:'2.500 € · 2×2', ic:'<path d="M14 3L6 15h6l-2 9 9-13h-6z" fill="#ffd34d"/>', sec:'Servicios'},
   {k:'pump', name:'Bombeo de agua', sub:'1.200 € · junto al agua', ic:'<path d="M13 4c4 6 7 9 7 13a7 7 0 01-14 0c0-4 3-7 7-13z" fill="#5ab4ee"/>'},
   {k:'park', name:'Parque', sub:'150 €', ic:'<circle cx="13" cy="11" r="7" fill="#5cbf5c"/><rect x="12" y="15" width="2.5" height="7" fill="#8a6a45"/>'},
+  {k:'sch', name:'Colegio', sub:'3.000 € · 2×2', ic:'<rect x="4" y="8" width="18" height="14" rx="2" fill="#4caf6a"/><path d="M3 9l10-6 10 6z" fill="#fff"/>', sec:'Servicios públicos'},
+  {k:'pol', name:'Policía', sub:'1.500 €', ic:'<path d="M13 3l8 3v6c0 5-4 9-8 11-4-2-8-6-8-11V6z" fill="#3d6fd6"/><circle cx="13" cy="12" r="3" fill="#fff"/>'},
+  {k:'fire', name:'Bomberos', sub:'1.500 €', ic:'<path d="M13 3c2 4 7 7 7 12a7 7 0 01-14 0c0-3 2-5 3-7 1 2 2 3 3 3-1-3 0-6 1-8z" fill="#ff6a3d"/>'},
+  {k:'lib', name:'Biblioteca', sub:'1.200 €', ic:'<rect x="5" y="5" width="7" height="16" rx="1" fill="#9a4fd0"/><rect x="14" y="5" width="7" height="16" rx="1" fill="#c78ae8"/>'},
+  {k:'hosp', name:'Hospital', sub:'5.000 € · 2×2', ic:'<rect x="4" y="4" width="18" height="18" rx="4" fill="#fff"/><path d="M11 7h4v4h4v4h-4v4h-4v-4H7v-4h4z" fill="#d23c2c"/>'},
+  {k:'cem', name:'Cementerio', sub:'1.500 € · 2×2', ic:'<path d="M8 22V10a5 5 0 0110 0v12z" fill="#a7aaa6"/><path d="M12 11h2v8h-2zM10 13h6v2h-6z" fill="#fff"/>'},
+  {k:'hall', name:'Ayuntamiento', sub:'8.000 € · 2×2', ic:'<path d="M3 9l10-6 10 6z" fill="#e0a526"/><path d="M5 10h16v2H5zM6 13h2v7H6zM10 13h2v7h-2zM14 13h2v7h-2zM18 13h2v7h-2zM4 20h18v2H4z" fill="#f3efe4"/>'},
   {k:'del', name:'Demoler', sub:'5 € por casilla', ic:'<path d="M6 6l14 14M20 6L6 20" stroke="#ff6a3d" stroke-width="3.5"/>', sec:'Otros'},
 ];
 let tool = 'hand';
+function lockedTool(k){ const sv = SERV[k]; return sv && D && D.st.pop < sv.unlock ? sv.unlock : 0; }
 function renderTools(){
   $('tools').innerHTML = TOOLS.map(t => (t.sec ? `<h3>${t.sec}</h3>` : '') +
-    `<button data-k="${t.k}" aria-pressed="${t.k === tool}"><svg viewBox="0 0 26 26" aria-hidden="true">${t.ic}</svg><b>${t.name}</b><small>${t.sub}</small></button>`).join('');
+    `<button data-k="${t.k}" aria-pressed="${t.k === tool}" ${lockedTool(t.k) ? 'class="lock"' : ''}><svg viewBox="0 0 26 26" aria-hidden="true">${t.ic}</svg><b>${t.name}</b><small>${lockedTool(t.k) ? 'Desde ' + fmt(lockedTool(t.k)) + ' hab.' : t.sub}</small></button>`).join('');
 }
 function setTool(k){ tool = k; renderTools(); drag = null; dirty = true; }
 
-function footprint(k){ return k === 'pow' ? 2 : 1; }
+function footprint(k){ return k === 'pow' ? 2 : SERV[k] ? SERV[k].size : 1; }
+const isBld = k => k === 'pow' || k === 'pump' || k === 'park' || !!SERV[k];
 function cellsFor(k, a, b){
   const out = [];
   if (k === 'road'){
@@ -772,7 +831,7 @@ function cellsFor(k, a, b){
     while (y !== b.y){ y += sy; out.push([x,y]); }
   } else if (k === 'R' || k === 'C' || k === 'I' || k === 'del'){
     for (let y = Math.min(a.y,b.y); y <= Math.max(a.y,b.y); y++) for (let x = Math.min(a.x,b.x); x <= Math.max(a.x,b.x); x++) out.push([x,y]);
-  } else if (k === 'pow' || k === 'pump' || k === 'park'){
+  } else if (isBld(k)){
     const f = footprint(k);
     for (let y = b.y; y < b.y + f; y++) for (let x = b.x; x < b.x + f; x++) out.push([x,y]);
   }
@@ -788,9 +847,9 @@ function plan(k, a, b){
   const cells = cellsFor(k, a, b); let cost = 0, why = '';
   const res = cells.map(([x,y]) => {
     const i = id(x,y), kd = S.kind[i];
-    let ok = !S.terr[i], c = 0;
+    let ok = !S.terr[i] || k === 'road' || k === 'del', c = 0;
     if (!ok) why = 'No se puede construir sobre el agua';
-    if (k === 'road'){ if (kd === K.ROAD) {ok = ok; c = 0;} else if (kd && !(isZone(kd) && !S.lvl[i])) {ok = false; why = 'Ocupado';} else c = COST.road; }
+    if (k === 'road'){ if (kd === K.ROAD) {c = 0;} else if (kd && !(isZone(kd) && !S.lvl[i])) {ok = false; why = 'Ocupado';} else c = S.terr[i] ? BRIDGE : COST.road; }
     else if (k === 'R' || k === 'C' || k === 'I'){
       const zk = K[k];
       if (kd === zk) c = 0; else if (kd && !(isZone(kd) && !S.lvl[i])) {ok = false;} else c = COST[k];
@@ -799,12 +858,14 @@ function plan(k, a, b){
     else { if (kd) {ok = false; why = 'Ocupado';} c = 0; }
     return {x, y, ok, c};
   });
-  if (k === 'pow' || k === 'pump' || k === 'park'){
-    cost = COST[k];
+  if (isBld(k)){
+    cost = SERV[k] ? SERV[k].cost : COST[k];
     const all = res.length === footprint(k)**2 && res.every(r => r.ok);
     res.forEach(r => r.ok = all);
     if (k === 'pump' && all && !nearWater(cells)){ res.forEach(r => r.ok = false); why = 'Debe estar junto al agua'; }
     if (res.length < footprint(k)**2) res.forEach(r => r.ok = false);
+    if (lockedTool(k)){ res.forEach(r => r.ok = false); why = `Se desbloquea con ${fmt(lockedTool(k))} habitantes`; }
+    if (SERV[k] && SERV[k].unique && D && D.st.serv[k] > 0){ res.forEach(r => r.ok = false); why = 'Solo puede haber un ' + SERV[k].n.toLowerCase(); }
   } else cost = res.reduce((s,r) => s + (r.ok ? r.c : 0), 0);
   const valid = res.some(r => r.ok);
   return {cells:res, cost, valid, why};
@@ -813,9 +874,9 @@ function apply(k, p){
   if (!p.valid){ if (p.why) toast(p.why); return; }
   if (k !== 'del' && p.cost > 0 && S.money < p.cost){ toast(S.money < 0 ? 'Estás en números rojos: no puedes construir' : `Te faltan ${eur(p.cost - S.money)} para esto`); return; }
   S.money -= p.cost;
-  if (k === 'pow' || k === 'pump' || k === 'park'){
+  if (isBld(k)){
     const a = id(p.cells[0].x, p.cells[0].y);
-    const kk = k === 'pow' ? K.POW : k === 'pump' ? K.PUMP : K.PARK;
+    const kk = k === 'pow' ? K.POW : k === 'pump' ? K.PUMP : k === 'park' ? K.PARK : SERV[k].k;
     for (const c of p.cells){ const i = id(c.x,c.y); S.kind[i] = kk; S.lvl[i] = 0; S.tree[i] = 0; S.anc[i] = a; }
   } else for (const c of p.cells){
     if (!c.ok) continue;
@@ -855,7 +916,7 @@ function resize(){
   if (!W || !H) return;
   renderer.setSize(W, H, false); camera.aspect = W/H; camera.updateProjectionMatrix();
 }
-function computeWD(){ WD = 1; }
+function computeWD(){ WD = 1; if (typeof buildTerrain === 'function' && S) buildTerrain(); }
 
 // luces y cielo
 const hemi = new THREE.HemisphereLight(0xdff1ff, 0x5c7a4a, 1.6);
@@ -895,10 +956,13 @@ const MODELS = {
   ind3:['industrial/building-e','industrial/building-f','industrial/building-l','industrial/building-m','industrial/building-r'],
   extra:['industrial/chimney-small','industrial/chimney-medium','industrial/chimney-large','industrial/detail-tank','industrial/detail-tank-large','industrial/water-tower','industrial/building-c','industrial/shipping-container-a','industrial/shipping-container-c','suburban/planter','suburban/tree-large','suburban/path-stones-long','suburban/fence-low','commercial/detail-parasol-a','commercial/detail-parasol-b'],
   trees:['nature/tree_default','nature/tree_oak','nature/tree_detailed','nature/tree_fat','nature/tree_pineRoundA','nature/tree_pineRoundC','nature/tree_pineTallA','nature/tree_small','nature/plant_bush','nature/plant_bushLarge','nature/flower_redA','nature/flower_yellowA','nature/flower_purpleA'],
+  more:['roads/bridge-pillar-wide','graveyard/gravestone-cross','graveyard/gravestone-round','graveyard/gravestone-bevel','graveyard/gravestone-wide','graveyard/grave','graveyard/iron-fence','graveyard/iron-fence-border-gate','graveyard/pine','graveyard/crypt',
+    'nature/grass','nature/grass_large','nature/grass_leafs','nature/lily_large','nature/lily_small','nature/rock_smallA','nature/rock_smallC','nature/rock_largeA','nature/stone_smallA','nature/plant_bushSmall','nature/plant_flatTall',
+    'nature/tree_default_fall','nature/tree_oak_dark','nature/tree_pineTallB','nature/tree_cone','nature/tree_default_dark','nature/tree_fat_fall','nature/tree_pineSmallA','suburban/building-type-n','industrial/building-k','commercial/building-e','commercial/building-n','commercial/building-l'],
   cars:['cars/sedan','cars/suv','cars/van','cars/taxi','cars/hatchback-sports','cars/truck','cars/delivery','cars/sedan-sports','cars/suv-luxury','cars/police','cars/ambulance','cars/firetruck','cars/garbage-truck'],
 };
 // escala por familia y ancho máximo dentro de la casilla
-const FAM = {suburban:[0.6, 0.9], commercial:[0.7, 0.9], industrial:[0.55, 0.92], nature:[0.42, 0.9], cars:[0.09, 9], roads:[1, 9]};
+const FAM = {suburban:[0.6, 0.9], commercial:[0.7, 0.9], industrial:[0.55, 0.92], nature:[0.42, 0.9], cars:[0.09, 9], roads:[1, 9], graveyard:[1, 9]};
 const LIB = {}, bldMats = new Set(), allMats = new Set();
 const loader = new GLTFLoader();
 async function loadModels(onProgress){
@@ -934,7 +998,7 @@ function prep(name, root){
   for (const [m, gs] of groups){
     let geo = gs.length > 1 ? (mergeGeometries(gs.map(g => g.index ? g.toNonIndexed() : g)) || gs[0]) : gs[0];
     geo.translate(-c.x, -box.min.y, -c.z); geo.scale(s, s, s);
-    if (fam !== 'roads' && fam !== 'cars' && fam !== 'nature'){ m.emissive = new THREE.Color(0xffc070); m.emissiveMap = m.map || null; m.emissiveIntensity = 0; bldMats.add(m); }
+    if (fam !== 'roads' && fam !== 'cars' && fam !== 'nature' && fam !== 'graveyard'){ m.emissive = new THREE.Color(0xffc070); m.emissiveMap = m.map || null; m.emissiveIntensity = 0; bldMats.add(m); }
     allMats.add(m);
     parts.push({geo, mat:m});
   }
@@ -979,17 +1043,69 @@ function flush(list, dynamicSet){
   for (const [name] of counts){ const b = batches.get(name); for (const m of b.meshes){ m.count = b.n; m.instanceMatrix.needsUpdate = true; } }
 }
 
-// suelo, agua y elementos de interfaz
-const groundGeo = new THREE.BoxGeometry(1, 0.3, 1); groundGeo.translate(0, -0.15, 0);
-const groundMat = new THREE.MeshStandardMaterial({roughness:1, metalness:0});
-const ground = new THREE.InstancedMesh(groundGeo, groundMat, N*N);
-ground.receiveShadow = true; ground.frustumCulled = false; scene.add(ground);
-const waterTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
-  g.fillStyle = '#3f97c9'; g.fillRect(0,0,128,128);
-  for (let i = 0; i < 260; i++){ g.fillStyle = `rgba(255,255,255,${0.04 + Math.random()*0.1})`; g.fillRect(Math.random()*128, Math.random()*128, 6 + Math.random()*14, 1.5); }
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(40, 40); t.colorSpace = THREE.SRGBColorSpace; return t; })();
-const water = new THREE.Mesh(new THREE.PlaneGeometry(N + 260, N + 260), new THREE.MeshStandardMaterial({map:waterTex, roughness:0.25, metalness:0.1}));
-water.rotation.x = -Math.PI/2; water.position.set(N/2, -0.12, N/2); water.receiveShadow = true; scene.add(water);
+// terreno natural: orillas suaves, fondo del río y colinas alrededor del mapa
+const MARGIN = 30, TRES = 3;
+const terrMat = new THREE.MeshStandardMaterial({vertexColors:true, roughness:1, metalness:0});
+let terrain = null, scenery = [];
+function buildTerrain(){
+  const W0 = new Float32Array(N*N), Wb = new Float32Array(N*N);
+  for (let i = 0; i < N*N; i++) W0[i] = S.terr[i] ? 1 : 0;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++){
+    let a = 0, c = 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++){ const xx = clamp(x + dx, 0, N - 1), yy = clamp(y + dy, 0, N - 1); a += W0[id(xx,yy)]; c++; }
+    Wb[id(x,y)] = a/c;
+  }
+  const sampleW = (px, pz) => {
+    const u = clamp(px - 0.5, 0, N - 1.001), v = clamp(pz - 0.5, 0, N - 1.001), x0 = Math.floor(u), y0 = Math.floor(v), fx = u - x0, fy = v - y0;
+    const a = Wb[id(x0,y0)], b = Wb[id(x0+1,y0)], c = Wb[id(x0,y0+1)], d = Wb[id(x0+1,y0+1)];
+    return (a*(1 - fx) + b*fx)*(1 - fy) + (c*(1 - fx) + d*fx)*fy;
+  };
+  const size = N + 2*MARGIN, seg = size*TRES;
+  const geo = new THREE.PlaneGeometry(size, size, seg, seg); geo.rotateX(-Math.PI/2); geo.translate(N/2, 0, N/2);
+  const pos = geo.attributes.position, cols = new Float32Array(pos.count*3);
+  const cG1 = C('#7fc25a'), cG2 = C('#5e9e44'), cSand = C('#dccb90'), cWet = C('#b8a874'), cDeep = C('#6f7f5c'), cRock = C('#8d917f'), cOut = C('#6aa84c'), tc = new THREE.Color();
+  scenery = [];
+  for (let v = 0; v < pos.count; v++){
+    const x = pos.getX(v), z = pos.getZ(v), w = sampleW(x, z);
+    const out = Math.max(0, -x, x - N, -z, z - N);
+    const sm = t => clamp(t, 0, 1)*clamp(t, 0, 1)*(3 - 2*clamp(t, 0, 1));
+    let h = -0.55*sm((w - 0.28)/0.44);
+    const nz = noise(x*0.7 + 100, z*0.7 + 100);
+    if (out > 0) h += (Math.min(out, 22)*0.09 + nz*Math.min(out, 10)*0.22)*(1 - sm(w*1.6));
+    pos.setY(v, h);
+    if (h < -0.16) tc.copy(cWet).lerp(cDeep, clamp((-h - 0.16)/0.35, 0, 1));
+    else if (w > 0.2 && h < 0.05) tc.copy(cSand).multiplyScalar(0.95 + nz*0.08);
+    else if (h > 1.4) tc.copy(cOut).lerp(cRock, clamp((h - 1.4)/1.2, 0, 1));
+    else tc.copy(out > 0 ? cOut : cG1).lerp(cG2, noise(x, z)*0.8).multiplyScalar(0.96 + hash(Math.floor(x*3), Math.floor(z*3), 2)*0.06);
+    cols[v*3] = tc.r; cols[v*3+1] = tc.g; cols[v*3+2] = tc.b;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(cols, 3)); geo.computeVertexNormals();
+  if (terrain){ scene.remove(terrain); terrain.geometry.dispose(); }
+  terrain = new THREE.Mesh(geo, terrMat); terrain.receiveShadow = true; scene.add(terrain);
+  // bosques en las colinas de alrededor (decoración fija)
+  const hAt = (x, z) => { const w = sampleW(x, z), out = Math.max(0, -x, x - N, -z, z - N), nz = noise(x*0.7 + 100, z*0.7 + 100);
+    const sm = t => clamp(t, 0, 1)*clamp(t, 0, 1)*(3 - 2*clamp(t, 0, 1)); return {w, out, h:-0.55*sm((w - 0.28)/0.44) + (out > 0 ? (Math.min(out, 22)*0.09 + nz*Math.min(out, 10)*0.22)*(1 - sm(w*1.6)) : 0)}; };
+  const TREES = ['nature/tree_pineTallA','nature/tree_pineRoundA','nature/tree_default_dark','nature/tree_cone','nature/tree_pineTallB','nature/tree_oak_dark','nature/tree_fat_fall','nature/tree_pineSmallA'];
+  for (let z = -MARGIN + 1; z < N + MARGIN - 1; z += 0.9) for (let x = -MARGIN + 1; x < N + MARGIN - 1; x += 0.9){
+    if (x > -1 && x < N + 1 && z > -1 && z < N + 1) continue;
+    const jx = x + hash(Math.round(x*10), Math.round(z*10), 1)*0.7, jz = z + hash(Math.round(x*10), Math.round(z*10), 2)*0.7;
+    const t = hAt(jx, jz); if (t.w > 0.15 || t.out < 1) continue;
+    if (noise(jx*1.3 + 50, jz*1.3 + 50) < 0.45) continue;
+    scenery.push(pick(TREES, hash(Math.round(jx*7), Math.round(jz*7), 3)), jx, jz, hash(Math.round(jx*5), 0, 4)*6, 0.6 + hash(Math.round(jz*5), 0, 5)*0.5, t.h);
+  }
+}
+// casillas de color: zonas, carreteras y mapas por capas
+const lotMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI/2), new THREE.MeshStandardMaterial({roughness:1}), N*N);
+lotMesh.receiveShadow = true; lotMesh.frustumCulled = false; lotMesh.count = 0; scene.add(lotMesh);
+// agua: semitransparente con olas
+const waterNorm = (() => { const S2 = 256, c = document.createElement('canvas'); c.width = c.height = S2; const g = c.getContext('2d'), img = g.createImageData(S2, S2);
+  const hgt = (x, y) => Math.sin(x*0.15 + Math.sin(y*0.09)*2) + Math.sin(y*0.21 + x*0.05)*0.7 + Math.sin((x + y)*0.33)*0.35;
+  for (let y = 0; y < S2; y++) for (let x = 0; x < S2; x++){ const dx = hgt(x + 1, y) - hgt(x - 1, y), dy = hgt(x, y + 1) - hgt(x, y - 1), k = (y*S2 + x)*4;
+    img.data[k] = 128 - dx*40; img.data[k+1] = 128 - dy*40; img.data[k+2] = 255; img.data[k+3] = 255; }
+  g.putImageData(img, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(24, 24); return t; })();
+const water = new THREE.Mesh(new THREE.PlaneGeometry(N + 2*MARGIN, N + 2*MARGIN), new THREE.MeshStandardMaterial({color:0x2a86b8, transparent:true, opacity:0.8, roughness:0.12, metalness:0.05, normalMap:waterNorm, normalScale:new THREE.Vector2(0.5, 0.5)}));
+water.rotation.x = -Math.PI/2; water.position.set(N/2, -0.1, N/2); water.renderOrder = 2; scene.add(water);
+const waterTex = waterNorm;
 const prevMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.04, 1), new THREE.MeshBasicMaterial({transparent:true, opacity:0.5, depthWrite:false}), 4096);
 prevMesh.count = 0; prevMesh.frustumCulled = false; prevMesh.renderOrder = 5; scene.add(prevMesh);
 const hoverBox = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 0.06, 1)), new THREE.LineBasicMaterial({color:0xffffff}));
@@ -1008,6 +1124,20 @@ bolts.renderOrder = 10;
 const glows = pool(glowTex, 3000, 1.1, {blending:THREE.AdditiveBlending});
 const smokeP = pool(smokeTex, 2400, 0.9, {opacity:0.75});
 let chims = [], lampPts = [];
+const ICON = {
+  pol:['#3d6fd6', g => { g.beginPath(); g.moveTo(32,14); g.lineTo(46,20); g.lineTo(44,36); g.quadraticCurveTo(40,46,32,50); g.quadraticCurveTo(24,46,20,36); g.lineTo(18,20); g.closePath(); g.fill(); }],
+  fire:['#ff6a3d', g => { g.beginPath(); g.moveTo(32,12); g.quadraticCurveTo(48,30,44,40); g.quadraticCurveTo(40,52,32,52); g.quadraticCurveTo(22,52,20,40); g.quadraticCurveTo(20,32,26,26); g.quadraticCurveTo(28,32,31,33); g.quadraticCurveTo(28,22,32,12); g.fill(); }],
+  hosp:['#d23c2c', g => { g.fillRect(27,16,10,32); g.fillRect(16,27,32,10); }],
+  sch:['#2f8f5b', g => { g.beginPath(); g.moveTo(32,16); g.lineTo(52,26); g.lineTo(32,36); g.lineTo(12,26); g.closePath(); g.fill(); g.fillRect(22,32,20,10); g.fillRect(48,26,3,14); }],
+  lib:['#9a4fd0', g => { g.fillRect(16,18,14,28); g.fillRect(34,18,14,28); }],
+  hall:['#c08a1e', g => { g.beginPath(); g.moveTo(32,12); g.lineTo(52,24); g.lineTo(12,24); g.closePath(); g.fill(); for (const x of [17,27,37,47]) g.fillRect(x - 2,27,5,16); g.fillRect(12,44,40,5); }],
+  cem:['#7d8790', g => { g.fillRect(29,12,6,40); g.fillRect(20,22,24,6); }],
+};
+const iconPts = {};
+for (const [k, [bg, draw]] of Object.entries(ICON)){
+  const tex = spriteTex(g => { g.fillStyle = bg; g.beginPath(); g.arc(32,32,30,0,Math.PI*2); g.fill(); g.lineWidth = 4; g.strokeStyle = '#fff'; g.stroke(); g.fillStyle = '#fff'; draw(g); });
+  iconPts[k] = pool(tex, 200, 0.75);
+}
 
 // colores del suelo
 const C = h => new THREE.Color(h);
@@ -1020,23 +1150,23 @@ function noise(x,y){
 }
 const gcol = new THREE.Color();
 function groundColor(gx,gy){
-  const i = id(gx,gy), k = S.kind[i], h = hash(gx,gy,3);
+  const i = id(gx,gy), k = S.kind[i];
   if (overlay !== 'none' && D){
     const on = (ok, yes, no) => gcol.set(ok ? yes : no);
     if (overlay === 'pow') return k ? on(D.power[i], k === K.ROAD ? '#d6ba5a' : '#ffd64d', k === K.ROAD ? '#787878' : '#d64a3a') : gcol.set('#96a596');
     if (overlay === 'wat') return k ? on(D.water[i], k === K.ROAD ? '#78aac8' : '#5ab4ee', k === K.ROAD ? '#787878' : '#d64a3a') : gcol.set('#96a596');
     if (overlay === 'poll'){ const p = clamp(D.poll[i]/1.6, 0, 1); return gcol.setRGB((140 + p*110)/255, (190 - p*130)/255, (120 - p*80)/255, THREE.SRGBColorSpace); }
     if (overlay === 'lv'){ const p = D.lv[i]; return gcol.setRGB((200 - p*150)/255, (120 + p*100)/255, (90 + p*60)/255, THREE.SRGBColorSpace); }
+    if (D.cov[overlay]){ const v = D.cov[overlay][i]; if (v > 0.08) return gcol.set('#a8b0a8').lerp(C('#2fbf55'), clamp(v*1.2, 0.25, 1)); return gcol.set(isZone(k) && S.lvl[i] ? '#d64a3a' : '#a8b0a8'); }
   }
   if (k === K.ROAD) return gcol.copy(GC.road);
   if (k === K.R) return gcol.copy(S.lvl[i] ? GC.yardR : GC.lotR);
   if (k === K.C) return gcol.copy(S.lvl[i] ? GC.pave : GC.lotC);
   if (k === K.I) return gcol.copy(S.lvl[i] ? GC.conc : GC.lotI);
   if (k === K.POW) return gcol.copy(GC.pow);
-  if (k === K.PUMP) return gcol.copy(GC.pave);
-  if (k === K.PARK) return gcol.copy(GC.park);
-  for (const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]) if (inb(gx+dx,gy+dy) && S.terr[id(gx+dx,gy+dy)]) return gcol.copy(GC.sand).multiplyScalar(0.97 + h*0.05);
-  return gcol.copy(GC.grassA).lerp(GC.grassB, noise(gx,gy)).multiplyScalar(0.97 + h*0.05);
+  if (k === K.PUMP || k === K.HOSP || k === K.LIB || k === K.HALL || k === K.POL || k === K.FIRE) return gcol.copy(GC.pave);
+  if (k === K.PARK || k === K.SCH || k === K.CEM) return gcol.copy(GC.park);
+  return null;
 }
 
 // carreteras: pieza y giro según los vecinos (E, S, O, N)
@@ -1058,18 +1188,38 @@ function faceRoad(x,y){
   return Math.floor(hash(x,y,4)*4)*Math.PI/2;
 }
 function pick(arr, r){ return arr[Math.floor(r*arr.length) % arr.length]; }
+function faceRoad2(x, y, f){
+  const sides = [[f, 0, 1, 0],[0, f, 0, 1],[-1, 0, -1, 0],[0, -1, 0, -1]];
+  for (let d = 0; d < 4; d++){ for (let j = 0; j < f; j++){ const [dx,dy] = DIRS[d], px = d === 0 ? x + f : d === 2 ? x - 1 : x + j, py = d === 1 ? y + f : d === 3 ? y - 1 : y + j; if (isRoad(px, py)) return Math.atan2(dx, dy); } }
+  return 0;
+}
+function putRot(name, ax, az, rot, lx, lz, r2 = 0, s = 1, y = 0){ // pieza en coordenadas locales giradas alrededor de (ax, az)
+  const c = Math.cos(rot), sn = Math.sin(rot); put(name, ax + lx*c + lz*sn, az - lx*sn + lz*c, rot + r2, s, y);
+}
 
 function rebuild(){
-  frame = []; chims = []; lampPts = [];
-  const bolt = [];
+  frame = scenery.slice(); chims = []; lampPts = [];
+  const bolt = [], icons = {}; for (const k in ICON) icons[k] = [];
+  let nl = 0;
   const kind = S.kind, lvl = S.lvl;
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++){
     const i = id(x,y), k = kind[i], L = lvl[i], cx = x + 0.5, cz = y + 0.5, h = hash(x,y), h2 = hash(x,y,7), h3 = hash(x,y,13);
-    if (S.terr[i]){ ground.setMatrixAt(i, tmpM.makeScale(0, 0, 0)); continue; }
-    ground.setMatrixAt(i, tmpM.makeTranslation(cx, 0, cz)); ground.setColorAt(i, groundColor(x,y));
+    if (S.terr[i]){
+      if (k === K.ROAD){ // puente
+        let m = 0; DIRS.forEach(([dx,dy], d) => { if (isRoad(x+dx, y+dy)) m |= 1 << d; });
+        const [nm, r] = ROADSET[m]; put(nm, cx, cz, r, 1, 0.01);
+        put('roads/bridge-pillar-wide', cx, cz, 0, 1.2, -0.6);
+      } else {
+        let shore = false; for (const [dx,dy] of DIRS) if (inb(x+dx,y+dy) && !S.terr[id(x+dx,y+dy)]) shore = true;
+        if (shore && h < 0.3) put(h < 0.15 ? 'nature/lily_large' : 'nature/lily_small', x + 0.2 + h2*0.6, y + 0.2 + h3*0.6, h*6, 0.6, -0.11);
+      }
+      continue;
+    }
+    const gc = groundColor(x,y);
+    if (gc){ lotMesh.setMatrixAt(nl, tmpM.makeTranslation(cx, 0.006, cz)); lotMesh.setColorAt(nl, gc); nl++; }
     if (k === K.ROAD){
       let m = 0; DIRS.forEach(([dx,dy], d) => { if (isRoad(x+dx, y+dy)) m |= 1 << d; });
-      const [nm, r] = ROADSET[m]; put(nm, cx, cz, r, 1, 0.005);
+      const [nm, r] = ROADSET[m]; put(nm, cx, cz, r, 1, 0.01);
       if (h < 0.22 && m !== 15){ put('roads/light-square', x + 0.13, y + 0.13, h2 < 0.5 ? 0 : Math.PI/2, 0.55); lampPts.push(x + 0.13, 0.5, y + 0.13); }
       continue;
     }
@@ -1098,13 +1248,43 @@ function rebuild(){
       put('nature/tree_oak', x + 0.22, y + 0.25, h*6, 0.5); put('nature/tree_pineRoundA', x + 0.78, y + 0.76, h2*6, 0.5);
       put('nature/tree_default', x + 0.25, y + 0.8, h3*6, 0.4); put(pick(['nature/flower_redA','nature/flower_yellowA','nature/flower_purpleA'], h2), x + 0.75, y + 0.25, 0, 0.6);
       put('suburban/planter', cx, cz, h*3, 0.9);
+    } else if (k >= 8 && S.anc[i] === i){
+      const key = SERV_BY_K[k], f = SERV[key].size, ax = x + f/2, az = y + f/2, r = f > 1 ? faceRoad2(x, y, f) : rot();
+      if (key === 'pol'){ putRot('commercial/building-c', ax, az, r, 0, -0.08, 0, 0.92); putRot('cars/police', ax, az, r, 0.32, 0.36, Math.PI/2, 1); }
+      else if (key === 'fire'){ putRot('industrial/building-k', ax, az, r, 0, -0.1, 0, 0.95); putRot('cars/firetruck', ax, az, r, -0.15, 0.36, Math.PI/2, 1); }
+      else if (key === 'lib'){ putRot('commercial/building-e', ax, az, r, 0, -0.05, 0, 0.95); putRot('suburban/planter', ax, az, r, 0.3, 0.4, 0, 0.8); putRot('suburban/planter', ax, az, r, -0.3, 0.4, 0, 0.8); }
+      else if (key === 'sch'){ putRot('suburban/building-type-n', ax, az, r, 0, -0.3, 0, 2.1); putRot('suburban/path-stones-long', ax, az, r, 0.45, 0.6, Math.PI/2, 1.3); putRot('suburban/path-stones-long', ax, az, r, -0.45, 0.6, Math.PI/2, 1.3);
+        for (const [lx,lz] of [[-0.8,0.75],[0.8,0.75],[-0.85,-0.85],[0.85,-0.85]]) putRot('nature/tree_oak', ax, az, r, lx, lz, lx*3, 0.45);
+        putRot('nature/plant_bushLarge', ax, az, r, 0, 0.85, 0, 0.6); }
+      else if (key === 'hosp'){ putRot('commercial/building-n', ax, az, r, 0, -0.2, 0, 1.55); putRot('cars/ambulance', ax, az, r, 0.55, 0.72, Math.PI/2, 1); putRot('cars/ambulance', ax, az, r, -0.55, 0.72, Math.PI/2, 1); putRot('suburban/planter', ax, az, r, 0, 0.75, 0, 1); }
+      else if (key === 'hall'){ putRot('commercial/building-l', ax, az, r, 0, -0.25, 0, 1.55); putRot('suburban/path-stones-long', ax, az, r, 0, 0.6, 0, 1.4);
+        for (const [lx,lz] of [[-0.6,0.6],[0.6,0.6]]) { putRot('suburban/planter', ax, az, r, lx, lz, 0, 1.1); putRot('nature/tree_detailed', ax, az, r, lx*1.35, lz + 0.2, lx*4, 0.35); } }
+      else if (key === 'cem'){
+        for (let gx2 = 0; gx2 < 4; gx2++) for (let gz2 = 0; gz2 < 3; gz2++){ const hh = hash(x + gx2, y + gz2, 21); putRot(pick(['graveyard/gravestone-cross','graveyard/gravestone-round','graveyard/gravestone-bevel','graveyard/gravestone-wide'], hh), ax, az, r, -0.6 + gx2*0.4, -0.55 + gz2*0.42, 0, 0.2); }
+        putRot('graveyard/crypt', ax, az, r, 0.7, 0.65, 0, 0.22); putRot('graveyard/pine', ax, az, r, -0.75, 0.7, 0, 0.3); putRot('graveyard/pine', ax, az, r, 0.8, -0.8, 1, 0.26);
+        for (const lx of [-0.75, -0.25, 0.25]) putRot('graveyard/iron-fence', ax, az, r, lx, 0.97, 0, 0.5); putRot('graveyard/iron-fence-border-gate', ax, az, r, 0.72, 0.97, 0, 0.5); }
+      icons[key].push(ax, f > 1 ? 2.3 : 1.55, az);
+      if (D && !D.power[i]) bolt.push(ax, f > 1 ? 2.9 : 2.1, az);
     } else if (k === K.NONE && S.tree[i]){
       const n = 2 + Math.floor(h*3);
-      for (let j = 0; j < n; j++) put(pick(MODELS.trees.slice(0, 8), hash(x,y,j+5)), x + 0.2 + hash(x,y,j+1)*0.6, y + 0.2 + hash(x,y,j+9)*0.6, hash(x,y,j+3)*6, 0.55 + hash(x,y,j+7)*0.45);
-    } else if (k === K.NONE && h > 0.985) put(pick(['nature/plant_bush','nature/flower_yellowA','nature/flower_redA'], h2), cx, cz, h*6, 0.7);
+      const TR = ['nature/tree_default','nature/tree_oak','nature/tree_detailed','nature/tree_fat','nature/tree_pineRoundA','nature/tree_pineRoundC','nature/tree_pineTallA','nature/tree_small','nature/tree_default_dark','nature/tree_oak_dark','nature/tree_pineTallB','nature/tree_cone'];
+      for (let j = 0; j < n; j++) put(pick(TR, hash(x,y,j+5)), x + 0.2 + hash(x,y,j+1)*0.6, y + 0.2 + hash(x,y,j+9)*0.6, hash(x,y,j+3)*6, 0.55 + hash(x,y,j+7)*0.45);
+      if (h2 > 0.6) put(pick(['nature/plant_bush','nature/plant_bushSmall','nature/grass_large'], h3), x + h3*0.8 + 0.1, y + h*0.8 + 0.1, h*6, 0.7);
+    } else if (k === K.NONE){
+      let shore = false; for (const [dx,dy] of DIRS) if (inb(x+dx,y+dy) && S.terr[id(x+dx,y+dy)]) shore = true;
+      if (shore){
+        if (h < 0.35) put(pick(['nature/rock_smallA','nature/rock_smallC','nature/stone_smallA','nature/rock_largeA'], h2), x + 0.2 + h3*0.6, y + 0.2 + h*0.6, h2*6, 0.5);
+        if (h2 < 0.55) put('nature/plant_flatTall', x + 0.15 + h*0.7, y + 0.15 + h3*0.7, h*6, 0.6);
+        if (h3 < 0.3) put('nature/grass_large', x + 0.5 + h2*0.3, y + 0.3 + h*0.4, h3*6, 0.6);
+      } else {
+        if (h < 0.4) put(pick(['nature/grass','nature/grass_leafs','nature/grass_large'], h2), x + 0.15 + h3*0.7, y + 0.15 + h2*0.7, h*6, 0.6);
+        if (h > 0.97) put(pick(['nature/plant_bush','nature/flower_yellowA','nature/flower_redA','nature/flower_purpleA','nature/rock_smallC'], h2), cx, cz, h*6, 0.7);
+      }
+    }
     if (isZone(k) && L && D && !D.power[i]) bolt.push(cx, 1.6, cz);
   }
-  ground.instanceMatrix.needsUpdate = true; if (ground.instanceColor) ground.instanceColor.needsUpdate = true;
+  lotMesh.count = nl; lotMesh.instanceMatrix.needsUpdate = true; if (lotMesh.instanceColor) lotMesh.instanceColor.needsUpdate = true;
+  for (const k in ICON){ const pts = iconPts[k], a = icons[k].slice(0, 600); pts.geometry.attributes.position.array.set(a); pts.geometry.attributes.position.needsUpdate = true; pts.geometry.setDrawRange(0, a.length/3); }
   flush(frame, false);
   const bp = bolts.geometry.attributes.position; bp.array.set(bolt.slice(0, 1800)); bp.needsUpdate = true; bolts.geometry.setDrawRange(0, Math.min(600, bolt.length/3));
   bolts.visible = overlay === 'none';
@@ -1156,7 +1336,7 @@ function updateLife(dt, tNow){
     const roads = D.st.roads;
     const tc = Math.min(Math.floor(roads*0.35), Math.floor((D.st.pop + D.st.jobs)/30), 220);
     const tp = Math.min(Math.floor(roads*0.6), Math.floor(D.st.pop/18), PMAX);
-    if (cars.length < tc){ for (let n = 0; n < 4 && cars.length < tc; n++){ const a = agent(1.3, {m:pick(CARS, Math.random())}); if (a) cars.push(a); } }
+    if (cars.length < tc){ for (let n = 0; n < 4 && cars.length < tc; n++){ const sv = D.st.serv, q = Math.random(); const a = agent(1.3, {m:sv.pol && q < 0.07 ? 'cars/police' : sv.hosp && q < 0.12 ? 'cars/ambulance' : sv.fire && q < 0.15 ? 'cars/firetruck' : q > 0.97 ? 'cars/garbage-truck' : pick(CARS, Math.random())}); if (a) cars.push(a); } }
     else if (cars.length > tc + 3) cars.length = tc;
     if (peds.length < tp){ for (let n = 0; n < 6 && peds.length < tp; n++){ const a = agent(0.32, {dog:Math.random() < 0.3, skin:pick(SKIN, Math.random()), cloth:pick(CLOTH, Math.random()), dc:pick(DOGC, Math.random()), side:Math.random() < 0.5 ? 1 : -1, ph:Math.random()*6}); if (a) peds.push(a); } }
     else if (peds.length > tp + 5) peds.length = tp;
@@ -1214,7 +1394,7 @@ function updateFx(tNow){
   }
   glows.geometry.attributes.position.needsUpdate = true; glows.geometry.setDrawRange(0, g);
   glows.material.opacity = night;
-  waterTex.offset.set(tNow*0.01, tNow*0.006);
+  waterNorm.offset.set(tNow*0.012, tNow*0.007);
 }
 function drawUI(){
   if (preview){
@@ -1319,14 +1499,16 @@ function inspect(g){
   const box = $('info');
   if (!inb(g.x,g.y)){ box.style.display = 'none'; return; }
   const i = id(g.x,g.y), k = S.kind[i], L = S.lvl[i], yes = v => v ? 'sí' : '<span style="color:#d23c2c">no</span>';
-  const name = S.terr[i] ? 'Agua' : k === K.ROAD ? 'Carretera' : k === K.R ? 'Residencial' : k === K.C ? 'Comercial' : k === K.I ? 'Industrial' : k === K.POW ? 'Central eléctrica' : k === K.PUMP ? 'Bombeo de agua' : k === K.PARK ? 'Parque' : S.tree[i] ? 'Bosque' : 'Terreno libre';
+  const name = k >= 8 ? SERV[SERV_BY_K[k]].n : S.terr[i] ? (k === K.ROAD ? 'Puente' : 'Agua') : k === K.ROAD ? 'Carretera' : k === K.R ? 'Residencial' : k === K.C ? 'Comercial' : k === K.I ? 'Industrial' : k === K.POW ? 'Central eléctrica' : k === K.PUMP ? 'Bombeo de agua' : k === K.PARK ? 'Parque' : S.tree[i] ? 'Bosque' : 'Terreno libre';
   let rows = [];
   if (isZone(k)){
     rows.push(['Nivel', L ? L + ' de 3' : 'solar vacío']);
     if (k === K.R) rows.push(['Vecinos', RES[L]]); else rows.push(['Empleos', (k === K.C ? CJOB : IJOB)[L]]);
     rows.push(['Carretera cerca', yes(D.road[i])], ['Electricidad', yes(D.power[i])], ['Agua', yes(D.water[i])]);
   } else if (k === K.POW){ rows.push(['Capacidad', POW_CAP + ' unidades'], ['Red usada', Math.round(D.st.pUsed) + ' de ' + Math.round(D.st.pCap)], ['Mantenimiento', eur(UPKEEP.pow) + '/mes']); }
+  else if (k >= 8){ const sv = SERV[SERV_BY_K[k]], a = S.anc[i]; rows.push(['Funciona (tiene luz)', yes(D.power[a])], ['Mantenimiento', eur(sv.up*(sv.fund ? fundOf(sv.fund) : 1)) + '/mes']); if (sv.r) rows.push(['Radio que cubre', Math.round(sv.r*(0.6 + 0.4*fundOf(sv.fund))) + ' casillas']); }
   else if (k === K.PUMP){ rows.push(['Funciona', yes(D.power[i])], ['Agua usada', Math.round(D.st.wUsed) + ' de ' + Math.round(D.st.wCap)], ['Mantenimiento', eur(UPKEEP.pump) + '/mes']); }
+  if (!S.terr[i] && isZone(k)) rows.push(['Policía cerca', yes(D.cov.pol[i] > 0.1)], ['Bomberos cerca', yes(D.cov.fire[i] > 0.1)], ['Hospital cerca', yes(D.cov.health[i] > 0.1)], ['Colegio cerca', yes(D.cov.edu[i] > 0.1)]);
   if (!S.terr[i]) rows.push(['Contaminación', D.poll[i] < 0.2 ? 'baja' : D.poll[i] < 0.8 ? 'media' : 'alta'], ['Valor del suelo', Math.round(D.lv[i]*100) + ' / 100']);
   box.innerHTML = `<b>${name}</b>` + rows.map(([a,b]) => `<div><span>${a}</span><span>${b}</span></div>`).join('');
   box.style.display = 'block';
@@ -1352,7 +1534,7 @@ function ui(){
   $('sHap').textContent = st.pop ? Math.round(st.hap) + ' / 100' : '—';
   bar($('dR'), st.dR); bar($('dC'), st.dC); bar($('dI'), st.dI);
   $('cname').textContent = S.name;
-  renderBudget(); renderHap();
+  renderBudget(); renderHap(); renderFunds(); renderTools();
 }
 function renderHap(){
   const st = D.st;
@@ -1379,7 +1561,7 @@ function renderBudget(){
     const base = z === 'R' ? st.pop : z === 'C' ? st.cj : st.ij;
     $('x' + z).textContent = `${eur(f.inc[z])} al mes · ${z === 'R' ? fmt(base) + ' habitantes' : fmt(base) + ' empleos'} pagan`;
   }
-  const rows = [['Impuesto residencial', f.inc.R], ['Impuesto comercial', f.inc.C], ['Impuesto industrial', f.inc.I], ['Carreteras (' + st.roads + ')', -f.exp.road], ['Centrales eléctricas (' + st.pows + ')', -f.exp.pow], ['Bombeos de agua (' + st.pumps + ')', -f.exp.pump], ['Parques (' + st.parks + ')', -f.exp.park], ['Préstamos (' + (S.loans || []).length + ')', -f.exp.loan]];
+  const rows = [['Impuesto residencial', f.inc.R], ['Impuesto comercial', f.inc.C], ['Impuesto industrial', f.inc.I], ['Carreteras (' + st.roads + ')', -f.exp.road], ['Centrales eléctricas (' + st.pows + ')', -f.exp.pow], ['Bombeos de agua (' + st.pumps + ')', -f.exp.pump], ['Parques (' + st.parks + ')', -f.exp.park], ['Servicios públicos', -f.exp.serv], ['Préstamos (' + (S.loans || []).length + ')', -f.exp.loan]];
   const ls = S.loans || [], left = ls.reduce((s,l) => s + l.m*l.pay, 0);
   $('loanInfo').textContent = ls.length ? `Tienes ${ls.length} de ${LOAN.max} préstamos. Te quedan por devolver ${eur(left)}.` : `No tienes préstamos. Puedes pedir hasta ${LOAN.max}.`;
   document.querySelectorAll('#loanBtns button').forEach(b => b.disabled = ls.length >= LOAN.max);
@@ -1394,10 +1576,21 @@ function renderBudget(){
     return `<div title="${eur(m.net)}"><span class="u">${m.net >= 0 ? `<i style="height:${p}%;background:var(--good)"></i>` : ''}</span><span class="d">${m.net < 0 ? `<i style="height:${p}%;background:var(--bad)"></i>` : ''}</span></div>`; }).join('')
     : '<p style="margin:auto">Aún no hay meses jugados</p>';
 }
+function renderFunds(){
+  const st = D.st, mu = dif().up;
+  if (!$('funds').children.length) $('funds').innerHTML = Object.entries(FUNDS).map(([g,n]) => `<div class="tax"><label for="f_${g}">${n}</label><output id="fo_${g}"></output><input id="f_${g}" data-g="${g}" type="range" min="50" max="150" step="10"><small id="fx_${g}"></small></div>`).join('');
+  for (const g of Object.keys(FUNDS)){
+    const v = (S.fund || {})[g] ?? 100, keys = Object.entries(SERV).filter(([k,sv]) => sv.fund === g);
+    const cnt = keys.reduce((a,[k]) => a + st.serv[k], 0), cost = keys.reduce((a,[k,sv]) => a + st.serv[k]*sv.up*mu*v/100, 0);
+    $('f_' + g).value = v; $('fo_' + g).textContent = v + ' %';
+    $('fx_' + g).textContent = cnt ? `${cnt} edificio${cnt > 1 ? 's' : ''} · ${eur(cost)} al mes · cubre a un ${Math.round((st.cov[g] || 0)*100)} % de las casas` : 'Aún no tienes ninguno';
+  }
+}
+$('funds').addEventListener('input', e => { const g = e.target.dataset.g; if (!g) return; S.fund = S.fund || {pol:100, fire:100, health:100, edu:100}; S.fund[g] = +e.target.value; recompute(); ui(); dirty = true; });
 for (const z of ['R','C','I']) $('t' + z).addEventListener('input', e => { S.tax[z] = +e.target.value; recompute(); ui(); });
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; document.querySelectorAll('#tabs button').forEach(x => x.setAttribute('aria-selected', x === b)); document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + b.dataset.t)); });
 $('ptog').onclick = () => $('panel').classList.toggle('open');
-const OVS = [['none','Normal','La ciudad tal cual.'],['pow','Electricidad','Amarillo: tiene luz. Rojo: sin luz.'],['wat','Agua','Azul: tiene agua. Rojo: sin agua.'],['poll','Contaminación','Cuanto más rojo, más humo. La industria y las centrales contaminan.'],['lv','Valor del suelo','Verde: zonas buenas para vivir (agua cerca, parques, sin humo).']];
+const OVS = [['none','Normal','La ciudad tal cual.'],['pol','Policía','Verde: zonas con comisaría cerca.'],['fire','Bomberos','Verde: zonas a las que llegan los bomberos.'],['health','Salud','Verde: zonas con hospital cerca.'],['edu','Educación','Verde: zonas con colegio o biblioteca cerca.'],['pow','Electricidad','Amarillo: tiene luz. Rojo: sin luz.'],['wat','Agua','Azul: tiene agua. Rojo: sin agua.'],['poll','Contaminación','Cuanto más rojo, más humo. La industria y las centrales contaminan.'],['lv','Valor del suelo','Verde: zonas buenas para vivir (agua cerca, parques, sin humo).']];
 $('ovs').innerHTML = OVS.map(([k,t,d]) => `<label class="ov"><input type="radio" name="ov" value="${k}" ${k === 'none' ? 'checked' : ''}><span><b>${t}</b><small>${d}</small></span></label>`).join('');
 $('ovs').addEventListener('change', e => { overlay = e.target.value; dirty = true; });
 $('bSave').onclick = () => save(false);

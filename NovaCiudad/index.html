@@ -470,7 +470,7 @@ function recompute(){
     {k:'taxCI', n:'Impuestos a empresas', v:-Math.max(0, taxCI - 9)*1.2, ok:'Están en un nivel razonable.', fix:`De media están al ${Math.round(taxCI)} %. Por encima del 9 % la gente lo nota en precios y empleo.`},
     {k:'unemp', n:'Paro', v:-st.unemp*55, ok:'Casi todos tienen trabajo.', fix:`Un ${Math.round(st.unemp*100)} % busca trabajo. Pinta zona comercial o industrial con luz y agua.`},
     {k:'poll', n:'Contaminación en las casas', v:-st.pollR*14, ok:'Las casas respiran aire limpio.', fix:'Hay casas cerca de fábricas o centrales. Separa la industria de las viviendas y pon parques entre medias.'},
-    {k:'power', n:'Edificios sin luz', v:-(builtTot ? st.noPowBuilt/builtTot*35 : 0), ok:'Todos los edificios tienen electricidad.', fix:`${st.noPowBuilt} edificios están sin luz. Conecta la red o construye otra central.`},
+    {k:'power', n:'Edificios sin luz', v:-(builtTot ? st.noPowBuilt/builtTot*35 : 0), ok:'Todos los edificios tienen electricidad.', fix:blackoutT > 0 ? 'Hay un apagón. Volverá la luz en unos días; para evitar otro, que la red no pase del 90 %.' : `${st.noPowBuilt} edificios están sin luz. Conecta la red o construye otra central.`},
     svPart('pol', 'Seguridad', 300, -8, 12, 'Hay comisaría cerca de casi todas las casas.', `Solo un ${Math.round(st.cov.pol*100)} % de las casas tiene policía cerca. Pon una comisaría junto a los barrios sin cubrir (mira el mapa Policía).`, 200),
     svPart('fire', 'Bomberos', 300, -5, 7, 'Los bomberos llegan a tiempo a casi todas partes.', `Solo un ${Math.round(st.cov.fire*100)} % de las casas tiene bomberos cerca. La gente teme los incendios.`, 200),
     svPart('health', 'Salud', 800, -8, 12, 'Hay hospital cerca de casi todos.', `Solo un ${Math.round(st.cov.health*100)} % de las casas tiene hospital cerca. Construye uno (necesita luz).`, 800),
@@ -672,8 +672,8 @@ function advise(){
   if (st.roads === 0) return;
   if (st.zR + st.zC + st.zI === 0) say('Ya tienes carretera. Ahora pinta una zona residencial (verde) junto a ella: ahí vivirá la gente.', 'info', 'nozone');
   if (st.noPowLots > 0 && st.pows === 0) say('Nadie construye sin electricidad. Pon una central eléctrica y conéctala con una carretera a tus zonas.', 'warn', 'nopow', 8);
-  else if (st.pows > 0 && st.pUsed >= st.pCap*0.92) say(`Tu electricidad está casi al límite (${Math.round(st.pUsed/st.pCap*100)} %). Los edificios nuevos se quedarán sin luz: construye otra central.`, 'warn', 'powcap', 10);
-  if (st.noPowBuilt > 3 && st.pows > 0) say(`${st.noPowBuilt} edificios están sin luz. Sin electricidad se abandonan. Revisa que todo esté conectado o que tengas centrales suficientes.`, 'bad', 'nopowb', 8);
+  else if (st.pCap > 0 && st.pUsed >= st.pCap*0.92) say(`Tu electricidad está casi al límite (${Math.round(st.pUsed/st.pCap*100)} %). Los edificios nuevos se quedarán sin luz: construye otra central.`, 'warn', 'powcap', 10);
+  if (st.noPowBuilt > 3 && st.pows > 0 && blackoutT <= 0) say(`${st.noPowBuilt} edificios están sin luz. Sin electricidad se abandonan. Revisa que todo esté conectado o que tengas centrales suficientes.`, 'bad', 'nopowb', 8);
   if (st.noRoad > 4) say('Hay zonas a más de 2 casillas de una carretera. Ahí no se construirá nada.', 'warn', 'noroad', 14);
   if (st.pumps === 0 && st.bR + st.bC + st.bI > 12) say('Tus edificios no pueden crecer más allá de casas pequeñas porque no hay agua. Pon un bombeo de agua junto al río o el lago.', 'warn', 'nowater', 18);
   if (st.pumps > 0 && st.pumpsOn === 0) say('El bombeo de agua necesita electricidad para funcionar. Conéctalo a la red con una carretera.', 'warn', 'pumpoff', 8);
@@ -689,7 +689,9 @@ function advise(){
   }
   const h = S.hist.slice(-3);
   if (h.length === 3 && h.every(m => m.net < 0) && S.money >= 0 && st.pop > 50)
-    say(`Llevas 3 meses gastando más de lo que ingresas (${eur(f.net)} al mes). Tu dinero se acabará en unos ${Math.max(1, Math.floor(S.money/-f.net))} meses si no cambias algo.`, 'warn', 'deficit', 12);
+    { const m = Math.max(1, Math.floor(S.money/-f.net));
+      say(m > 240 ? `Llevas 3 meses gastando algo más de lo que ingresas (${eur(f.net)} al mes). Con tu dinero aguantas más de 20 años, así que no es urgente, pero una ciudad sana cierra el mes en positivo.`
+        : `Llevas 3 meses gastando más de lo que ingresas (${eur(f.net)} al mes). Tu dinero se acabará en unos ${m} meses${m > 24 ? ' (' + Math.round(m/12) + ' años)' : ''} si no cambias algo.`, 'warn', 'deficit', 12); }
   if (st.pop >= 300 && st.serv.sch === 0) say('Ya viven familias con niños y no hay colegio. Sin educación la felicidad baja y no llegarán oficinas ni torres. Construye un colegio (2×2) cerca de las casas.', 'warn', 'nosch', 12);
   if (st.pop >= 400 && (st.serv.pol === 0 || st.serv.fire === 0)) say(`La ciudad crece y no hay ${st.serv.pol === 0 && st.serv.fire === 0 ? 'policía ni bomberos' : st.serv.pol === 0 ? 'policía' : 'bomberos'}. La gente se siente insegura. Cada comisaría o parque de bomberos cubre un radio alrededor: míralo en Mapas.`, 'warn', 'nosec', 12);
   if (st.pop >= 900 && st.serv.hosp === 0) say('Ya puedes construir un hospital. Sin él, la salud resta felicidad cada vez más.', 'warn', 'nohosp', 12);
@@ -707,11 +709,12 @@ function financeTips(){
     if (S.tax[z] >= 11 && d < 0) tips.push(`Baja el impuesto ${NAME[z]} del ${S.tax[z]} % a 9 %. Tan alto hace que ${z === 'R' ? 'la gente se vaya' : 'cierren empresas'}, y al final se recauda menos.`);
   }
   const pf = broke ? 0.5 : 1;
-  if (st.pows > 1){ const spare = st.pows - Math.max(1, Math.ceil(st.pUsed/(POW_CAP*pf))); if (spare > 0) tips.push(`Te sobra${spare > 1 ? 'n' : ''} ${spare} central${spare > 1 ? 'es' : ''} eléctrica${spare > 1 ? 's' : ''}: demolerla${spare > 1 ? 's' : ''} ahorra ${eur(spare*UPKEEP.pow*mu)} al mes.`); }
+  if (blackoutT > 0) tips.push('Ahora mismo hay un apagón: por eso nada tiene luz y se recauda menos. No demuelas centrales; cuando vuelva la luz, deja siempre margen (red por debajo del 90 %).');
+  else if (st.pows > 1){ const spare = st.pows - Math.max(1, Math.ceil(st.pUsed/(POW_CAP*pf))); if (spare > 0) tips.push(`Te sobra${spare > 1 ? 'n' : ''} ${spare} central${spare > 1 ? 'es' : ''} eléctrica${spare > 1 ? 's' : ''}: demolerla${spare > 1 ? 's' : ''} ahorra ${eur(spare*UPKEEP.pow*mu)} al mes.`); }
   if (st.pumps > 1){ const spare = st.pumps - Math.max(1, Math.ceil(st.wUsed/(WATER_CAP*pf))); if (spare > 0) tips.push(`Te sobra${spare > 1 ? 'n' : ''} ${spare} bombeo${spare > 1 ? 's' : ''} de agua: demolerlo${spare > 1 ? 's' : ''} ahorra ${eur(spare*UPKEEP.pump*mu)} al mes.`); }
   if (st.unemp > 0.15) tips.push(`Un ${Math.round(st.unemp*100)} % está en paro: pinta zona comercial o industrial con luz. Cada empleo paga más impuestos que un vecino.`);
   else if (st.dR > 0.3) tips.push('Hay trabajo y falta gente: pinta más zona residencial con luz y agua.');
-  if (st.noPowBuilt > 0) tips.push(`${st.noPowBuilt} edificios están sin luz y no pagan bien: conéctalos o pon otra central cuando puedas.`);
+  if (st.noPowBuilt > 0 && blackoutT <= 0) tips.push(`${st.noPowBuilt} edificios están sin luz y no pagan bien: conéctalos o pon otra central cuando puedas.`);
   if (f.exp.loan > 0){ const m = Math.min(...S.loans.map(l => l.m)); tips.push(`Los préstamos te cuestan ${eur(f.exp.loan)} al mes; el primero acaba en ${m} meses. No pidas más si no hace falta.`); }
   const big = [['las carreteras', f.exp.road], ['las centrales', f.exp.pow], ['los bombeos', f.exp.pump], ['los parques', f.exp.park]].sort((a,b) => b[1] - a[1])[0];
   if (big[1] > f.ti*0.4 && big[1] > 0) tips.push(`Tu mayor gasto es ${big[0]} (${eur(big[1])} al mes): demuele lo que no se use.`);
@@ -1645,7 +1648,20 @@ function panBy(dx, dy){
   cam.tx -= (dx*c + dy*s/Math.sin(cam.pitch)*0.9)*k; cam.tz -= (-dx*s + dy*c/Math.sin(cam.pitch)*0.9)*k;
   cam.tx = clamp(cam.tx, -5, N + 5); cam.tz = clamp(cam.tz, -5, N + 5);
 }
-function zoomAt(f){ cam.dist = clamp(cam.dist/f, 6, 95); }
+function placeCam(){
+  const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+  camera.position.set(cam.tx + cam.dist*cp*Math.sin(cam.yaw), cam.dist*sp, cam.tz + cam.dist*cp*Math.cos(cam.yaw));
+  camera.lookAt(cam.tx, 0, cam.tz); camera.updateMatrixWorld();
+}
+function zoomAt(f, sx, sy){
+  if (sx === undefined){ cam.dist = clamp(cam.dist/f, 6, 95); return; }
+  placeCam(); const [ax, az] = screenToGrid(sx, sy);
+  cam.dist = clamp(cam.dist/f, 6, 95);
+  if (ax === -1 && az === -1) return;
+  placeCam(); const [bx, bz] = screenToGrid(sx, sy);
+  if (bx === -1 && bz === -1) return;
+  cam.tx = clamp(cam.tx + ax - bx, -5, N + 5); cam.tz = clamp(cam.tz + az - bz, -5, N + 5); dirty = true;
+}
 cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('pointerdown', e => {
   cv.setPointerCapture(e.pointerId);
@@ -1661,7 +1677,7 @@ cv.addEventListener('pointermove', e => {
   if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, {x:e.clientX, y:e.clientY});
   if (pinch && ptrs.size === 2){
     const [a,b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y), cx = (a.x + b.x)/2, cy = (a.y + b.y)/2;
-    panBy(cx - pinch.cx, cy - pinch.cy); zoomAt(d/pinch.d); pinch = {d, cx, cy}; return;
+    panBy(cx - pinch.cx, cy - pinch.cy); { const r = cv.getBoundingClientRect(); zoomAt(d/pinch.d, cx - r.left, cy - r.top); } pinch = {d, cx, cy}; return;
   }
   const g = gridAt(e);
   if (pan){
@@ -1687,7 +1703,7 @@ function endPtr(e){
 cv.addEventListener('pointerup', endPtr);
 cv.addEventListener('pointercancel', e => { ptrs.delete(e.pointerId); drag = null; preview = null; pan = null; pinch = null; hideTip(); });
 cv.addEventListener('pointerleave', () => { if (!drag){ hover = null; if (tool !== 'hand') preview = null; hideTip(); } });
-cv.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.deltaY < 0 ? 1.12 : 1/1.12); }, {passive:false});
+cv.addEventListener('wheel', e => { e.preventDefault(); const r = cv.getBoundingClientRect(); zoomAt(Math.pow(1.12, -Math.sign(e.deltaY)*Math.min(3, Math.abs(e.deltaY)/100 || 1)), e.clientX - r.left, e.clientY - r.top); }, {passive:false});
 $('rotL').onclick = () => rotate(-1); $('rotR').onclick = () => rotate(1);
 $('zIn').onclick = () => zoomAt(1.25); $('zOut').onclick = () => zoomAt(0.8);
 window.addEventListener('keydown', e => {

@@ -253,6 +253,15 @@ tr.tot td{font-weight:700;border-bottom:0}
       <h2>Partida</h2>
       <button class="btn" id="bSave">Guardar ahora</button><button class="btn alt" id="bNew">Nueva ciudad</button>
       <p id="saveInfo">La partida se guarda sola cada año.</p>
+      <h2>Catástrofes</h2>
+      <p>Incendios, crecidas del río, terremotos y apagones. Los servicios públicos reducen el daño: los bomberos apagan fuegos, el hospital atiende a los heridos.</p>
+      <div id="disMode">
+        <label class="ov"><input type="radio" name="dis" value="off"><span><b>Desactivadas</b></span></label>
+        <label class="ov"><input type="radio" name="dis" value="pocas"><span><b>Pocas</b><small>Raras y suaves.</small></span></label>
+        <label class="ov"><input type="radio" name="dis" value="normal"><span><b>Normales</b><small>Más frecuentes.</small></span></label>
+      </div>
+      <p>Provocar una ahora (para ver qué pasa):</p>
+      <div id="disBtns"><button class="btn alt" data-d="fire">Incendio</button><button class="btn alt" data-d="flood">Crecida</button><button class="btn alt" data-d="quake">Terremoto</button><button class="btn alt" data-d="black">Apagón</button></div>
       <h2>Nivel</h2>
       <p>Puedes cambiarlo cuando quieras. Cambia lo que rinden los impuestos y lo que cuesta mantener la ciudad.</p>
       <div id="diffs"></div>
@@ -379,7 +388,7 @@ function recompute(){
   }
   // electricidad: recorre la red conectada desde las centrales
   const broke = S.money < 0;
-  st.pCap = st.pows*POW_CAP*(broke ? 0.5 : 1);
+  st.pCap = blackoutT > 0 ? 0 : st.pows*POW_CAP*(broke ? 0.5 : 1);
   const bfs = (seeds, cap, out, needFn) => {
     const q = [...seeds], seen = new Uint8Array(n); let used = 0;
     for (const s of seeds){seen[s] = 1; out[s] = 1;}
@@ -518,10 +527,123 @@ function monthStep(){
   if (S.hist.length > 120) S.hist.shift();
   if (f.net > 0 && D.st.pop > 0) S.everNet = true;
   advise();
+  disasterRoll();
   checkGoals();
   if (S.month % 12 === 0) save(true);
   if (D.st.pop !== undefined) dirty = true;
   ui();
+}
+
+/* ---------- catástrofes ---------- */
+const DISM = {off:0, pocas:0.5, normal:1};
+let fires = [], flood = null, shakeT = 0, blackoutT = 0, emer = [];
+function builtList(f){ const out = []; for (let i = 0; i < N*N; i++){ const k = S.kind[i]; if (isZone(k) && S.lvl[i] && (!f || f(i))) out.push(i); } return out; }
+function nameAt(i){ return (tileName(i % N, (i / N) | 0) || 'edificio').split(' · ')[0].toLowerCase(); }
+function emergencyCost(c, why){ const v = Math.round(c*dif().up); S.money -= v; return ` Gastos de emergencia: ${eur(v)}${why ? ' (' + why + ')' : ''}.`; }
+function nearestService(cov, i){
+  let best = null, bd = 1e9; const x = i % N + 0.5, y = ((i / N) | 0) + 0.5;
+  for (let a = 0; a < N*N; a++){
+    const k = S.kind[a]; if (k < 8 || S.anc[a] !== a || !D.power[a]) continue;
+    const key = SERV_BY_K[k], sv = SERV[key]; if (sv.cov !== cov) continue;
+    const r = sv.r*(0.6 + 0.4*fundOf(sv.fund)), d = Math.hypot(a % N + sv.size/2 - x, ((a / N) | 0) + sv.size/2 - y);
+    if (d <= r && d < bd){ bd = d; best = {a, key}; }
+  }
+  return best;
+}
+function roadPathTo(a, f, target){
+  const ax = a % N, ay = (a / N) | 0, tx = target % N, ty = (target / N) | 0;
+  const prev = new Int32Array(N*N).fill(-2), q = [];
+  for (let y = ay - 1; y <= ay + f; y++) for (let x = ax - 1; x <= ax + f; x++){
+    const edge = x === ax - 1 || x === ax + f || y === ay - 1 || y === ay + f;
+    if (edge && isRoad(x,y) && !((x === ax - 1 || x === ax + f) && (y === ay - 1 || y === ay + f))){ prev[id(x,y)] = -1; q.push(id(x,y)); }
+  }
+  for (let h = 0; h < q.length; h++){
+    const i = q[h], x = i % N, y = (i / N) | 0;
+    if (Math.abs(x - tx) + Math.abs(y - ty) <= 2){ const path = []; let c = i; while (c >= 0){ path.push([c % N, (c / N) | 0]); c = prev[c]; } return path.reverse(); }
+    for (const [dx,dy] of DIRS){ const nx = x + dx, ny = y + dy; if (!isRoad(nx,ny) || prev[id(nx,ny)] !== -2) continue; prev[id(nx,ny)] = i; q.push(id(nx,ny)); }
+  }
+  return null;
+}
+function dispatch(path, model, onArrive){ const v = {path, p:0, model, onArrive, done:false, stay:4}; emer.push(v); return v; }
+function startFire(i, manual){
+  if (fires.some(f => f.i === i)) return false;
+  const f = {i, t:0, ext:-1, burn:9, truck:null}, st = nearestService('fire', i), nm = nameAt(i);
+  let msg;
+  if (st){ const path = roadPathTo(st.a, SERV.fire.size, i); if (path){ f.truck = dispatch(path, 'cars/firetruck', () => { f.ext = 0; }); f.burn = 10 + path.length/2; msg = `¡Incendio en ${nm}! Los bomberos van de camino.`; } }
+  if (!f.truck) msg = `¡Incendio en ${nm}! ${st ? 'Los bomberos no encuentran carretera para llegar.' : 'Ningún parque de bomberos cubre esta zona: si nadie lo apaga, se quemará.'}`;
+  fires.push(f); say(msg, 'bad'); toast('¡Incendio!'); dirty = true; return true;
+}
+function startFlood(manual){
+  const shore = [];
+  for (let i = 0; i < N*N; i++){ if (!S.terr[i]) continue; const x = i % N, y = (i / N) | 0; for (const [dx,dy] of DIRS) if (inb(x+dx,y+dy) && !S.terr[id(x+dx,y+dy)]){ shore.push(i); break; } }
+  if (!shore.length) return false;
+  const c = shore[Math.floor(Math.random()*shore.length)], cx = c % N, cy = (c / N) | 0, tiles = [];
+  let hit = 0;
+  for (let y = Math.max(0, cy - 8); y < Math.min(N, cy + 9); y++) for (let x = Math.max(0, cx - 8); x < Math.min(N, cx + 9); x++){
+    const i = id(x,y); if (S.terr[i] || Math.hypot(x - cx, y - cy) > 8) continue;
+    let near = false; for (let dy = -2; dy <= 2 && !near; dy++) for (let dx = -2; dx <= 2; dx++) if (inb(x+dx,y+dy) && S.terr[id(x+dx,y+dy)] && S.kind[id(x+dx,y+dy)] !== K.ROAD){ near = true; break; }
+    if (!near) continue; tiles.push(i);
+    if (isZone(S.kind[i]) && S.lvl[i] && Math.random() < 0.5){ S.lvl[i]--; hit++; }
+  }
+  flood = {tiles, t:0, dur:10};
+  say(`¡Crecida del río! El agua ha entrado en ${tiles.length} casillas de la orilla y ha dañado ${hit} edificios.` + emergencyCost(800, 'bombas y limpieza') + ' Consejo: deja una franja de parque junto al agua en vez de casas.', 'bad');
+  toast('¡Inundación!'); recompute(); ui(); dirty = true; return true;
+}
+function startQuake(manual){
+  const b = builtList(); if (!b.length) return false;
+  const c = b[Math.floor(Math.random()*b.length)], cx = c % N, cy = (c / N) | 0;
+  let hit = 0;
+  for (const i of b){ const d = Math.hypot(i % N - cx, ((i / N) | 0) - cy); if (d < 7 && Math.random() < 0.4*(1 - d/7)){ S.lvl[i]--; hit++; } }
+  shakeT = 3; recompute();
+  const near = builtList(i => Math.hypot(i % N - cx, ((i / N) | 0) - cy) < 4);
+  for (let k = 0; k < 1 + Math.floor(Math.random()*2) && near.length; k++) startFire(near[Math.floor(Math.random()*near.length)], true);
+  const h = nearestService('health', c);
+  if (h){ const path = roadPathTo(h.a, SERV.hosp.size, c); if (path){ dispatch(path, 'cars/ambulance', () => {}); dispatch(path.slice(), 'cars/ambulance', () => {}).p = -1.5; } }
+  say(`¡Terremoto! Ha dañado ${hit} edificios.` + (h ? ' Las ambulancias del hospital van a ayudar.' : ' No hay hospital que cubra la zona: los heridos tardarán en ser atendidos.') + emergencyCost(h ? 1500 : 3000, h ? 'con hospital cerca cuesta menos' : 'sin hospital cerca'), 'bad');
+  toast('¡Terremoto!'); ui(); dirty = true; return true;
+}
+function startBlackout(manual){
+  if (!D.st.pows) return false;
+  const pct = D.st.pCap ? Math.round(D.st.pUsed/D.st.pCap*100) : 0;
+  blackoutT = 12; recompute(); ui(); dirty = true;
+  say(`¡Apagón! ${manual ? 'Ha fallado la central eléctrica.' : `La central iba al ${pct} % y no ha aguantado.`} Durante unos días nada tiene luz. Ten siempre margen: si la red pasa del 90 %, construye otra central.`, 'bad');
+  toast('¡Apagón!'); return true;
+}
+function disasterRoll(){
+  const m = DISM[S.dis || 'pocas']; if (!m || !D || D.st.pop < 300) return;
+  let n = 0;
+  for (let i = 0; i < N*N && n < 3; i++){
+    const k = S.kind[i]; if (!isZone(k) || !S.lvl[i]) continue;
+    const base = k === K.I ? 0.0004 : k === K.C ? 0.0002 : 0.00015, c = D.cov.fire[i];
+    if (Math.random() < base*m*(1 - c)*(1 - c) && startFire(i, false)) n++;
+  }
+  if (D.st.pop >= 800 && !flood && Math.random() < 0.01*m) startFlood(false);
+  if (D.st.pop >= 1500 && Math.random() < 0.004*m) startQuake(false);
+  if (D.st.pCap > 0 && blackoutT <= 0 && D.st.pUsed/D.st.pCap > 0.95 && Math.random() < 0.25*m) startBlackout(false);
+}
+function updateEmergencies(dt){
+  const mult = MULT[speed] || 0; if (!mult || !S) return;
+  const d = dt*mult;
+  for (let k = emer.length - 1; k >= 0; k--){
+    const v = emer[k];
+    if (!v.done){ v.p += d*3; if (v.p >= v.path.length - 1){ v.p = v.path.length - 1; v.done = true; v.onArrive(); } }
+    else if ((v.stay -= d) <= 0) emer.splice(k, 1);
+  }
+  for (let k = fires.length - 1; k >= 0; k--){
+    const f = fires[k]; f.t += d;
+    if (!isZone(S.kind[f.i]) || !S.lvl[f.i]){ fires.splice(k, 1); dirty = true; continue; }
+    if (f.ext >= 0){ f.ext += d; if (f.ext > 2.5){ fires.splice(k, 1); S.everExt = true; say(`Los bomberos han apagado el incendio del ${nameAt(f.i)} a tiempo. Sin ellos se habría quemado.`, 'good'); toast('Incendio apagado'); dirty = true; checkGoals(); } continue; }
+    if (f.t > f.burn){
+      const nm = nameAt(f.i); S.lvl[f.i] = 0; fires.splice(k, 1);
+      const x = f.i % N, y = (f.i / N) | 0; let spread = 0;
+      for (const [dx,dy] of DIRS){ const j = id(x+dx, y+dy); if (inb(x+dx,y+dy) && isZone(S.kind[j]) && S.lvl[j] && Math.random() < 0.4*(1 - D.cov.fire[j]) && startFire(j, false)) spread++; }
+      say(`El fuego ha destruido un ${nm}${spread ? ' y se ha extendido a ' + spread + ' edificio' + (spread > 1 ? 's' : '') + ' vecino' + (spread > 1 ? 's' : '') : ''}. Pon un parque de bomberos que cubra esta zona (mira la capa Bomberos).` + emergencyCost(300, 'desescombro'), 'bad');
+      recompute(); ui(); dirty = true;
+    }
+  }
+  if (flood && (flood.t += d) > flood.dur) flood = null;
+  if (blackoutT > 0 && (blackoutT -= d) <= 0){ blackoutT = 0; recompute(); ui(); dirty = true; say('Ha vuelto la luz.', 'info'); }
+  if (shakeT > 0) shakeT -= dt;
 }
 
 /* ---------- asesor ---------- */
@@ -613,6 +735,7 @@ const GOALS = [
   ['sch', 'Construye un colegio', st => st.serv.sch > 0],
   ['secu', 'Pon una comisaría y un parque de bomberos', st => st.serv.pol > 0 && st.serv.fire > 0],
   ['p2k', 'Llega a 2.000 habitantes', st => st.pop >= 2000],
+  ['fireout', 'Apaga un incendio a tiempo', st => !!S.everExt],
   ['l3', 'Consigue un edificio de nivel 3 (el más alto)', st => st.lvl3 > 0],
   ['hall', 'Construye el ayuntamiento', st => st.serv.hall > 0],
   ['p5k', 'Llega a 5.000 habitantes sin deudas', st => st.pop >= 5000 && S.money >= 0],
@@ -630,7 +753,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 function pack(withCloud){
   const plants = [], multi = []; for (let i = 0; i < N*N; i++) if (S.anc[i] === i){ if (S.kind[i] === K.POW) plants.push(i); else if (S.kind[i] >= 8 && SERV[SERV_BY_K[S.kind[i]]].size > 1) multi.push(i); }
   const o = {v:2, seed:S.seed, name:S.name, kind:b64(S.kind), lvl:b64(S.lvl), tree:b64(S.tree), plants, multi, fund:S.fund, money:Math.round(S.money), month:S.month,
-    tax:S.tax, hist:S.hist.slice(-36), msgs:S.msgs.slice(0, 15), said:S.said, goals:S.goals, lastTax:S.lastTax, everNet:!!S.everNet, loans:S.loans || [], diff:S.diff || 'normal', rescued:!!S.rescued};
+    tax:S.tax, hist:S.hist.slice(-36), msgs:S.msgs.slice(0, 15), said:S.said, goals:S.goals, lastTax:S.lastTax, everNet:!!S.everNet, loans:S.loans || [], diff:S.diff || 'normal', rescued:!!S.rescued, dis:S.dis || 'pocas', everExt:!!S.everExt};
   if (withCloud && S.cloud) o.cloud = S.cloud;
   return o;
 }
@@ -657,7 +780,7 @@ function unpack(o){
     msgs:(Array.isArray(o.msgs) ? o.msgs : []).map(m => ({t:num(m?.t) | 0, text:String(m?.text || '').slice(0, 500), kind:KINDS.includes(m?.kind) ? m.kind : 'info'})),
     said:Object.fromEntries(Object.entries(o.said || {}).map(([k,v]) => [String(k).slice(0, 20), num(v)])),
     goals:Object.fromEntries(Object.entries(o.goals || {}).filter(([k]) => GOALS.some(g => g[0] === k)).map(([k]) => [k, 1])),
-    lastTax:{R:tx(o.lastTax?.R), C:tx(o.lastTax?.C), I:tx(o.lastTax?.I)}, everNet:!!o.everNet, diff:DIFF[o.diff] ? o.diff : 'normal', fund:Object.fromEntries(Object.keys(FUNDS).map(g => [g, clamp(Math.round(num(o.fund?.[g], 100)/10)*10, 50, 150)])), rescued:!!o.rescued,
+    lastTax:{R:tx(o.lastTax?.R), C:tx(o.lastTax?.C), I:tx(o.lastTax?.I)}, everNet:!!o.everNet, diff:DIFF[o.diff] ? o.diff : 'normal', fund:Object.fromEntries(Object.keys(FUNDS).map(g => [g, clamp(Math.round(num(o.fund?.[g], 100)/10)*10, 50, 150)])), rescued:!!o.rescued, dis:['off','pocas','normal'].includes(o.dis) ? o.dis : 'pocas', everExt:!!o.everExt,
     loans:(Array.isArray(o.loans) ? o.loans : []).slice(0, LOAN.max).map(l => ({m:clamp(num(l?.m) | 0, 0, LOAN.months), pay:clamp(num(l?.pay), 0, LOAN.maxPay)})).filter(l => l.m > 0),
     cloud:o.cloud && typeof o.cloud.slug === 'string' ? {name:String(o.cloud.name).slice(0, 40), slug:String(o.cloud.slug).slice(0, 40), ph:String(o.cloud.ph || '')} : null};
 }
@@ -915,6 +1038,7 @@ function camUpdate(){
   const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
   camera.position.set(cam.tx + cam.dist*cp*Math.sin(cam.yaw), cam.dist*sp, cam.tz + cam.dist*cp*Math.cos(cam.yaw));
   camera.lookAt(cam.tx, 0, cam.tz);
+  if (shakeT > 0){ const a = Math.min(1, shakeT)*0.25; camera.position.x += (Math.random() - 0.5)*a; camera.position.y += (Math.random() - 0.5)*a; camera.position.z += (Math.random() - 0.5)*a; }
   zoom = 34/cam.dist;
 }
 function centerOn(gx,gy){ cam.tx = gx; cam.tz = gy; }
@@ -1133,6 +1257,14 @@ const bolts = pool(boltTex, 600, 0.6, {depthTest:false});
 bolts.renderOrder = 10;
 const glows = pool(glowTex, 3000, 1.1, {blending:THREE.AdditiveBlending});
 const smokeP = pool(smokeTex, 2400, 0.9, {opacity:0.75});
+const flameTex = spriteTex(g => { const r = g.createRadialGradient(32,36,0,32,32,30); r.addColorStop(0,'rgba(255,240,170,1)'); r.addColorStop(0.4,'rgba(255,140,40,0.9)'); r.addColorStop(1,'rgba(220,40,10,0)'); g.fillStyle = r; g.fillRect(0,0,64,64); });
+const darkTex = spriteTex(g => { const r = g.createRadialGradient(32,32,0,32,32,32); r.addColorStop(0,'rgba(60,56,52,0.85)'); r.addColorStop(1,'rgba(60,56,52,0)'); g.fillStyle = r; g.fillRect(0,0,64,64); });
+const flames = pool(flameTex, 800, 0.85, {blending:THREE.AdditiveBlending});
+const fireSmoke = pool(darkTex, 800, 1.2, {opacity:0.8});
+const sirens = pool(glowTex, 60, 0.6, {blending:THREE.AdditiveBlending, vertexColors:true});
+sirens.geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(180), 3));
+const floodMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI/2), new THREE.MeshStandardMaterial({color:0x4a8fb8, transparent:true, opacity:0.6, roughness:0.2}), N*N);
+floodMesh.count = 0; floodMesh.frustumCulled = false; floodMesh.renderOrder = 3; scene.add(floodMesh);
 let chims = [], lampPts = [], ringsStatic = [], selSvc = -1;
 const RINGC = {pol:'#3d6fd6', fire:'#ff6a3d', health:'#e0443a', edu:'#2f8f5b'};
 const rings = new THREE.InstancedMesh(new THREE.RingGeometry(0.965, 1, 96).rotateX(-Math.PI/2), new THREE.MeshBasicMaterial({transparent:true, opacity:0.9, depthWrite:false}), 120);
@@ -1261,7 +1393,8 @@ function rebuild(){
     }
     const rot = () => faceRoad(x,y);
     tint = k === K.R ? (L >= 2 ? 0xffd9b8 : 0xffffff) : k === K.C ? (L === 3 ? 0xc8e4ff : 0xa9d0ff) : k === K.I ? 0xf2d58a : 0xffffff;
-    if (k >= 8) tint = {pol:0x6f9cff, fire:0xff7a66, hosp:0xfff2f2, sch:0xffcf5a, lib:0xd2a8ff, hall:0xffe6b0, cem:0xffffff}[SERV_BY_K[k]];
+    if (fires.length && fires.some(f => f.i === i)) tint = 0x5a3a28;
+    else if (k >= 8) tint = {pol:0x6f9cff, fire:0xff7a66, hosp:0xfff2f2, sch:0xffcf5a, lib:0xd2a8ff, hall:0xffe6b0, cem:0xffffff}[SERV_BY_K[k]];
     if (k === K.R && L){
       if (L === 1){ put(pick(MODELS.res1, h), cx, cz, rot()); if (h2 > 0.6) put('nature/tree_oak', x + 0.85, y + 0.85, h*6, 0.28); }
       else put(pick(L === 2 ? MODELS.res2 : MODELS.res3, h), cx, cz, rot());
@@ -1391,6 +1524,17 @@ function updateLife(dt, tNow){
     const x = a.x + 0.5 + dx*a.t - dy*0.14, z = a.y + 0.5 + dy*a.t + dx*0.14;
     list.push(a.m, x, z, Math.atan2(dx, dy), 1, 0.02 + deckY(x, z), 0xffffff);
   }
+  let ns = 0; const sp = sirens.geometry.attributes.position.array, sc = sirens.geometry.attributes.color.array;
+  for (const v of emer){
+    if (v.p < 0) continue;
+    const i0 = Math.min(v.path.length - 1, Math.floor(v.p)), i1 = Math.min(v.path.length - 1, i0 + 1), t = v.p - i0;
+    const [x0,y0] = v.path[i0], [x1,y1] = v.path[i1], dx = x1 - x0, dy = y1 - y0;
+    const x = x0 + 0.5 + dx*t - dy*0.14, z = y0 + 0.5 + dy*t + dx*0.14, r = dx || dy ? Math.atan2(dx, dy) : (v.r || 0); v.r = r;
+    const yy = 0.02 + deckY(x, z);
+    list.push(v.model, x, z, r, 1.05, yy, 0xffffff);
+    if (ns < 60){ const on = Math.floor(tNow*6) % 2; sp.set([x, yy + 0.2, z], ns*3); sc.set(on ? [1, 0.15, 0.1] : [0.2, 0.4, 1], ns*3); ns++; }
+  }
+  sirens.geometry.attributes.position.needsUpdate = true; sirens.geometry.attributes.color.needsUpdate = true; sirens.geometry.setDrawRange(0, ns);
   flush(list, true);
   // peatones por la acera
   let n = 0, nd = 0; const lp = leash.geometry.attributes.position.array; let nl = 0;
@@ -1427,6 +1571,19 @@ function updateFx(tNow){
       sp[n*3] = chims[i] + p*0.5 + Math.sin(p*6 + i)*0.05; sp[n*3+1] = chims[i+1] + p*1.6; sp[n*3+2] = chims[i+2] - p*0.2; n++; }
   }
   smokeP.geometry.attributes.position.needsUpdate = true; smokeP.geometry.setDrawRange(0, n);
+  // fuego, humo negro e inundación
+  const fp = flames.geometry.attributes.position.array, dp = fireSmoke.geometry.attributes.position.array; let nf = 0, nd = 0;
+  for (const f of fires){
+    const x = f.i % N + 0.5, z = ((f.i / N) | 0) + 0.5, k = f.ext >= 0 ? Math.max(0, 1 - f.ext/2.5) : Math.min(1, 0.4 + f.t/4);
+    for (let j = 0; j < 10*k && nf < 790; j++){ const ph = (tNow*1.8 + j*0.37) % 1; fp.set([x + Math.sin(j*2.1 + tNow*3)*0.25, 0.15 + ph*0.9, z + Math.cos(j*1.7 + tNow*2.5)*0.25], nf*3); nf++; }
+    for (let j = 0; j < 6 && nd < 790; j++){ const ph = (tNow*0.3 + j/6) % 1; dp.set([x + ph*0.8, 0.8 + ph*2.4, z - ph*0.3], nd*3); nd++; }
+  }
+  flames.geometry.attributes.position.needsUpdate = true; flames.geometry.setDrawRange(0, nf);
+  fireSmoke.geometry.attributes.position.needsUpdate = true; fireSmoke.geometry.setDrawRange(0, nd);
+  if (flood){ const lvl = Math.sin(Math.min(1, flood.t/flood.dur)*Math.PI);
+    flood.tiles.forEach((i, j) => { tmpS.set(1, 1, 1); tmpP.set(i % N + 0.5, 0.01 + lvl*0.1, ((i / N) | 0) + 0.5); tmpQ.identity(); tmpM.compose(tmpP, tmpQ, tmpS); floodMesh.setMatrixAt(j, tmpM); });
+    floodMesh.count = flood.tiles.length; floodMesh.instanceMatrix.needsUpdate = true; floodMesh.material.opacity = 0.65*lvl; }
+  else floodMesh.count = 0;
   smokeP.material.opacity = 0.7*(1 - night*0.5);
   const gp = glows.geometry.attributes.position.array; let g = 0;
   if (night > 0.3 && overlay === 'none'){
@@ -1470,7 +1627,7 @@ function loop(now){
   camUpdate();
   const off = sun.userData.off || new THREE.Vector3(20, 45, 25);
   sun.target.position.set(cam.tx, 0, cam.tz); sun.position.set(cam.tx + off.x, off.y, cam.tz + off.z);
-  updateLife(dt, tNow); updateFx(tNow); drawUI();
+  updateEmergencies(dt); updateLife(dt, tNow); updateFx(tNow); drawUI();
   renderer.render(scene, camera);
   requestAnimationFrame(loop);
 }
@@ -1696,7 +1853,7 @@ $('loanBtns').onclick = e => {
   say(`Has pedido un préstamo de ${eur(amt)} a un ${LOAN.apr} anual (TAE ${LOAN.tae}). Durante 5 años pagarás ${eur(pay)} al mes: devolverás ${eur(pay*LOAN.months)}, así que los intereses te cuestan ${eur(pay*LOAN.months - amt)}.`, 'warn');
   recompute(); ui(); dirty = true; toast('Préstamo concedido: +' + eur(amt));
 };
-function afterLoad(){ computeWD(); cars = []; peds = []; recompute(); renderGoals(); renderMsgs(); ui(); renderCloud(); renderDiffs(); dirty = true; }
+function afterLoad(){ computeWD(); cars = []; peds = []; fires = []; emer = []; flood = null; blackoutT = 0; renderDis(); recompute(); renderGoals(); renderMsgs(); ui(); renderCloud(); renderDiffs(); dirty = true; }
 $('bCloudSave').onclick = async () => {
   const name = $('cName').value.trim(), pin = $('cPin').value, m = $('cMsg');
   if (S.cloud && slugify(name) === S.cloud.slug){ m.textContent = 'Guardando…'; await save(false); m.textContent = ''; return; }
@@ -1730,6 +1887,16 @@ $('wOpen').onclick = async () => {
   showWelcome(false); centerOn(N/2 - 5, N/2); setSpeed(1); toast('Ciudad abierta: ' + S.name);
 };
 $('wSkip').onclick = () => { if (S.month === 0 && !S.hist.length) setDiff($('wDiff').value, true); showWelcome(false); setSpeed(1); };
+$('disMode').addEventListener('change', e => { S.dis = e.target.value; });
+function renderDis(){ const r = document.querySelector(`#disMode input[value="${S.dis || 'pocas'}"]`); if (r) r.checked = true; }
+$('disBtns').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return; let ok = false;
+  if (b.dataset.d === 'fire'){ const l = builtList(i => !fires.some(f => f.i === i)); if (l.length) ok = startFire(l[Math.floor(Math.random()*l.length)], true); }
+  else if (b.dataset.d === 'flood') ok = startFlood(true);
+  else if (b.dataset.d === 'quake') ok = startQuake(true);
+  else ok = startBlackout(true);
+  if (!ok) toast('Aún no hay ciudad para eso'); else if (!speed) setSpeed(1);
+};
 $('lights').addEventListener('change', e => { lightMode = e.target.value; lstep = -1; });
 let newArm = 0;
 $('bNew').onclick = () => {
@@ -1749,7 +1916,7 @@ new ResizeObserver(resize).observe(cv);
 requestAnimationFrame(loop);
 loadModels(p => { $('loadBar').style.width = Math.round(p*100) + '%'; $('loadTxt').textContent = 'Cargando la ciudad… ' + Math.round(p*100) + ' %'; })
   .then(() => { ready = true; dirty = true; $('loading').hidden = true; if (!had) showWelcome(true); });
-window.NC = {get S(){return S}, get D(){return D}, setLight:v => {lightMode = v; lstep = -1;}, cloudCreate, cloudOpen, plan, apply, monthStep, recompute, setOverlay:v => setOverlay(v), setZoom:z => {cam.dist = 34/z;}, get ready(){return ready}, cam, setPitch:p => {cam.pitch = p;}, rotate, centerOn:(x,y) => {centerOn(x,y); dirty = true;}};
+window.NC = {setSpeed, startFire, startFlood, startQuake, startBlackout, get fires(){return fires}, builtList, get S(){return S}, get D(){return D}, setLight:v => {lightMode = v; lstep = -1;}, cloudCreate, cloudOpen, plan, apply, monthStep, recompute, setOverlay:v => setOverlay(v), setZoom:z => {cam.dist = 34/z;}, get ready(){return ready}, cam, setPitch:p => {cam.pitch = p;}, rotate, centerOn:(x,y) => {centerOn(x,y); dirty = true;}};
 }
 </script>
 </body>

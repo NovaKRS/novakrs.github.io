@@ -42,7 +42,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
   <div class="st"><b id="sMoney">0 €</b><span>Dinero</span></div>
   <div class="st"><b id="sNet">0 €</b><span>Balance al mes</span></div>
   <div class="st"><b id="sPop">0</b><span>Habitantes</span></div>
-  <div class="st"><b id="sHap">—</b><span>Felicidad</span></div>
+  <div class="st click" id="hapBtn" role="button" tabindex="0" title="Ver por qué"><b id="sHap">—</b><span>Felicidad ›</span></div>
   <div id="rci" title="Demanda: cuánto quiere crecer cada tipo de zona"><div><i id="dR"></i><em>R</em></div><div><i id="dC"></i><em>C</em></div><div><i id="dI"></i><em>I</em></div></div>
   <div id="speed">
     <button data-s="0" aria-label="Pausa">II</button>
@@ -117,6 +117,15 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 #goals li.ok i{background:var(--good);border-color:var(--good)}
 #goals li.next{font-weight:500}
 #goals li.next i{border-color:var(--acc)}
+#hapList{list-style:none;margin:0 0 6px;padding:0}
+#hapList li{padding:7px 0;border-bottom:1px solid var(--paper2);font-size:14px}
+#hapList .row{display:flex;justify-content:space-between;gap:8px;font-weight:500}
+#hapList .row b{font-variant-numeric:tabular-nums}
+#hapList small{display:block;color:var(--muted);font-size:13px}
+#hapList .neg b{color:var(--bad)}
+#hapList .pos b{color:var(--good)}
+.st.click{cursor:pointer;border-radius:6px}
+.st.click:hover{background:rgba(255,255,255,.08)}
 #msgs{list-style:none;margin:0;padding:0}
 #msgs li{padding:8px 10px;border-radius:10px;background:#fff;margin-bottom:6px;font-size:14px;border-left:4px solid var(--c)}
 #msgs li.warn{border-color:var(--acc)}
@@ -178,6 +187,9 @@ tr.tot td{font-weight:700;border-bottom:0}
       <button role="tab" data-t="game" aria-selected="false">Partida</button>
     </div>
     <section class="pane on" id="p-adv">
+      <h2>Felicidad: <span id="hapNum">—</span></h2>
+      <p>Parte de 72. Cada cosa suma o resta. Si baja de 35, la gente empieza a irse.</p>
+      <ul id="hapList"></ul>
       <h2>Objetivos</h2>
       <ul id="goals"></ul>
       <h2>Lo que dice tu asesor</h2>
@@ -390,9 +402,16 @@ function recompute(){
   st.unemp = work > 0 ? Math.max(0, work - jobs)/work : 0;
   st.pollR = st.bR ? st.pollR/st.bR : 0;
   const builtTot = st.bR + st.bC + st.bI;
-  let hap = 72 - Math.max(0, S.tax.R - 7)*3 - Math.max(0, (S.tax.C + S.tax.I)/2 - 9)*1.2 - st.unemp*55 - st.pollR*14
-          + Math.min(10, st.parks/(st.bR/15 + 1)*5) - (builtTot ? st.noPowBuilt/builtTot*35 : 0);
-  st.hap = clamp(hap, 0, 100);
+  const parkB = Math.min(10, st.parks/(st.bR/15 + 1)*5), taxCI = (S.tax.C + S.tax.I)/2;
+  st.hapParts = [
+    {k:'taxR', n:'Impuesto residencial', v:-Math.max(0, S.tax.R - 7)*3, ok:'Por debajo del 8 % no molesta a nadie.', fix:`Está al ${S.tax.R} %. Cada punto por encima del 7 % resta 3 de felicidad. Bájalo en Presupuesto si tus cuentas lo permiten.`},
+    {k:'taxCI', n:'Impuestos a empresas', v:-Math.max(0, taxCI - 9)*1.2, ok:'Están en un nivel razonable.', fix:`De media están al ${Math.round(taxCI)} %. Por encima del 9 % la gente lo nota en precios y empleo.`},
+    {k:'unemp', n:'Paro', v:-st.unemp*55, ok:'Casi todos tienen trabajo.', fix:`Un ${Math.round(st.unemp*100)} % busca trabajo. Pinta zona comercial o industrial con luz y agua.`},
+    {k:'poll', n:'Contaminación en las casas', v:-st.pollR*14, ok:'Las casas respiran aire limpio.', fix:'Hay casas cerca de fábricas o centrales. Separa la industria de las viviendas y pon parques entre medias.'},
+    {k:'power', n:'Edificios sin luz', v:-(builtTot ? st.noPowBuilt/builtTot*35 : 0), ok:'Todos los edificios tienen electricidad.', fix:`${st.noPowBuilt} edificios están sin luz. Conecta la red o construye otra central.`},
+    {k:'parks', n:'Parques', v:parkB, ok:'Hay parques suficientes: suman lo máximo.', fix:`Suman ${Math.round(parkB)} de 10 posibles. Un parque por cada 15 edificios de viviendas aproximadamente.`, max:10},
+  ];
+  st.hap = clamp(72 + st.hapParts.reduce((a,b) => a + b.v, 0), 0, 100);
   const te = t => (t - 7)*0.07;
   st.dR = clamp((jobs - work + 40)/(work*0.25 + 40), -1, 1) - te(S.tax.R) + (st.hap - 60)/200;
   st.dC = clamp((st.pop*0.2 - st.cj + 15)/(st.pop*0.1 + 25), -1, 1) - te(S.tax.C);
@@ -491,7 +510,7 @@ function advise(){
   if (h.length === 3 && h.every(m => m.net < 0) && S.money >= 0 && st.pop > 50)
     say(`Llevas 3 meses gastando más de lo que ingresas (${eur(f.net)} al mes). Tu dinero se acabará en unos ${Math.max(1, Math.floor(S.money/-f.net))} meses si no cambias algo.`, 'warn', 'deficit', 12);
   if (Math.max(S.tax.R, S.tax.C, S.tax.I) >= 13) say('Tienes impuestos altos. Ingresas más por persona, pero la ciudad crece menos o incluso pierde gente.', 'info', 'hightax', 12);
-  if (st.hap < 35 && st.pop > 100) say(`La felicidad está en ${Math.round(st.hap)}. La gente infeliz se va. Lo que más influye: paro, impuestos, contaminación y falta de parques.`, 'bad', 'unhappy', 8);
+  if (st.hap < 35 && st.pop > 100) say(`La felicidad está en ${Math.round(st.hap)} y la gente infeliz se va. Lo que más resta ahora: ${[...st.hapParts].filter(p => p.v < -0.5).sort((a,b) => a.v - b.v).slice(0, 2).map(p => p.n.toLowerCase() + ' (' + Math.round(p.v) + ')').join(' y ') || 'nada en concreto'}. Mira el desglose arriba en Asesor.`, 'bad', 'unhappy', 8);
 }
 
 function financeTips(){
@@ -1391,8 +1410,19 @@ function ui(){
   $('sHap').textContent = st.pop ? Math.round(st.hap) + ' / 100' : '—';
   bar($('dR'), st.dR); bar($('dC'), st.dC); bar($('dI'), st.dI);
   $('cname').textContent = S.name;
-  renderBudget();
+  renderBudget(); renderHap();
 }
+function renderHap(){
+  const st = D.st;
+  $('hapNum').textContent = st.pop ? Math.round(st.hap) + ' / 100' : 'aún no hay vecinos';
+  const parts = [...st.hapParts].sort((a,b) => a.v - b.v);
+  $('hapList').innerHTML = parts.map(p => {
+    const v = Math.round(p.v), bad = p.max ? p.v < p.max - 0.5 : p.v < -0.5;
+    return `<li class="${v < 0 ? 'neg' : v > 0 ? 'pos' : ''}"><div class="row"><span>${p.n}</span><b>${v > 0 ? '+' : ''}${v}</b></div><small>${bad ? p.fix : p.ok}</small></li>`;
+  }).join('');
+}
+function openHap(){ document.querySelectorAll('#tabs button').forEach(x => x.setAttribute('aria-selected', x.dataset.t === 'adv')); document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-adv')); $('panel').classList.add('open'); $('p-adv').scrollTop = 0; }
+$('hapBtn').onclick = openHap; $('hapBtn').onkeydown = e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openHap(); } };
 function renderGoals(){
   let next = true;
   $('goals').innerHTML = GOALS.map(([k,t]) => { const ok = S.goals[k], cls = ok ? 'ok' : next ? 'next' : ''; if (!ok) next = false; return `<li class="${cls}"><i></i><span>${t}</span></li>`; }).join('');

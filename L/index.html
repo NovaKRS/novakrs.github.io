@@ -451,7 +451,7 @@ const TEORIA=[
   "Beneficio ≠ caja: una empresa con beneficios puede quebrar."]]];
 
 /* ===== App ===== */
-const APP_VERSION="2026-12-19.1";
+const APP_VERSION="2026-12-19.2";
 // Dirección del script de Google de L (Implementar > Aplicación web). Vacía = la app funciona sin cuenta y sin profe.
 const REGISTRO_URL="https://script.google.com/macros/s/AKfycbz0m7geMLvSfQ5KZ9JhynXGbBD9xz5ujdE4KJsmqU6Z-swn1Ra2w4DOTa0E1J5LIdonTg/exec";
 const $=s=>document.querySelector(s);
@@ -573,9 +573,17 @@ const bar=v=>`<span class="bar"><i style="width:${Math.round((v||0)*100)}%"></i>
 const pctTxt=v=>v==null?"sin empezar":Math.round(v*100)+" %";
 function notaHtml(){const last=sims[sims.length-1];if(!last)return `<p class="muted">Haz un simulacro para tener una nota de referencia de la prueba final.</p>`;
   return `<div class="row"><span class="nota ${last.nota>=5?"ap":"sus"}">${fx(last.nota,2)}</span><div><b>Último simulacro</b> (${last.f})<br><span class="small muted">Test ${fx(last.det.test,2)}/6 · Cálculo ${fx(last.det.calc,2)}/2 · Abiertas ${fx(last.det.ab,2)}/2${sims.length>1?` · Anterior: ${fx(sims[sims.length-2].nota,2)}`:""}</span></div></div><p class="small muted">Para aprobar la asignatura, la prueba final necesita un 4 como mínimo (cuenta un 40 %; la evaluación continua, el 60 %).</p>`}
+// Ventana de la prueba final: del 17 de enero (9:00) al 21 de enero (20:00), hora peninsular
+const PF_INI=new Date("2027-01-17T09:00:00+01:00"),PF_FIN=new Date("2027-01-21T20:00:00+01:00");
+function fechaHtml(){const now=new Date();const dias=Math.ceil((PF_INI-now)/864e5);
+  if(now>PF_FIN)return "";
+  if(now>=PF_INI)return `<div class="card hero"><h2>La prueba final está abierta</h2><p>Puedes hacerla hasta el <b>jueves 21 de enero a las 20:00</b> (hora peninsular). Un solo intento de 120 minutos seguidos: empiézala con tiempo y sin interrupciones.</p></div>`;
+  const plan=dias>21?"Ahora: una ronda de práctica al día y un tema a fondo cada semana. Haz el primer simulacro pronto para ver de dónde partes.":dias>7?"Alterna rondas de práctica con un simulacro por semana, y repasa los fallos.":"Recta final: un simulacro cada dos días, repasa tus fallos y la chuleta de fórmulas. El último día, solo repaso ligero.";
+  return `<div class="card"><h2>Faltan ${dias} ${dias===1?"día":"días"} para la prueba final</h2><p>Se puede hacer del <b>domingo 17 de enero (9:00)</b> al <b>jueves 21 de enero (20:00)</b>, hora peninsular. Un solo intento de 120 minutos.</p><p class="small muted">${plan}</p></div>`}
 function renderInicio(a){const rec=recomendados(2);const fallos=Object.values(vistas).filter(v=>v===0).length;const A=auth();
   a.innerHTML=`<div class="wrap"><div class="top"><div><p class="eyebrow">UOC · Análisis de los estados financieros</p><h1>${A&&A.nombre?"Hola, "+esc(A.nombre):"Prueba final"}</h1></div>${online()?`<span class="pill">Profe conectado</span>`:""}</div>
     <div class="card hero"><h2>Simulacro de la prueba final</h2><p>Como el examen: 12 preguntas tipo test (0,5 puntos; las incorrectas restan 0,16), 4 de cálculo (0,5) y 2 abiertas (1 punto). 120 minutos, sin material.</p>${PEND.s?`<p class="small"><b>Tienes un simulacro a medias.</b></p>`:""}<button class="btn" data-go="sim">${PEND.s?"Seguir el simulacro":"Empezar un simulacro"}</button></div>
+    ${fechaHtml()}
     <div class="card"><h2>Si el examen fuera hoy</h2>${notaHtml()}</div>
     <div class="card"><h2>Práctica de hoy</h2><p>Una ronda de 10: 6 tipo test, 3 de cálculo y 1 abierta, centrada en lo que menos dominas${rec.length?` (ahora: ${rec.map(k=>TEMAS[k].n).join(" y ")})`:""}.</p><div class="row"><button class="btn" data-go="mezcla">Empezar la ronda</button>${fallos?`<button class="btn ghost" data-go="fallos">Repasar mis fallos (${fallos})</button>`:""}<button class="btn ghost" data-go="pec">Repasar los test de las PEC</button></div></div>
     <h2>Por temas</h2><div class="tiles">${temaKeys.map(k=>{const v=acc(k);return `<button class="tile" data-go="tema-${k}"><span class="small muted">${TEMAS[k].c}</span><span class="tn">${TEMAS[k].n}</span>${bar(v)}<span class="small muted">${pctTxt(v)}</span></button>`}).join("")}</div>

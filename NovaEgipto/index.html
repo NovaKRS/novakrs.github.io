@@ -113,7 +113,7 @@ input{border-radius:10px;border:2px solid var(--line);padding:8px 10px;backgroun
 .jrow{display:flex;gap:30px;align-items:center;justify-content:center;margin:12px 0}.book{border:2px solid var(--line);background:#fff8e8;border-radius:12px;font-size:2.4rem;padding:8px 14px;display:flex;flex-direction:column;align-items:center;transition:transform .7s,opacity .7s}.book small{font-size:.8rem}
 .book.fly{transform:translateX(160px) scale(.3);opacity:0}.sarc{width:120px}
 .scale{display:flex;align-items:flex-end;justify-content:center;gap:10px}#bal{width:min(320px,70vw)}.ammit{width:130px;transition:transform 1s,opacity 1s}.ammit.sad{transform:translateX(40px) scale(.8);opacity:.4}
-.ord{padding-left:26px}.ord li{display:flex;gap:6px;align-items:center;margin:5px 0;background:#fff8e8;border:2px solid var(--line);border-radius:10px;padding:4px 8px}.ord li span{flex:1;font-weight:700}.ord li.bad{border-color:var(--red);background:#fbe3dd}
+.ord{padding-left:26px}.ord li{display:flex;gap:6px;align-items:center;margin:5px 0;background:#fff8e8;border:2px solid var(--line);border-radius:10px;padding:4px 8px}.ord li span{flex:1;font-weight:700}.ord li.bad{border-color:var(--red);background:#fbe3dd}.ord li.good{border-color:var(--green);background:#e2f3e6}.ord small.d{color:var(--blue);font-weight:700}.ord small.f{color:var(--soft)}
 #title{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 30%,#fbe6b0,#e0b36a 70%,#b67b3a);padding:16px}
 #title .tc{background:rgba(246,236,212,.96);border:3px solid var(--line);border-radius:26px;padding:24px 26px;width:min(460px,100%);box-shadow:0 20px 60px rgba(0,0,0,.3);text-align:center}
 #title h1{font-size:2.4rem;margin:4px 0 2px;letter-spacing:.02em}#title .tag{color:var(--soft);margin:0 0 16px}#title .btn{display:block;width:100%;margin:8px 0;font-size:1.1rem;padding:12px}
@@ -755,7 +755,7 @@ function walkable(x, z, y0){ const xi = Math.floor(x), zi = Math.floor(z); if (x
   return y0 === undefined || Math.abs(g - y0) <= 1; }
 function tickEnts(dt){
   for (const e of ENTS){
-    if (e.self) continue;
+    if (e.self || e.uid === 'barca') continue;
     if (e.kind === 'boat'){ e.z += e.dir*e.sp*dt; if (e.z < 40){ e.z = 40; e.dir = 1; } if (e.z > 150){ e.z = 150; e.dir = -1; }
       e.x = riverX(e.z) + 0.5; e.ry = e.dir > 0 ? 0 : Math.PI; e.y = 0.75 + Math.sin(S.t*1.7 + e.z)*0.04; continue; }
     if (e.kind === 'ship' || e.kind === 'chariot'){ if (e.tick) e.tick(e, dt); continue; }
@@ -1089,6 +1089,7 @@ function touchBlock(h, top){
     if (S.fields[k] && S.fields[k].st === 3) return harvestAt(h.x, h.z);
     if (S.fields[k]) return toast(S.fields[k].st === 1 ? '🌱 Acaba de brotar. Hay que esperar.' : '🌿 Está creciendo. Madurará en la época de cosecha.');
     return sowAt(h.x, h.z); }
+  if (t === T.WATER && walking) return crossRiver(h);
   if (t === T.WATER){ return hint('nilo', 'El Nilo cruza Egipto de sur a norte y desemboca en el mar Mediterráneo formando el Delta. Sin él, Egipto sería todo desierto.', true); }
   if (t === T.DRY) return toast('Tierra seca: sin agua no se puede cultivar. Hace falta traer el agua del Nilo.');
   if (t === T.SAND) return hint('arena', 'La tierra roja del desierto: aquí no crece nada. Los egipcios la llamaban «Deshret».', true);
@@ -1915,15 +1916,24 @@ function openQadesh(done){
     buttons:[{t:'⚔️ Seguir la guerra', keep:1, fn(){ fin('guerra'); return false; }}, {t:'🤝 Firmar la paz con los hititas', main:1, keep:1, fn(){ fin('paz'); return false; }}]});
 }
 function openOrden(done){
+  // con fechas y pistas: se ordena razonando, no solo de memoria
   const OK = ['Unificación', 'Imperio Antiguo', '1.er Periodo Intermedio', 'Imperio Medio', '2.º Periodo Intermedio', 'Imperio Nuevo', '3.er Periodo Intermedio', 'Época helenística'];
+  const INFO = {'Unificación':['3000 a. C.', 'Narmer'], 'Imperio Antiguo':['2700-2250 a. C.', 'Djoser, Keops'], '1.er Periodo Intermedio':['', 'los nomarcas'], 'Imperio Medio':['2050-1800 a. C.', 'Mentuhotep II'],
+    '2.º Periodo Intermedio':['', 'los hicsos'], 'Imperio Nuevo':['1500-1100 a. C.', 'Amosis, Ramsés II'], '3.er Periodo Intermedio':['', 'guerra civil'], 'Época helenística':['332-30 a. C.', 'Alejandro, Cleopatra']};
   let L = OK.slice(); for (let i = L.length - 1; i > 0; i--){ const j = Math.floor(Math.random()*(i + 1)); [L[i], L[j]] = [L[j], L[i]]; } if (L.join() === OK.join()) L.reverse();
-  const draw = b => { b.querySelector('.ord').innerHTML = L.map((x, i) => `<li><span>${esc(x)}</span><button class="btn sm" data-u="${i}" aria-label="Subir">▲</button><button class="btn sm" data-d="${i}" aria-label="Bajar">▼</button></li>`).join('');
-    b.querySelectorAll('[data-u]').forEach(e => e.onclick = () => { const i = +e.dataset.u; if (i > 0){ [L[i-1], L[i]] = [L[i], L[i-1]]; draw(b); sfx('tick'); } });
-    b.querySelectorAll('[data-d]').forEach(e => e.onclick = () => { const i = +e.dataset.d; if (i < L.length - 1){ [L[i+1], L[i]] = [L[i], L[i+1]]; draw(b); sfx('tick'); } }); };
-  modal({who:'cleopatra', html:'<p>Ordena la historia de Egipto, de la más antigua (arriba) a la más reciente (abajo).</p><ol class="ord"></ol><p class="fb" aria-live="polite"></p>', ttsText:'Ordena la historia de Egipto, de la más antigua arriba a la más reciente abajo.',
-    buttons:[{t:'Salir'}, {t:'¡Ya está!', main:1, keep:1, fn(){ const b = document.querySelector('#modal .body');
-      const bad = L.map((x, i) => x !== OK[i]); b.querySelectorAll('.ord li').forEach((li, i) => li.classList.toggle('bad', bad[i]));
-      if (bad.some(Boolean)){ sfx('no'); b.querySelector('.fb').innerHTML = 'Casi… Las rojas no están en su sitio. Pista: empieza la <b>Unificación</b>, y <b>entre cada Imperio hay un Periodo Intermedio</b>.'; return false; }
+  let tries = 0; const fixed = new Set();
+  const draw = b => { b.querySelector('.ord').innerHTML = L.map((x, i) => { const [d, f] = INFO[x], lock = fixed.has(i);
+      return `<li class="${lock ? 'good' : ''}"><span>${esc(x)}${d ? ` <small class="d">${esc(d)}</small>` : ''}${tries >= 2 ? ` <small class="f">· ${esc(f)}</small>` : ''}</span>${lock ? '✔' : `<button class="btn sm" data-u="${i}" aria-label="Subir">▲</button><button class="btn sm" data-d="${i}" aria-label="Bajar">▼</button>`}</li>`; }).join('');
+    const mv = (i, j) => { if (j < 0 || j >= L.length || fixed.has(i) || fixed.has(j)) return; [L[i], L[j]] = [L[j], L[i]]; draw(b); sfx('tick'); };
+    b.querySelectorAll('[data-u]').forEach(e => e.onclick = () => { const i = +e.dataset.u; let j = i - 1; while (fixed.has(j)) j--; mv(i, j); });
+    b.querySelectorAll('[data-d]').forEach(e => e.onclick = () => { const i = +e.dataset.d; let j = i + 1; while (fixed.has(j)) j++; mv(i, j); }); };
+  modal({who:'cleopatra', html:`<p>Ordena la historia de Egipto, de la más antigua (arriba) a la más reciente (abajo).</p>
+    <div class="why"><b>Pistas:</b> en las fechas «a. C.» (antes de Cristo), <b>cuanto más grande es el número, más antiguo</b>: el 3000 a. C. es anterior al 1500 a. C. Y <b>entre cada Imperio hay un Periodo Intermedio</b>, cuando Egipto se dividía.</div>
+    <ol class="ord"></ol><p class="fb" aria-live="polite"></p>`, ttsText:'Ordena la historia de Egipto, de la más antigua arriba a la más reciente abajo. Pista: en las fechas antes de Cristo, cuanto más grande es el número, más antiguo. Y entre cada Imperio hay un Periodo Intermedio.',
+    buttons:[{t:'Salir'}, {t:'¡Ya está!', main:1, keep:1, fn(){ const b = document.querySelector('#modal .body'); tries++;
+      L.forEach((x, i) => { if (x === OK[i]) fixed.add(i); });
+      if (fixed.size < OK.length){ sfx('no'); draw(b); b.querySelectorAll('.ord li:not(.good)').forEach(li => li.classList.add('bad'));
+        b.querySelector('.fb').innerHTML = `Las verdes ya están bien y se quedan fijas. Mueve las rojas.${tries >= 2 ? ' Ahora ves también quién gobernaba en cada época.' : ' Fíjate en las fechas.'}`; return false; }
       sfx('win'); closeModal(true); done(); return false; }}], mount(b){ draw(b); }});
 }
 function openDevolver(done){
@@ -2044,7 +2054,7 @@ on('prefab', (k, rec) => { if (k !== 'shaduf') return; let n = 0;
   if (n) floatText(rec.x + 0.5, groundH(rec.x, rec.z) + 2, rec.z + 0.5, '💧 ' + n + ' huertos'); });
 
 /* ---------- pasear como una persona ---------- */
-let walking = false, firstP = true, jumpReq = false; const avatar = {x:0, z:0, y:1, ry:0, vy:0}; const keys = {}; let joy = null;
+let walking = false, firstP = true, jumpReq = false, boatRide = null, lastWaterHint = 0; const avatar = {x:0, z:0, y:1, ry:0, vy:0}; const keys = {}; let joy = null;
 function setFirst(v){ firstP = v; $('#fpb').textContent = v ? '👁️ 1ª' : '👁️ 3ª'; $('#cross').hidden = !(walking && v); if (!v){ cam.dist = 9; cam.pitch = 0.42; } }
 ROLES.yo = {n:'Tú', kilt:'#2c5ca8', top:'#f2ead6', hair:'#1e1813', long:1};
 function floorAt(x, z, fromY){ const xi = Math.floor(x), zi = Math.floor(z); if (xi < 0 || zi < 0 || xi >= W || zi >= D) return -99;
@@ -2056,7 +2066,7 @@ function setWalk(on){
     for (let r = 0; r < 12; r++){ let ok = false; for (let a = 0; a < 12; a++){ const x = cam.tx + Math.cos(a)*r, z = cam.tz + Math.sin(a)*r, f = floorAt(x, z, H - 1); if (f > 0 && freeAt(x, z, f)){ avatar.x = x; avatar.z = z; ok = true; break; } } if (ok) break; }
     avatar.y = floorAt(avatar.x, avatar.z, H - 1); setTool('mirar');
     ENTS = ENTS.filter(e => e.uid !== 'yo'); ENTS.push({uid:'yo', kind:'person', role:'yo', skin:2, x:avatar.x, z:avatar.z, y:avatar.y, ry:0, self:true, sp:0});
-    cam.dist = 9; cam.pitch = 0.42; hint('pasear', 'Vas a pie, como en Minecraft: muévete con las flechas o W A S D, salta con la barra espaciadora y arrastra para mirar alrededor. Toca a la gente para hablar, o pulsa E para tocar lo que tienes delante. Con el botón 👁️ cambias a verte desde atrás.', true); }
+    cam.dist = 9; cam.pitch = 0.42; hint('pasear', 'Vas a pie, como en Minecraft: muévete con las flechas o W A S D (con Mayús, corres), salta con la barra espaciadora y arrastra para mirar alrededor. Toca a la gente para hablar, o pulsa E para tocar lo que tienes delante. Con el botón 👁️ cambias a verte desde atrás.', true); }
   else { ENTS = ENTS.filter(e => e.uid !== 'yo'); cam.dist = 30; cam.pitch = 0.82; }
 }
 $('#walkb').onclick = () => setWalk(!walking);
@@ -2075,11 +2085,13 @@ function tickWalk(dt){
   if (joy){ f = -joy[1]; r = joy[0]; }
   const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw), rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);
   let vx = fx*f + rx*r, vz = fz*f + rz*r; const l = Math.hypot(vx, vz);
-  if (l > 0.05){ vx /= Math.max(1, l); vz /= Math.max(1, l); const sp = 3.6*dt;
+  if (boatRide) return rideBoat(me, dt);
+  if (l > 0.05){ vx /= Math.max(1, l); vz /= Math.max(1, l); const sp = (keys.shift ? 8.5 : 5.5)*dt; let moved = false;
     for (const [dx, dz] of [[vx*sp, vz*sp], [vx*sp, 0], [0, vz*sp]]){ const nx = avatar.x + dx, nz = avatar.z + dz; let ok = true, top = -9;
       for (const [ox, oz] of [[-0.28,-0.28],[0.28,-0.28],[-0.28,0.28],[0.28,0.28]]){ const fl = floorAt(nx + ox, nz + oz, avatar.y + 1.2);
         if (fl < 1 || fl > avatar.y + 1.01 || !freeAt(nx + ox, nz + oz, Math.max(fl, Math.floor(avatar.y + 0.01)))){ ok = false; break; } top = Math.max(top, fl); }
-      if (!ok) continue; avatar.x = clamp(nx, 0.5, W - 0.5); avatar.z = clamp(nz, 0.5, D - 0.5); break; }
+      if (!ok) continue; avatar.x = clamp(nx, 0.5, W - 0.5); avatar.z = clamp(nz, 0.5, D - 0.5); moved = true; break; }
+    if (!moved){ const ax = Math.floor(avatar.x + vx*0.9), az = Math.floor(avatar.z + vz*0.9); if (get(ax, 0, az) === T.WATER && groundH(ax, az) === 0 && performance.now() - lastWaterHint > 30000){ lastWaterHint = performance.now(); toast('🚣 Para cruzar el río, toca el agua: irás en barca.'); } }
     avatar.ry = Math.atan2(vx, vz); me.moving = true; } else me.moving = false;
   let fl = 0; for (const [ox, oz] of [[-0.28,-0.28],[0.28,-0.28],[-0.28,0.28],[0.28,0.28]]) fl = Math.max(fl, floorAt(avatar.x + ox, avatar.z + oz, avatar.y + 0.5));
   if ((keys[' '] || jumpReq) && avatar.y <= fl + 0.05){ avatar.vy = 6.3; jumpReq = false; }
@@ -2090,6 +2102,22 @@ function tickWalk(dt){
   cam.tx = lerp(cam.tx, avatar.x, 0.2); cam.tz = lerp(cam.tz, avatar.z, 0.2); cam.fly = null;
 }
 // dentro de una casa: se corta lo que queda por encima de la cabeza para verte
+// cruzar el Nilo en barca: no había puentes
+function crossRiver(h){
+  let dx = h.x + 0.5 - avatar.x, dz = h.z + 0.5 - avatar.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+  let x = avatar.x, z = avatar.z, inWater = false, dest = null;
+  for (let s = 0; s < 70; s += 0.5){ x = avatar.x + dx*s; z = avatar.z + dz*s; const w = get(Math.floor(x), 0, Math.floor(z)) === T.WATER && groundH(Math.floor(x), Math.floor(z)) === 0;
+    if (w) inWater = true; else if (inWater){ const f = floorAt(x, z, H - 1); if (f > 0 && freeAt(x, z, f)){ dest = [x + dx*0.8, z + dz*0.8]; break; } } }
+  if (!dest) return toast('Por aquí no se llega a la otra orilla. Prueba a tocar el agua en otra dirección.', 'warn');
+  boatRide = {x0:avatar.x, z0:avatar.z, x1:dest[0], z1:dest[1], t:0, d:Math.hypot(dest[0] - avatar.x, dest[1] - avatar.z)};
+  ENTS.push({uid:'barca', kind:'boat', x:avatar.x, z:avatar.z, y:0.75, ry:Math.atan2(dx, dz)});
+  sfx('water'); hint('barca', 'En el antiguo Egipto **no había puentes** sobre el Nilo: la gente y las mercancías cruzaban el río **en barca**.', true);
+}
+function rideBoat(me, dt){ const b = boatRide; b.t = Math.min(1, b.t + dt*4/Math.max(4, b.d)); const e = b.t < 0.5 ? 2*b.t*b.t : 1 - Math.pow(-2*b.t + 2, 2)/2;
+  avatar.x = lerp(b.x0, b.x1, e); avatar.z = lerp(b.z0, b.z1, e); const onW = b.t > 0.08 && b.t < 0.92; avatar.y = onW ? 0.95 : floorAt(avatar.x, avatar.z, H - 1);
+  const boat = ENTS.find(q => q.uid === 'barca'); if (boat){ boat.x = avatar.x; boat.z = avatar.z; }
+  me.x = avatar.x; me.z = avatar.z; me.y = avatar.y + (onW ? 0.3 : 0); cam.tx = avatar.x; cam.tz = avatar.z;
+  if (b.t >= 1){ boatRide = null; ENTS = ENTS.filter(q => q.uid !== 'barca'); avatar.y = floorAt(avatar.x, avatar.z, H - 1); } }
 function walkCut(){ if (!walking || firstP) return [0, 0, 0, 0]; const xi = Math.floor(avatar.x), zi = Math.floor(avatar.z), y0 = Math.round(avatar.y);
   for (let y = y0 + 2; y < Math.min(H, y0 + 7); y++) if (solid(get(xi, y, zi))) return [avatar.x, y0 + 1.9, avatar.z, 9];
   return [0, 0, 0, 0]; }

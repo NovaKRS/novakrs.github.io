@@ -120,6 +120,16 @@ input{border-radius:10px;border:2px solid var(--line);padding:8px 10px;backgroun
 #title .logo{width:150px;height:96px}
 #loading{position:fixed;inset:0;z-index:41;display:flex;align-items:center;justify-content:center;background:#e9d9b6;font-size:1.2rem;font-weight:700}
 #nogl{position:fixed;inset:0;z-index:50;background:var(--pap);display:flex;align-items:center;justify-content:center;padding:30px;text-align:center;font-size:1.2rem}
+.why{font-weight:400;font-size:.86rem;color:#5a4630;background:#fff6dd;border-left:4px solid var(--gold);border-radius:8px;padding:5px 8px;margin-top:6px;line-height:1.35}
+.ptxt{display:block;font-size:.82rem;color:var(--green);font-weight:700;margin-top:2px}
+#season.warn{background:#ffe1b0;border-color:#d97a1a;animation:bob 1s ease-in-out infinite}
+#edge{position:fixed;z-index:6;transform:translate(-50%,-50%);border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
+#edge i{font-style:normal;font-size:2.3rem;color:#e9a91a;text-shadow:0 2px 4px rgba(0,0,0,.45);display:block;line-height:1}
+#edge span{background:rgba(58,42,26,.85);color:#fff;border-radius:8px;padding:1px 7px;font-size:.8rem;white-space:nowrap}
+#walkb.on{background:var(--gold)}
+#joy{position:fixed;left:max(24px,env(safe-area-inset-left));bottom:110px;width:120px;height:120px;border-radius:50%;background:rgba(246,236,212,.55);border:3px solid var(--line);z-index:6;touch-action:none}
+#joy i{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:var(--gold);box-shadow:var(--sh)}
+.pvs{cursor:pointer;margin-top:10px}
 @media (max-width:760px){#msgs{top:auto;bottom:160px;width:calc(100vw - 20px)}#mission{top:58px;width:min(300px,calc(100vw - 80px))}#res{gap:8px;font-size:.9rem}#season{min-width:0}.tool{min-width:52px}.tool small{display:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -138,9 +148,11 @@ input{border-radius:10px;border:2px solid var(--line);padding:8px 10px;backgroun
 <div id="msgs" class="hud"></div>
 <div id="side" class="hud">
   <div id="mmw"><canvas id="mm" width="96" height="160" aria-label="Mapa de Egipto: toca para ir"></canvas><span class="mml" style="top:4px">N · Delta</span><span class="mml" style="bottom:4px">S · Nubia</span><button id="mmt" aria-label="Mostrar u ocultar el mapa">🗺️</button></div>
-  <div id="camb"><button id="crl" aria-label="Girar a la izquierda">⟲</button><button id="crr" aria-label="Girar a la derecha">⟳</button><button id="czi" aria-label="Acercar">＋</button><button id="czo" aria-label="Alejar">－</button></div>
+  <div id="camb"><button id="walkb" aria-label="Pasear como una persona" title="Pasear como una persona">🚶</button><button id="crl" aria-label="Girar a la izquierda">⟲</button><button id="crr" aria-label="Girar a la derecha">⟳</button><button id="czi" aria-label="Acercar">＋</button><button id="czo" aria-label="Alejar">－</button></div>
 </div>
 <div id="bottom" class="hud"><div id="palette" hidden></div><div id="tools" role="toolbar" aria-label="Herramientas"></div></div>
+<div id="joy" hidden aria-hidden="true"><i></i></div>
+<button id="edge" hidden aria-label="Ir al sitio del encargo"><i>➜</i><span></span></button>
 <button id="ideab" title="¿Tienes una idea para el juego?" aria-label="Tus ideas para el juego">💡</button>
 <div id="toasts"></div>
 <div id="modal" class="modal" hidden></div>
@@ -194,10 +206,21 @@ function mkProg(vs, fs){
   return {p, u};
 }
 const FOG = `uniform vec3 uFog; uniform vec2 uFogR;`;
-const PV = mkProg(`in vec3 aP; in vec3 aC; uniform mat4 uVP, uM; uniform vec3 uCam; out vec3 vC; out float vD;
-void main(){ vec4 w = uM*vec4(aP,1.); vC = aC; vD = distance(w.xyz, uCam); gl_Position = uVP*w; }`,
-`in vec3 vC; in float vD; ${FOG} uniform vec4 uTint; uniform float uA; out vec4 o;
-void main(){ vec3 c = vC*uTint.rgb + uTint.a; c = mix(c, uFog, smoothstep(uFogR.x, uFogR.y, vD)); o = vec4(c, uA); }`);
+const PV = mkProg(`in vec3 aP; in vec3 aC; uniform mat4 uVP, uM; uniform vec3 uCam; out vec3 vC; out float vD; out vec3 vW;
+void main(){ vec4 w = uM*vec4(aP,1.); vC = aC; vW = w.xyz; vD = distance(w.xyz, uCam); gl_Position = uVP*w; }`,
+`in vec3 vC; in float vD; in vec3 vW; ${FOG} uniform vec4 uTint; uniform float uA, uTex; uniform vec4 uCut; out vec4 o;
+float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7)))*43758.5453); }
+void main(){
+  if (uCut.w > 0. && vW.y > uCut.y + 0.01 && distance(vW.xz, uCut.xz) < uCut.w) discard;
+  vec3 c = vC;
+  if (uTex > 0.5){
+    vec3 n = normalize(cross(dFdx(vW), dFdy(vW))); vec3 a = abs(n);
+    vec2 uv = a.y > 0.5 ? vW.xz : (a.x > 0.5 ? vW.zy : vW.xy);
+    vec2 cell = floor(uv), f = fract(uv); vec2 px = floor(f*8.);
+    float g = h2(px + cell*13.1) - 0.5; c *= 1. + g*0.11*smoothstep(60., 10., vD);
+    float e = min(min(f.x, 1.-f.x), min(f.y, 1.-f.y)); c *= mix(0.86, 1., smoothstep(0.0, 0.055, e) + smoothstep(45., 70., vD));
+  }
+  c = c*uTint.rgb + uTint.a; c = mix(c, uFog, smoothstep(uFogR.x, uFogR.y, vD)); o = vec4(c, uA); }`);
 const PW = mkProg(`in vec3 aP; uniform mat4 uVP; uniform vec3 uCam; uniform float uT, uH; out vec3 vW; out float vD;
 void main(){ vec3 p = aP; p.y += uH + sin(p.x*1.3+uT*1.4)*0.035 + cos(p.z*1.1+uT*1.1)*0.035; vW = p; vD = distance(p, uCam); gl_Position = uVP*vec4(p,1.); }`,
 `in vec3 vW; in float vD; ${FOG} uniform vec3 uCam, uWC; uniform float uT, uA; out vec4 o;
@@ -210,7 +233,15 @@ void main(){ vU = aU; vD = distance(aP, uCam); gl_Position = uVP*vec4(aP,1.); }`
 `in vec2 vU; in float vD; ${FOG} uniform sampler2D uS; uniform float uA; out vec4 o;
 void main(){ vec4 t = texture(uS, vU); if (t.a < 0.04) discard; o = vec4(mix(t.rgb, uFog, smoothstep(uFogR.x, uFogR.y, vD)), t.a*uA); }`);
 const PS = mkProg(`in vec2 aP; out vec2 vP; void main(){ vP = aP; gl_Position = vec4(aP, 0.999, 1.); }`,
-`in vec2 vP; uniform vec3 uTop, uBot; out vec4 o; void main(){ o = vec4(mix(uBot, uTop, smoothstep(-0.3, 1.0, vP.y)), 1.); }`);
+`in vec2 vP; uniform vec3 uTop, uBot, uSun; uniform mat4 uIVP; uniform float uT; out vec4 o;
+float hs(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)))*43758.5453); }
+float ns(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(hs(i), hs(i + vec2(1,0)), f.x), mix(hs(i + vec2(0,1)), hs(i + vec2(1,1)), f.x), f.y); }
+void main(){ vec4 a = uIVP*vec4(vP, -1., 1.), b = uIVP*vec4(vP, 1., 1.); vec3 d = normalize(b.xyz/b.w - a.xyz/a.w);
+  vec3 c = mix(uBot, uTop, smoothstep(-0.05, 0.55, d.y));
+  float s = max(dot(d, uSun), 0.); c += vec3(1., .85, .55)*pow(s, 18.)*0.35 + vec3(1., .97, .85)*smoothstep(0.9993, 0.9997, s);
+  if (d.y > 0.02){ vec2 q = d.xz/d.y*0.9 + vec2(uT*0.01, 0.); float cl = ns(q) *0.6 + ns(q*2.3)*0.3 + ns(q*5.1)*0.1; cl = smoothstep(0.58, 0.78, cl)*smoothstep(0.02, 0.25, d.y);
+    c = mix(c, vec3(1.), cl*0.75); }
+  o = vec4(c, 1.); }`);
 
 class Mesh {
   constructor(kind = 'v'){ this.kind = kind; this.vao = gl.createVertexArray(); this.vb = gl.createBuffer(); this.ib = gl.createBuffer(); this.n = 0; }
@@ -403,7 +434,7 @@ function buildWater(){
   for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) if (vox[vi(x,0,z)] === T.WATER) q(x, z, x+1, z+1, 0.82);
   if (waterMesh) waterMesh.free(); waterMesh = new Mesh('w').set(new Float32Array(v), new Uint32Array(idx));
   const v2 = [], i2 = [];
-  for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) if (isFertile(x, z) && groundH(x, z) === 1){ const b = v2.length/3; v2.push(x,1,z, x,1,z+1, x+1,1,z+1, x+1,1,z); i2.push(b,b+1,b+2, b,b+2,b+3); }
+  for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) if (isFertile(x, z) && groundH(x, z) === 1 && !(S && S.huertos && S.huertos[x + ',' + z])){ const b = v2.length/3; v2.push(x,1,z, x,1,z+1, x+1,1,z+1, x+1,1,z); i2.push(b,b+1,b+2, b,b+2,b+3); }
   if (floodMesh) floodMesh.free(); floodMesh = new Mesh('w').set(new Float32Array(v2), new Uint32Array(i2));
 }
 
@@ -495,8 +526,8 @@ function addPalm(b, x, y, z, s){
 function addPapyrus(b, x, y, z){ const g = C('#7da84a'), t = C('#a9c55a');
   for (let k = 0; k < 4; k++){ const ox = (hash3(x|0,k,z|0)-0.5)*0.6, oz = (hash3(z|0,k,x|0)-0.5)*0.6, hh = 0.7 + hash3(k, x|0, z|0)*0.6;
     b.box(x+ox-0.03, y, z+oz-0.03, x+ox+0.03, y+hh, z+oz+0.03, g); b.box(x+ox-0.12, y+hh, z+oz-0.12, x+ox+0.12, y+hh+0.1, z+oz+0.12, t); } }
-function addCrop(b, x, z, st){
-  if (!st) return; const y = 1, col = st === 1 ? C('#6b8f3a') : st === 2 ? C('#7fae43') : C('#e0b84a'), hh = st === 1 ? 0.18 : st === 2 ? 0.45 : 0.7;
+function addCrop(b, x, z, st, y = 1){
+  if (!st) return; const col = st === 1 ? C('#6b8f3a') : st === 2 ? C('#7fae43') : C('#e0b84a'), hh = st === 1 ? 0.18 : st === 2 ? 0.45 : 0.7;
   for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++){ const px = x + 0.2 + i*0.3, pz = z + 0.2 + j*0.3, h2 = hh*(0.85 + hash3(x*3+i, z*3+j, 5)*0.3);
     b.box(px-0.04, y, pz-0.04, px+0.04, y+h2, pz+0.04, col); if (st === 3) b.box(px-0.06, y+h2-0.12, pz-0.06, px+0.06, y+h2+0.04, pz+0.06, C('#f0cd62')); }
 }
@@ -529,6 +560,7 @@ const PREFABS = {
     for (let z = 1; z < 8; z++) for (const x of [0, 10]) o.push([x, 4, z, z % 2 ? T.RED : T.LAPIS]);
     for (const [x, z] of [[3,3],[7,3],[3,5],[7,5]]){ cellsBox(o, x, 1, z, x, 3, z, T.WHITE); o.push([x, 4, z, T.MALA]); }
     o.push([0,5,0,T.GOLD],[10,5,0,T.GOLD],[0,5,8,T.GOLD],[10,5,8,T.GOLD]);
+    o.push([5,1,1,T.GOLD],[5,2,1,T.GOLD],[4,1,1,T.LAPIS],[6,1,1,T.LAPIS]); // trono
     return o.filter(c => !(c[0] >= 4 && c[0] <= 6 && c[2] === 8 && c[1] >= 1 && c[1] <= 3)); }},
   templo:{n:'Templo', w:13, d:15, cost:{piedra:120}, ic:'🏛️', info:'En el templo vivía el dios. Solo los sacerdotes podían entrar al santuario.', src:'general', make(){
     const o = [];
@@ -545,6 +577,8 @@ const PREFABS = {
     cellsBox(o, 0, 3, 1, 2, 4, 2, T.SANDST); o.push([1,5,2,T.SANDST],[1,5,1,T.LAPIS],[0,5,1,T.LAPIS],[2,5,1,T.LAPIS],[0,4,2,T.LAPIS],[2,4,2,T.LAPIS],[1,6,1,T.GOLD]); return o; }},
   nilometro:{n:'Nilómetro', w:3, d:3, cost:{piedra:20}, ic:'📏', near:'water', info:'Con el nilómetro se medía la crecida del Nilo para saber cómo sería la cosecha.', src:'general', make(){
     const o = []; cellsBox(o, 0, 0, 0, 2, 0, 2, T.STONE); for (let y = 1; y <= 4; y++) o.push([1, y, 1, y % 2 ? T.BLACK : T.WHITE]); o.push([1,5,1,T.STONE]); return o; }},
+  shaduf:{n:'Shaduf', w:3, d:3, cost:{adobe:10}, ic:'🪣', near:'water', info:'Con el shaduf (un palo con un contrapeso y un cubo) se subía agua del Nilo para regar los campos que la crecida no alcanzaba. Alrededor se hacen bancales de barro, más altos que la crecida: ahí puedes sembrar sin que el agua se lleve la cosecha.', src:'general', make(){
+    const o = []; o.push([1,0,1,T.WOOD],[1,1,1,T.WOOD],[1,2,1,T.WOOD],[0,3,1,T.WOOD],[1,3,1,T.WOOD],[2,3,1,T.WOOD],[0,2,1,T.ADOBE],[2,2,1,T.LAPIS]); return o; }},
   mastaba:{n:'Mastaba', w:7, d:5, cost:{piedra:30}, ic:'⬛', info:'La mastaba era una tumba de forma rectangular, más baja que una pirámide.', src:'general', make(){
     const o = []; cellsBox(o, 0, 0, 0, 6, 0, 4, T.STONE); cellsBox(o, 0, 1, 0, 6, 1, 4, T.STONE); o.push([3,0,4,T.BLACK]); return o; }},
   tumba:{n:'Entrada de tumba', w:3, d:2, cost:{piedra:10}, ic:'🚪', info:'En el Imperio Nuevo los faraones se enterraban en tumbas excavadas en la roca del Valle de los Reyes.', src:'general', make(){
@@ -557,6 +591,10 @@ function prefabCells(k, ax, az, rot){
   let base = 0, minB = 99; for (let x = x0; x < x0 + w; x++) for (let z = z0; z < z0 + d; z++){ const g = groundH(x, z); base = Math.max(base, g); minB = Math.min(minB, g); }
   return {x0, z0, w, d, base, minB, cells:cells.map(c => { const [x, y, z] = rotCell(c, P.w, P.d, rot); return [x0 + x, base + y, z0 + z, c[3]]; })};
 }
+function builtCells(rec){ const P = PREFABS[rec.k]; return P.make().map(c => { const [x, y, z] = rotCell(c, P.w, P.d, rec.rot); return [rec.x0 + x, rec.base + y, rec.z0 + z, c[3]]; }); }
+function buildAt(x, y, z){ for (let i = S.builds.length - 1; i >= 0; i--){ const b = S.builds[i]; if (x >= b.x0 && x < b.x0 + b.w && z >= b.z0 && z < b.z0 + b.d && y >= b.base - 1 && y <= b.base + 10) return b; } return null; }
+function demolish(rec){ for (const [x, y, z, t] of builtCells(rec)) if (get(x, y, z) === t) setV(x, y, z, 0);
+  const P = PREFABS[rec.k]; for (const k in P.cost) addRes(k, P.cost[k]); S.builds = S.builds.filter(b => b !== rec); emit('demolish', rec); }
 function canPlacePrefab(k, ax, az, rot){
   const p = prefabCells(k, ax, az, rot);
   if (p.x0 < 1 || p.z0 < 1 || p.x0 + p.w >= W - 1 || p.z0 + p.d >= D - 1) return 'No cabe aquí: está demasiado cerca del borde.';
@@ -617,7 +655,25 @@ function obraStart(id){
   if (!O.carve) flattenUnder(m.cells);
   S.obras[id] = {started:Date.now(), done:false, base}; obraLoad(id);
 }
-function obraLoad(id){ const O = OBRAS[id], m = O.make(S.obras[id].base); m.cells.sort((a, b) => a[1] - b[1] || a[2] - b[2] || a[0] - b[0]); obraState[id] = {cells:m.cells, top:m.top, carve:!!O.carve, dirty:true}; }
+function obraLoad(id){ const O = OBRAS[id], m = O.make(S.obras[id].base); m.cells.sort((a, b) => a[1] - b[1] || a[2] - b[2] || a[0] - b[0]);
+  const cols = new Set(m.cells.map(c => c[0] + ',' + c[2])), ys = [...new Set(m.cells.map(c => c[1]))].sort((a, b) => a - b);
+  let cx = 0, cz = 0; for (const c of m.cells){ cx += c[0]; cz += c[2]; } cx /= m.cells.length; cz /= m.cells.length;
+  obraState[id] = {cells:m.cells, top:m.top, carve:!!O.carve, dirty:true, cols, ys, cx, cz}; }
+function obraRay(sx, sy){ // ¿el rayo pasa por la zona azul de una obra?
+  const r = rayAt(sx, sy); for (let t = 0; t < 260; t += 0.35){ const x = Math.floor(r.o[0] + r.d[0]*t), y = Math.floor(r.o[1] + r.d[1]*t), z = Math.floor(r.o[2] + r.d[2]*t);
+    if (y < 0) return null; if (inb(x, y, z) && solid(get(x, y, z))){ return obraAt(x, z); }
+    for (const id in obraState){ const o = obraState[id], ob = S.obras[id]; if (!ob || ob.done || ob.auto || o.carve) continue;
+      if (o.cols.has(x + ',' + z) && y >= o.ys[0] && y <= o.ys[o.ys.length - 1]) return id; } } return null; }
+function obraAt(x, z){ for (const id in obraState){ const o = obraState[id], ob = S.obras[id]; if (!ob || ob.done || ob.auto || o.carve) continue; if (o.cols.has(x + ',' + z)) return id; } return null; }
+function obraLayers(id){ const o = obraState[id]; if (!o) return [0, 0]; let done = 0; for (const y of o.ys) if (o.cells.every(c => c[1] !== y || cellDone(o, c))) done++; return [done, o.ys.length]; }
+function obraTap(id){ // tocar la zona azul: los obreros colocan la capa más baja que falte (en la inundación, dos)
+  const o = obraState[id]; const n = season() === 0 ? 2 : 1; let placed = 0;
+  for (let k = 0; k < n; k++){ const y = o.ys.find(y => o.cells.some(c => c[1] === y && !cellDone(o, c))); if (y === undefined) break;
+    for (const c of o.cells) if (c[1] === y && !cellDone(o, c)){ setV(c[0], c[1], c[2], c[3]); removeDecorAt(c[0], c[2]); placed++; } }
+  o.dirty = true; if (!placed) return false;
+  const [d, t] = obraLayers(id); sfx('build'); floatText(o.cx + 0.5, (S.obras[id].base || 1) + d + 2, o.cz + 0.5, `Capa ${d} de ${t}`);
+  if (n === 2) hint('obra2', 'En la inundación hay muchos más campesinos libres para trabajar en la obra: ¡cada vez que tocas se ponen dos capas!', true);
+  emit('obraTap', id); return true; }
 const cellDone = (o, c) => o.carve ? !solid(get(c[0], c[1], c[2])) : solid(get(c[0], c[1], c[2]));
 function obraProgress(id){ const o = obraState[id]; if (!o) return 0; let n = 0; for (const c of o.cells) if (cellDone(o, c)) n++; return n/o.cells.length; }
 function obraStep(id, n){ // los trabajadores colocan (o tallan) n bloques, de abajo arriba
@@ -650,7 +706,7 @@ function obraFinish(id){ const o = obraState[id]; if (o && o.mesh){ o.mesh.free(
 
 /* ===================== ESTADO, ESTACIONES Y VIDA EN LA ALDEA ===================== */
 let S = null;
-const SEASON_LEN = 80;
+const SEASON_LEN = 240;
 const SEASONS = [
   {k:'akhet', n:'Inundación', eg:'Akhet', ic:'🌊', d:'El Nilo crece y cubre la tierra negra. No se puede sembrar: muchos campesinos trabajan en las obras del faraón.'},
   {k:'peret', n:'Siembra', eg:'Peret', ic:'🌱', d:'El agua baja y deja el limo, un barro negro muy fértil. Es el momento de sembrar trigo y cebada.'},
@@ -661,8 +717,8 @@ const yearN = () => Math.floor(S.t/(SEASON_LEN*3)) + 1;
 const bus = {}; const on = (e, f) => (bus[e] = bus[e] || []).push(f); const emit = (e, ...a) => (bus[e] || []).forEach(f => { try{ f(...a); }catch(err){ console.error(err); } });
 
 function newState(){
-  return {v:1, seed:1, name:'', res:{grano:15, adobe:60, piedra:60, oro:0}, t:SEASON_LEN + 2, fields:{}, builds:[], obras:{}, stelae:[], murals:[], palms:[],
-    vill:[], anim:[], ms:{i:0, st:0, data:{}}, done:{}, capital:null, flags:{}, known:{aldea:1, delta:1, nubia:1}, gods:{}, alegria:50, ideas:[],
+  return {v:1, v2:1, seed:1, name:'', res:{grano:15, adobe:60, piedra:60, oro:0}, t:SEASON_LEN + 2, fields:{}, builds:[], obras:{}, stelae:[], murals:[], palms:[],
+    vill:[], anim:[], huertos:{}, ms:{i:0, st:0, data:{}}, done:{}, capital:null, flags:{}, known:{aldea:1, delta:1, nubia:1}, gods:{}, alegria:50, ideas:[],
     log:{sesiones:[], misiones:[]}, set:{tts:1, sonido:1, libre:0, vel:1}, tools:{}, cam:null, edits:null, created:Date.now()};
 }
 function seedVillage(){
@@ -684,10 +740,11 @@ function spawnEnts(){
 }
 function walkable(x, z, y0){ const xi = Math.floor(x), zi = Math.floor(z); if (xi < 1 || zi < 1 || xi >= W-1 || zi >= D-1) return false;
   const g = groundH(xi, zi); if (g === 0) return false; if (get(xi, 0, zi) === T.WATER && g === 0) return false;
-  if (season() === 0 && S.flood > 0.5 && isFertile(xi, zi) && g === 1) return false;
+  if (season() === 0 && S.flood > 0.5 && isFertile(xi, zi) && g === 1 && !S.huertos[xi + ',' + zi]) return false;
   return y0 === undefined || Math.abs(g - y0) <= 1; }
 function tickEnts(dt){
   for (const e of ENTS){
+    if (e.self) continue;
     if (e.kind === 'boat'){ e.z += e.dir*e.sp*dt; if (e.z < 40){ e.z = 40; e.dir = 1; } if (e.z > 150){ e.z = 150; e.dir = -1; }
       e.x = riverX(e.z) + 0.5; e.ry = e.dir > 0 ? 0 : Math.PI; e.y = 0.75 + Math.sin(S.t*1.7 + e.z)*0.04; continue; }
     if (e.kind === 'ship' || e.kind === 'chariot'){ if (e.tick) e.tick(e, dt); continue; }
@@ -709,9 +766,9 @@ function tickEnts(dt){
 /* ---------- campos: sembrar y cosechar ---------- */
 let cropMesh = null, cropDirty = true;
 function sowAt(x, z){
-  if (season() === 0) return toast('🌊 Ahora el Nilo cubre los campos. Espera a que baje el agua para sembrar.', 'warn'), 0;
+  if (season() === 0 && !S.huertos[x + ',' + z]) return toast('🌊 Ahora el Nilo cubre la tierra negra. Espera a que baje el agua, o siembra en un huerto regado con un shaduf.', 'warn'), 0;
   let n = 0; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++){ const X = x + a, Z = z + b, k = X + ',' + Z;
-    if (!isFertile(X, Z) || groundH(X, Z) !== 1 || S.fields[k]) continue; S.fields[k] = {st:1, t:S.t}; n++; }
+    if (!isFertile(X, Z) || (groundH(X, Z) !== 1 && !S.huertos[k]) || S.fields[k] || solid(get(X, groundH(X, Z), Z))) continue; S.fields[k] = {st:1, t:S.t}; n++; }
   if (n){ cropDirty = true; emit('sow', n); sfx('sow'); floatText(x + 0.5, 1.3, z + 0.5, '🌱 ×' + n); }
   else toast('Aquí no se puede sembrar: busca tierra negra libre, junto al Nilo.', 'warn');
   return n;
@@ -724,12 +781,13 @@ function harvestAt(x, z){
 function tickFields(){
   const s = season(); let ch = false;
   for (const k in S.fields){ const f = S.fields[k], age = S.t - f.t;
-    if (f.st === 1 && age > 22){ f.st = 2; ch = true; }
-    if (f.st === 2 && age > 48 && s === 2){ f.st = 3; ch = true; }
-    if (f.st === 2 && age > 95 && s !== 0){ f.st = 3; ch = true; } }
+    if (f.st === 1 && age > SEASON_LEN*0.25){ f.st = 2; ch = true; }
+    if (f.st === 2 && age > SEASON_LEN*0.55 && s === 2){ f.st = 3; ch = true; }
+    if (f.st === 2 && age > SEASON_LEN*1.1 && s !== 0){ f.st = 3; ch = true; } }
   if (ch) cropDirty = true;
 }
-function washFields(){ const n = Object.keys(S.fields).length; if (n){ S.fields = {}; cropDirty = true; msg('🌊 La crecida ha cubierto los campos: lo que quedaba sin cosechar se lo ha llevado el agua.'); } }
+function washFields(){ let n = 0; for (const k in S.fields){ if (S.huertos[k]) continue; delete S.fields[k]; n++; }
+  if (n){ cropDirty = true; msg('🌊 La crecida ha cubierto los campos de la tierra negra: lo que quedaba sin cosechar se lo ha llevado el agua. (Los huertos regados con shaduf no se inundan.)'); } }
 
 /* ---------- recursos ---------- */
 function addRes(k, n){ S.res[k] = Math.max(0, (S.res[k] || 0) + n); ui.res(); }
@@ -748,6 +806,9 @@ function tickGame(dt){
   if (s !== lastSeason){ if (lastSeason !== -1){ onSeason(s); } lastSeason = s; ui.season(); }
   const ft = s === 0 ? 1 : 0; S.flood = lerp(S.flood ?? 0, ft, Math.min(1, dt*0.6));
   tickFields();
+  if (s === 2 && seasonProg() > 0.82 && S.flags.aviso !== yearN()){ S.flags.aviso = yearN(); sfx('season');
+    const ripe = Object.values(S.fields).some(f => f.st === 3);
+    msg('⚠️ El nilómetro avisa: **la crecida llega muy pronto** y cubrirá la tierra negra.' + (ripe ? ' ¡Cosecha ya los campos dorados!' : '') + ' Si quieres cultivar donde no llega el agua, construye un **shaduf** junto al río.'); }
   // obras: en la inundación trabajan muchos más campesinos
   const nv = S.vill.length, rate = s === 0 ? 10 + nv*1.4 : 1 + nv*0.12;
   for (const id in S.obras){ const ob = S.obras[id]; if (ob.done || ob.paused) continue; ob.acc = (ob.acc || 0) + dt*(ob.auto ? 6 : rate);
@@ -793,7 +854,7 @@ function removeDecorAt(x, z){ const n = DECOR.length; DECOR = DECOR.filter(d => 
 function buildDecor(){
   const b = new VB(); for (const d of DECOR){ const g = groundH(Math.floor(d.x), Math.floor(d.z)); if (d.k === 'palm') addPalm(b, d.x, g, d.z, d.s); else addPapyrus(b, d.x, g, d.z); }
   if (decorMesh) decorMesh.free(); decorMesh = b.v.length ? b.mesh() : null; decorDirty = false;
-  const c = new VB(); for (const k in S.fields){ const [x, z] = k.split(',').map(Number); addCrop(c, x, z, S.fields[k].st); }
+  const c = new VB(); for (const k in S.fields){ const [x, z] = k.split(',').map(Number); addCrop(c, x, z, S.fields[k].st, groundH(x, z)); }
   if (cropMesh) cropMesh.free(); cropMesh = c.v.length ? c.mesh() : null; cropDirty = false;
 }
 
@@ -839,13 +900,15 @@ function render(time){
   const P = M4.persp(0.72, asp, 0.5, 400), V = M4.look(EYE, [cam.tx, cam.ty, cam.tz], [0,1,0]); VP = M4.mul(P, V); IVP = M4.inv(VP);
   const fogR = [cam.dist*1.1 + 18, cam.dist*2.4 + 70];
   gl.clearColor(...sk.fog, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-  gl.disable(gl.DEPTH_TEST); gl.useProgram(PS.p); gl.uniform3fv(PS.u.uTop, sk.top); gl.uniform3fv(PS.u.uBot, sk.bot); gl.bindVertexArray(skyVAO); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.disable(gl.DEPTH_TEST); gl.useProgram(PS.p); gl.uniform3fv(PS.u.uTop, sk.top); gl.uniform3fv(PS.u.uBot, sk.bot); gl.uniform3fv(PS.u.uSun, SUN); gl.uniformMatrix4fv(PS.u.uIVP, false, IVP); gl.uniform1f(PS.u.uT, time*0.001); gl.bindVertexArray(skyVAO); gl.drawArrays(gl.TRIANGLES, 0, 3);
   gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.frontFace(gl.CW);
   // bloques
   gl.useProgram(PV.p); gl.uniformMatrix4fv(PV.u.uVP, false, VP); gl.uniform3fv(PV.u.uCam, EYE); gl.uniform3fv(PV.u.uFog, sk.fog); gl.uniform2fv(PV.u.uFogR, fogR);
   gl.uniform4f(PV.u.uTint, 1, 1, 1, 0); gl.uniform1f(PV.u.uA, 1); gl.uniformMatrix4fv(PV.u.uM, false, M4.tr(0,0,0));
   gl.disable(gl.CULL_FACE);
+  gl.uniform4fv(PV.u.uCut, walkCut()); gl.uniform1f(PV.u.uTex, 1);
   for (const c of chunks) if (c.mesh) c.mesh.draw();
+  gl.uniform1f(PV.u.uTex, 0); gl.uniform4f(PV.u.uCut, 0, 0, 0, 0);
   if (decorMesh) decorMesh.draw(); if (cropMesh) cropMesh.draw();
   // personas, animales, barcas
   for (const e of ENTS){ let m = null;
@@ -853,7 +916,7 @@ function render(time){
     const bob = e.moving ? Math.abs(Math.sin(time*0.012 + e.ph))*0.07 : 0;
     gl.uniform4f(PV.u.uTint, 1, 1, 1, e.flash ? 0.25*Math.max(0, Math.sin(time*0.015)) : 0);
     gl.uniformMatrix4fv(PV.u.uM, false, M4.tr(e.x, (e.y ?? 1) + bob, e.z, e.ry || 0, e.scale || 1)); m.draw(); }
-  gl.uniform4f(PV.u.uTint, 1, 1, 1, 0);
+  gl.uniform4f(PV.u.uTint, 1, 1, 1, 0); drawGoal(time);
   for (const st of S.stelae){ gl.uniformMatrix4fv(PV.u.uM, false, M4.tr(st.x + 0.5, st.y, st.z + 0.5, st.ry)); MODELS.stele.draw(); }
   // texturas: sombras, estelas y murales
   gl.useProgram(PT.p); gl.uniformMatrix4fv(PT.u.uVP, false, VP); gl.uniform3fv(PT.u.uCam, EYE); gl.uniform3fv(PT.u.uFog, sk.fog); gl.uniform2fv(PT.u.uFogR, fogR); gl.uniform1f(PT.u.uA, 1);
@@ -902,7 +965,7 @@ cv.addEventListener('pointermove', e => {
   const dx = e.clientX - drag.lx, dy = e.clientY - drag.ly; drag.lx = e.clientX; drag.ly = e.clientY;
   if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 8) drag.moved = true;
   if (!drag.moved || drag.multi) return;
-  if (drag.rot){ cam.yaw -= dx*0.008; cam.pitch = clamp(cam.pitch + dy*0.005, 0.35, 1.38); } else panBy(dx, dy);
+  if (drag.rot || walking){ cam.yaw -= dx*0.008; cam.pitch = clamp(cam.pitch + dy*0.005, 0.35, 1.38); } else panBy(dx, dy);
 });
 function endPtr(e){ ptrs.delete(e.pointerId); if (!drag) return;
   if (!drag.moved && !drag.multi && ptrs.size === 0 && e.type === 'pointerup' && e.button !== 2) clickAt(e.clientX, e.clientY);
@@ -912,6 +975,7 @@ cv.addEventListener('wheel', e => { e.preventDefault(); cam.fly = null; cam.dist
 function panBy(dx, dy){ const k = cam.dist*0.0021/Math.max(0.5, Math.sin(cam.pitch)), c = Math.cos(cam.yaw), s = Math.sin(cam.yaw);
   cam.tx += (-c*dx - s*dy)*k; cam.tz += (s*dx - c*dy)*k; }
 addEventListener('keydown', e => { if (e.target.closest('input,textarea,[contenteditable]')) return; const k = e.key.toLowerCase();
+  if (walking && ['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)) return;
   if (k === 'q') cam.yaw += 0.2; else if (k === 'e') cam.yaw -= 0.2; else if (k === 'w' || k === 'arrowup') panBy(0, 40); else if (k === 's' || k === 'arrowdown') panBy(0, -40);
   else if (k === 'a' || k === 'arrowleft') panBy(40, 0); else if (k === 'd' || k === 'arrowright') panBy(-40, 0); else if (k === '+') cam.dist = clamp(cam.dist/1.15, 7, 95); else if (k === '-') cam.dist = clamp(cam.dist*1.15, 7, 95);
   else if (k === 'r') rotateTool(); else if (k === 'escape') setTool('mirar'); });
@@ -944,14 +1008,16 @@ function clickAt(sx, sy){
   // 1) personas y animales (cualquier herramienta "Tocar")
   if (TOOL === 'mirar'){
     let best = null, bd = 40;
-    for (const e of ENTS){ if (e.kind === 'boat') continue; const p = project(e.x, (e.y ?? 1) + (e.kind === 'person' ? 0.8 : 0.4), e.z); if (!p) continue;
+    for (const e of ENTS){ if (e.kind === 'boat' || e.self) continue; const p = project(e.x, (e.y ?? 1) + (e.kind === 'person' ? 0.8 : 0.4), e.z); if (!p) continue;
       const d = Math.hypot(p.x - sx, p.y - sy)*Math.min(1.4, Math.max(0.6, p.d/30)); if (d < bd){ bd = d; best = e; } }
     if (best){ onEntClick(best); return; }
     for (const st of S.stelae){ const p = project(st.x + 0.5, st.y + 1, st.z + 0.5); if (p && Math.hypot(p.x - sx, p.y - sy) < 30){ steleInfo(st); return; } }
     for (const m of S.murals){ const p = project(m.x + 0.5 + m.n[0]*0.5, m.y + 0.5, m.z + 0.5 + m.n[2]*0.5); if (p && Math.hypot(p.x - sx, p.y - sy) < 40){ viewMural(m); return; } }
   }
+  if (!['quitar', 'tallar', 'canal'].includes(TOOL)){ const id = obraRay(sx, sy); if (id && obraTap(id)) return; }
   const h = pickAt(sx, sy); if (!h) return;
-  emit('click', h);
+  const before = S.ms.i + '/' + S.ms.st; emit('click', h); if (before !== S.ms.i + '/' + S.ms.st || modalOpen) return;
+  if (!['quitar', 'tallar', 'canal'].includes(TOOL)){ const id = obraAt(h.x, h.z); if (id && obraTap(id)) return; }
   const top = h.y === groundH(h.x, h.z) - 1;
   switch (TOOL){
     case 'mirar': return touchBlock(h, top);
@@ -997,6 +1063,8 @@ function clickAt(sx, sy){
 }
 function touchBlock(h, top){
   const t = h.t;
+  const b = BT[t].place || t === T.CHIP ? buildAt(h.x, h.y, h.z) : null;
+  if (b) return buildInfo(b);
   if (t === T.MUD){ addRes('adobe', 5); sfx('dig'); floatText(h.x + 0.5, h.y + 1.4, h.z + 0.5, '+5 🧱'); emit('gather', 'adobe'); hint('adobe', 'Con el barro del Nilo, mezclado con paja y secado al sol, se hacían los ladrillos de adobe.'); return; }
   if (t === T.QUARRY){ addRes('piedra', 5); sfx('dig'); floatText(h.x + 0.5, h.y + 1.4, h.z + 0.5, '+5 🪨'); emit('gather', 'piedra'); hint('piedra', 'La piedra caliza se sacaba de las canteras y se usaba para los templos y las pirámides.'); return; }
   if (t === T.SOIL && top){ const k = h.x + ',' + h.z;
@@ -1008,9 +1076,12 @@ function touchBlock(h, top){
   if (t === T.SAND) return hint('arena', 'La tierra roja del desierto: aquí no crece nada. Los egipcios la llamaban «Deshret».', true);
   if (t === T.SOIL) return hint('negra', 'La tierra negra junto al Nilo es muy fértil gracias al limo que deja la crecida. Los egipcios llamaban a su país «Kemet», la tierra negra.', true);
 }
+function buildInfo(b){ const P = PREFABS[b.k];
+  modal({title:P.ic + ' ' + P.n, tts:true, html:`<p>${esc(P.info)}</p>`, buttons:[{t:'🧨 Derribar (te devuelve el material)', fn(){
+    modal({title:'¿Derribar ' + P.n.toLowerCase() + '?', html:`<p>Se quitará entero y te devolverá ${esc(costTxt(P.cost))}.</p>`, buttons:[{t:'No'}, {t:'Sí, derribar', cls:'danger', fn(){ demolish(b); sfx('dig'); toast('Derribado. Te devuelve ' + costTxt(P.cost) + '.'); }}]}); return false; }}, {t:'Cerrar', main:1}]}); }
 function carveAt(h){
   const o = Object.keys(obraState).map(k => obraState[k]).find(o => o.carve); if (!o) return toast('Aquí no hay nada que tallar.', 'warn');
-  let n = 0; for (const c of o.cells){ if (Math.abs(c[0] - h.x) <= 1 && Math.abs(c[1] - h.y) <= 1 && Math.abs(c[2] - h.z) <= 1 && solid(get(c[0], c[1], c[2]))){ setV(c[0], c[1], c[2], 0); n++; } }
+  let n = 0; for (const c of o.cells){ if (Math.abs(c[0] - h.x) <= 3 && Math.abs(c[1] - h.y) <= 2 && Math.abs(c[2] - h.z) <= 2 && solid(get(c[0], c[1], c[2]))){ setV(c[0], c[1], c[2], 0); n++; } }
   if (!n) return toast('Talla la roca marcada en naranja. Lo que no está marcado es la estatua: ¡no la rompas!', 'warn');
   o.dirty = true; addRes('piedra', Math.ceil(n/3)); sfx('dig'); emit('carve', n);
 }
@@ -1150,7 +1221,7 @@ function pickGod(o){ return new Promise(res => {
 /* ---------- barra superior: recursos, estación, velocidad ---------- */
 const ui = {
   res(){ if (!S) return; const r = S.res; $('#res').innerHTML = `<span title="Grano">🌾 ${Math.floor(r.grano)}</span><span title="Adobe">🧱 ${Math.floor(r.adobe)}</span><span title="Piedra">🪨 ${Math.floor(r.piedra)}</span>${r.oro || S.done.tutmosis ? `<span title="Oro">🟡 ${Math.floor(r.oro)}</span>` : ''}<span title="Alegría de la aldea">😊 ${Math.round(S.alegria)}</span>${S.set.libre ? '<span class="libre">Modo libre</span>' : ''}`; },
-  season(){ if (!S) return; const s = SEASONS[season()]; $('#season').innerHTML = `<b>${s.ic} ${s.n}</b> <small>(${s.eg}) · año ${yearN()}</small><i style="width:${Math.round(seasonProg()*100)}%"></i>`; $('#season').title = s.d; },
+  season(){ if (!S) return; const s = SEASONS[season()]; const warn = season() === 2 && seasonProg() > 0.82; $('#season').classList.toggle('warn', warn); $('#season').innerHTML = `<b>${warn ? '⚠️ ¡Llega la crecida!' : s.ic + ' ' + s.n}</b> <small>(${s.eg}) · año ${yearN()}</small><i style="width:${Math.round(seasonProg()*100)}%"></i>`; $('#season').title = s.d; },
   tools(){ const bar = $('#tools'); bar.innerHTML = '';
     for (const t of TOOLS){ if (t.lock && !S.tools[t.lock]) continue; const b = document.createElement('button'); b.className = 'tool' + (TOOL === t.k ? ' on' : ''); b.innerHTML = `<span>${t.ic}</span><small>${t.n}</small>`; b.title = t.d;
       b.onclick = () => { setTool(TOOL === t.k && t.k !== 'mirar' ? 'mirar' : t.k); }; bar.appendChild(b); }
@@ -1205,7 +1276,7 @@ function drawMinimap(){
   g.font = 'bold 10px sans-serif'; g.textAlign = 'center';
   for (const k in PLACES){ if (!S.known[k]) continue; const P = PLACES[k]; g.fillStyle = S.capital === k ? '#e9c043' : '#fff'; g.beginPath(); g.arc(P.x*sx, P.z*sz, 2.5, 0, 7); g.fill(); }
   g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(cam.tx*sx, cam.tz*sz, 6, 0, 7); g.stroke();
-  const goal = curGoalPlace(); if (goal){ const P = PLACES[goal]; g.strokeStyle = '#ffcf3f'; g.lineWidth = 2; g.beginPath(); g.arc(P.x*sx, P.z*sz, 5 + Math.sin(performance.now()/200)*2, 0, 7); g.stroke(); }
+  const goal = curGoal(); if (goal){ const P = goal; g.strokeStyle = '#ffcf3f'; g.lineWidth = 2; g.beginPath(); g.arc(P.x*sx, P.z*sz, 5 + Math.sin(performance.now()/200)*2, 0, 7); g.stroke(); }
 }
 $('#mm').onclick = e => { const r = e.target.getBoundingClientRect(); flyTo((e.clientX - r.left)/r.width*W, (e.clientY - r.top)/r.height*D); };
 $('#mmt').onclick = () => { $('#mmw').classList.toggle('hid'); };
@@ -1415,15 +1486,15 @@ function openMenu(){
     }});
 }
 $('#menub').onclick = openMenu;
-function openParent(){
-  const ses = S.log.sesiones.slice(-20).reverse(), tot = S.log.sesiones.reduce((a, s) => a + (s.min || 0), 0);
+function openParent(st = S, after){
+  const S = st; const ses = S.log.sesiones.slice(-20).reverse(), tot = S.log.sesiones.reduce((a, s) => a + (s.min || 0), 0);
   modal({title:'Ideas y registro', wide:1, tts:false, html:`
     <h3>Ideas (${S.ideas.length})</h3>${S.ideas.length ? `<ul class="idl">${S.ideas.slice().reverse().map(i => `<li><small>${new Date(i.ts).toLocaleString('es-ES')} · ${esc(i.ctx ? i.ctx.encargo + ', ' + i.ctx.estacion : '')}</small><br>${esc(i.text || '')}${i.img ? `<br><img src="${i.img}" alt="Dibujo" class="idimg">` : ''}</li>`).join('')}</ul>` : '<p class="small">Todavía no hay ideas.</p>'}
     <h3>Encargos terminados</h3><ul class="small">${MISSIONS.filter(m => S.done[m.id]).map(m => `<li>${esc(m.title)} · ${new Date(S.done[m.id]).toLocaleDateString('es-ES')}</li>`).join('') || '<li>Ninguno todavía</li>'}</ul>
-    <h3>Ratos de juego</h3><p class="small">En total: unos ${Math.round(tot)} minutos.</p><ul class="small">${ses.map(s => `<li>${new Date(s.ini).toLocaleString('es-ES')} · ${Math.round(s.min || 0)} min</li>`).join('')}</ul>`,
+    ${(S.log.errores || []).length ? `<h3>Errores del juego (para Claude)</h3><ul class="small">${S.log.errores.slice(-8).map(e => `<li>${esc(e.ts.slice(0, 16).replace('T', ' '))} · ${esc(e.m)}</li>`).join('')}</ul>` : ''}<h3>Ratos de juego</h3><p class="small">Tiempo con el juego abierto (incluye ratos en pausa): unos ${Math.round(tot)} minutos en total.</p><ul class="small">${ses.map(s => `<li>${new Date(s.ini).toLocaleString('es-ES')} · ${Math.round(s.min || 0)} min</li>`).join('')}</ul>`,
     buttons:[{t:'Descargar ideas', fn(){ const html = '<meta charset="utf-8"><title>Ideas NovaEgipto</title><body style="font-family:sans-serif;max-width:800px;margin:auto"><h1>Ideas de NovaEgipto</h1>' +
       S.ideas.map(i => `<div style="border-bottom:1px solid #ccc;padding:10px 0"><small>${new Date(i.ts).toLocaleString('es-ES')} · ${esc(i.ctx ? i.ctx.encargo + ', ' + i.ctx.estacion + ', año ' + i.ctx.año : '')}</small><p>${esc(i.text || '')}</p>${i.img ? `<img src="${i.img}" style="max-width:100%">` : ''}</div>`).join('');
-      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([html], {type:'text/html'})); a.download = 'ideas-novaegipto.html'; a.click(); return false; }}, {t:'Cerrar', main:1}]});
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([html], {type:'text/html'})); a.download = 'ideas-novaegipto.html'; a.click(); return false; }}, {t:'Cerrar', main:1}], onClose:after});
 }
 
 /* ===================== HISTORIA: ENCARGOS DE LOS FARAONES ===================== */
@@ -1465,83 +1536,90 @@ function steleInfo(st){ godInfo(st.god, {buttons:[{t:'Quitar esta estela', fn(){
 
 const MISSIONS = [
  {id:'aldea', title:'Tu aldea junto al Nilo', who:'nefer', place:'aldea',
-  intro:['¡Bienvenida a tu aldea, a orillas del **Nilo**! Aquí todo depende del río.', 'Junto al agua está la **tierra negra**, donde se cultiva. Más allá empieza el **desierto**, la tierra roja, donde no crece nada.', 'Vamos a ponernos manos a la obra. Mira el 📜 de arriba a la izquierda: ahí te digo qué hacer.'],
+  intro:['¡Bienvenida a tu aldea, a orillas del **Nilo**! Aquí todo depende del río.', 'Junto al agua está la **tierra negra**, donde se cultiva. Más allá empieza el **desierto**, la tierra roja, donde no crece nada.', 'Mira el 📜 de arriba a la izquierda: ahí te digo qué hacer y por qué. La **flecha dorada** te señala siempre dónde ir.'],
   steps:[
-   {t:'Toca el **barro** de la orilla del Nilo para hacer adobe', place:'aldea', ev:{gather:(d, k) => k === 'adobe'}},
-   {t:'Elige 🏠 **Edificios** abajo y construye una **casa de adobe** en tu aldea', place:'aldea', start(d){ d.t0 = d.t0 ?? S.t; }, check:d => !!builtNear('casa', 'aldea', 18, d.t0)},
-   {t:'Siembra en la **tierra negra** (con 👆 Tocar). Si es la inundación, espera a que baje el agua', place:'aldea', ev:{sow:() => true}},
-   {t:'Dale de comer a un animal que tenga hambre (🌾?)', place:'aldea', ev:{feed:() => true}}],
+   {t:'Toca el **barro** de la orilla del Nilo para hacer adobe', place:'aldea', why:'Las casas se hacían con **adobe**: ladrillos de barro del Nilo mezclado con paja y secados al sol. La piedra era cara y se guardaba para templos y tumbas.', ev:{gather:(d, k) => k === 'adobe'}},
+   {t:'Construye una **casa de adobe** dentro del círculo dorado de tu aldea', place:'aldea', want:{k:'casa', place:'aldea', r:18}, why:'Casi todos los egipcios eran **campesinos** y vivían en casas de adobe, cerca del río y de sus campos.'},
+   {t:'Siembra en la **tierra negra** (con 👆 Tocar). Si es la inundación, espera a que baje el agua', place:'aldea', tool:'mirar', why:'Todo Egipto comía de lo que crecía en la tierra negra. Sin el Nilo, Egipto sería un desierto.', ev:{sow:() => true}},
+   {t:'Dale de comer a un animal que tenga hambre (🌾?)', place:'aldea', tool:'mirar', why:'Los campesinos criaban vacas, ocas y otros animales para comer y para trabajar el campo.', ev:{feed:() => true}}],
   outro:{h:'Así vivían los egipcios', lines:['Egipto vivía gracias al **Nilo**: cada año crecía, inundaba sus orillas y dejaba el **limo**, un barro negro muy fértil.', 'El año tenía tres estaciones: **inundación**, **siembra** y **cosecha**.', 'Las casas se hacían de **adobe**: barro del Nilo secado al sol.'], src:'general'}},
 
  {id:'narmer', title:'Unir el Alto y el Bajo Egipto', who:'narmer', place:'tinis', sub:'Rey del Alto Egipto · hacia el 3000 a. C.',
   intro:['Soy **Narmer**, rey del **Alto Egipto**, el sur.', 'Al norte, donde el Nilo se abre en el **Delta**, está el **Bajo Egipto**. Voy a conquistarlo para que las dos tierras tengan un solo rey: el **faraón**.', 'Ayúdame a unir las dos coronas y a construir mi palacio en **Tinis**, mi capital.'],
   steps:[
-   {t:'Une las dos **coronas** de Egipto', btn:{t:'👑 Unir las coronas', fn:() => openCoronas(() => emit('panel', 'coronas'))}, ev:{panel:(d, k) => k === 'coronas'}},
-   {t:'Construye el **palacio** de Narmer en **Tinis**, su capital', place:'tinis', start(d){ d.t0 = d.t0 ?? S.t; }, check:d => !!builtNear('palacio', 'tinis', 12, d.t0)}],
+   {t:'Une las dos **coronas** de Egipto', why:'Antes de Narmer había **dos reinos**: el Alto Egipto (el sur) y el Bajo Egipto (el Delta, al norte). Cada uno tenía su corona.', btn:{t:'👑 Unir las coronas', fn:() => openCoronas(() => emit('panel', 'coronas'))}, ev:{panel:(d, k) => k === 'coronas'}},
+   {t:'Construye el **palacio** de Narmer dentro del círculo dorado de **Tinis**', place:'tinis', want:{k:'palacio', place:'tinis', r:12}, why:'El faraón gobernaba desde la **capital**. Narmer venía del Alto Egipto, por eso la puso en **Tinis**, en el sur.'}],
   finish(){ S.capital = 'tinis'; },
   outro:{h:'Unificación (3000 a. C.)', img:'eg_narmer', lines:['Se unen el **Alto** y el **Bajo Egipto** (el Delta).', 'Primer faraón: **Narmer** (Menes). Capital: **Tinis**.', 'Prueba: la **paleta de Narmer**, con la corona blanca y la roja.']}},
 
  {id:'djoser', title:'La pirámide escalonada', who:'djoser', place:'saqqara', sub:'Imperio Antiguo',
-  intro:['Soy **Djoser**. Egipto está unido y lo gobierno desde mi nueva capital, **Menfis**.', 'Para mi tumba quiero algo que nadie haya visto nunca: una **pirámide escalonada**, como escalones gigantes hacia el cielo, en **Saqqara**.', 'Te envío 250 bloques de piedra para empezar.'],
+  intro:['Soy **Djoser**. Egipto está unido y lo gobernaré desde una nueva capital, **Menfis**.', 'Para mi tumba quiero algo que nadie haya visto nunca: una **pirámide escalonada**, como escalones gigantes hacia el cielo, en **Saqqara**.'],
   steps:[
-   {t:'Lleva la capital a **Menfis**: construye allí el palacio', place:'menfis', start(d){ d.t0 = d.t0 ?? S.t; }, check:d => !!builtNear('palacio', 'menfis', 12, d.t0)},
-   {t:'En **Saqqara**, rellena con piedra la primera capa de la pirámide (la parte azul). Usa ⬛ **Rellenar**', place:'saqqara', start(d){ obraStart('djoser'); if (!d.gave){ d.gave = 1; addRes('piedra', 250); } selT = T.STONE; }, check:() => layerDone('djoser') >= 0.9, prog:() => layerDone('djoser')},
-   {t:'Espera a la **inundación**: los campesinos subirán el resto de la pirámide. Puedes poner bloques tú también', place:'saqqara', check:() => obraProgress('djoser') >= 0.999, prog:() => obraProgress('djoser'), done(){ obraFinish('djoser'); }}],
+   {t:'Lleva la capital a **Menfis**: construye allí el palacio, dentro del círculo dorado', place:'menfis', want:{k:'palacio', place:'menfis', r:12}, why:'Menfis está donde empieza el Delta, entre el Alto y el Bajo Egipto: desde allí se controlaban mejor las dos tierras.'},
+   {t:'En **Saqqara**, toca la **zona azul**: cada vez que tocas, los obreros ponen una capa de la pirámide', place:'saqqara', tool:'mirar', start(){ obraStart('djoser'); },
+    why:'Las pirámides eran **tumbas**. Los egipcios creían en la vida después de la muerte, y el faraón quería una tumba enorme y fuerte que protegiera su cuerpo para siempre.',
+    check:() => obraProgress('djoser') >= 0.999, prog:() => obraProgress('djoser'), progTxt:() => { const [a, b] = obraLayers('djoser'); return `Capa ${a} de ${b}`; }, done(){ obraFinish('djoser'); }}],
   finish(){ S.capital = 'menfis'; },
   outro:{h:'Imperio Antiguo (2700-2250 a. C.)', img:'eg_saqqara', lines:['Capital: **Menfis**.', '**Djoser**: pirámide escalonada de **Saqqara**.']}},
 
  {id:'gizeh', title:'Las pirámides de Gizeh', who:'keops', place:'gizeh', sub:'Imperio Antiguo',
-  intro:['Soy **Keops**. Quiero la pirámide más grande de todas, en **Gizeh**: lisa, blanca y con la punta de oro.', 'A su lado, los faraones **Kefrén** y **Micerinos** levantarán las suyas.', 'Te envío 300 bloques de piedra. ¡A trabajar!'],
+  intro:['Soy **Keops**. Quiero la pirámide más grande de todas, en **Gizeh**: lisa, blanca y con la punta de oro.', 'A su lado, los faraones **Kefrén** y **Micerinos** levantarán las suyas.'],
   steps:[
-   {t:'En **Gizeh**, rellena con piedra la base de la pirámide de Keops', place:'gizeh', start(d){ obraStart('keops'); if (!d.gave){ d.gave = 1; addRes('piedra', 300); } selT = T.STONE; }, check:() => layerDone('keops') >= 0.9, prog:() => layerDone('keops')},
-   {t:'Durante la **inundación**, los campesinos suben la pirámide. Kefrén y Micerinos construyen las suyas al lado', place:'gizeh', start(){ obraStart('kefren'); obraStart('micerinos'); S.obras.kefren.auto = 1; S.obras.micerinos.auto = 1; }, check:() => obraProgress('keops') >= 0.999, prog:() => obraProgress('keops')},
-   {t:'Pon el **piramidión de oro** en la cima (elige 🧱 Bloques y el Oro)', place:'gizeh', start(d){ if (!d.oro){ d.oro = 1; addRes('oro', 1); } selT = T.GOLD; }, check:() => { const o = obraState.keops; return o && o.top && get(...o.top) === T.GOLD; }, done(){ obraFinish('keops'); }}],
-  outro:{h:'Imperio Antiguo (2700-2250 a. C.)', img:'eg_gizeh', lines:['**Keops, Kefrén y Micerinos**: pirámides de **Gizeh**.'], extra:'Las pirámides eran **tumbas** de faraones. En la época de la inundación, muchos campesinos trabajaban en estas obras.'}},
+   {t:'En **Gizeh**, toca la **zona azul** para que los obreros suban la pirámide de Keops, capa a capa', place:'gizeh', tool:'mirar', start(){ obraStart('keops'); obraStart('kefren'); obraStart('micerinos'); S.obras.kefren.auto = 1; S.obras.micerinos.auto = 1; },
+    why:'Keops quería una pirámide aún más grande, de caras lisas. Muchos campesinos trabajaban en ella durante la **inundación**, cuando no podían cultivar. Mientras, los equipos de **Kefrén** y **Micerinos** construyen las suyas.',
+    check:() => obraProgress('keops') >= 0.999, prog:() => obraProgress('keops'), progTxt:() => { const [a, b] = obraLayers('keops'); return `Capa ${a} de ${b}`; }},
+   {t:'Toca la **cima** de la pirámide para poner el **piramidión de oro**', place:'gizeh', tool:'mirar', why:'La punta de la pirámide, el piramidión, a veces se cubría de oro para que brillara con el Sol.',
+    ev:{click:(d, h) => { const o = obraState.keops; if (!o || !o.top) return true; if (Math.abs(h.x - o.top[0]) > 2 || Math.abs(h.z - o.top[2]) > 2) return false; setV(o.top[0], o.top[1], o.top[2], T.GOLD); sfx('win'); return true; }}, done(){ obraFinish('keops'); }}],
+  outro:{h:'Imperio Antiguo (2700-2250 a. C.)', img:'eg_gizeh', lines:['**Keops, Kefrén y Micerinos**: pirámides de **Gizeh**.'], extra:'Las pirámides eran **tumbas** de faraones.'}},
 
  {id:'nomarcas', title:'Egipto se rompe', who:'ipi', place:'aldea', sub:'Primer Periodo Intermedio',
   intro:['Soy **Ipi**, escriba. Te cuento lo que está pasando…', 'Los últimos faraones del Imperio Antiguo son muy débiles. Los **nomarcas**, los gobernadores de cada provincia, son cada vez más fuertes y ya **no obedecen al faraón**.', 'Ve a hablar con ellos y lo verás tú misma.'],
   steps:[
-   {t:'Habla con los tres **nomarcas** (tienen ❗)', place:'aldea', start(d){ d.talk = d.talk || {}; spawnNomarcas(d, 'talk'); }, check:d => Object.keys(d.talk).length >= 3}],
+   {t:'Habla con los tres **nomarcas** (tienen ❗). Sigue la flecha', tool:'mirar', start(d){ d.talk = d.talk || {}; spawnNomarcas(d, 'talk'); }, goal:d => nomGoal(d, 'talk'),
+    why:'Egipto estaba dividido en provincias llamadas **nomos**, y cada una la gobernaba un **nomarca**. Si el faraón era débil, los nomarcas mandaban como si fueran reyes.', check:d => Object.keys(d.talk).length >= 3}],
   finish(){ S.capital = null; dropEnts('nom'); },
   outro:{h:'1.er Periodo Intermedio', lines:['Si Egipto está **unido** (hay faraón): **Imperio**.', 'Si está **dividido** (no hay faraón): **Periodo Intermedio**.', 'Después del Imperio Antiguo, 1.er Periodo Intermedio: los **nomarcas** rompen la unidad.']}},
 
  {id:'mentuhotep', title:'Reunificar Egipto', who:'mentuhotep', place:'tebas', sub:'Imperio Medio',
   intro:['Soy **Mentuhotep II**, de **Tebas**. Voy a **reunificar Egipto**: los nomarcas tendrán que obedecer otra vez al faraón.', 'Mi capital será **Tebas**.', 'Y quiero aprovechar mejor la **crecida del Nilo**: llevaremos el agua por un canal hasta el **Fayum** para cultivar allí.'],
   steps:[
-   {t:'Convence a los tres **nomarcas** para que obedezcan al faraón', place:'aldea', start(d){ d.obey = d.obey || {}; spawnNomarcas(d, 'obey'); }, check:d => Object.keys(d.obey).length >= 3},
-   {t:'Construye el **palacio** en **Tebas**, la nueva capital', place:'tebas', start(d){ dropEnts('nom'); d.t0 = d.t0 ?? S.t; }, check:d => !!builtNear('palacio', 'tebas', 14, d.t0)},
-   {t:'Con 〰️ **Canal**, cava un canal desde el Nilo hasta el lago del **Fayum**', place:'fayum', start(){ S.tools.canal = 1; S.known.fayum = 1; ui.tools(); }, check:() => fayumConnected(), done(){ irrigateFayum(); msg('💧 ¡El agua llega al Fayum! La tierra seca se ha vuelto tierra negra: ya se puede cultivar.'); }},
-   {t:'Siembra campos en el **Fayum** (en la época de siembra)', place:'fayum', check:() => Object.keys(S.fields).filter(k => { const [x, z] = k.split(',').map(Number); return inFayum(x, z); }).length >= 9}],
+   {t:'Convence a los tres **nomarcas** para que obedezcan al faraón', tool:'mirar', start(d){ d.obey = d.obey || {}; spawnNomarcas(d, 'obey'); }, goal:d => nomGoal(d, 'obey'), why:'Para reunificar Egipto, los nomarcas tenían que volver a obedecer a un solo faraón.', check:d => Object.keys(d.obey).length >= 3},
+   {t:'Construye el **palacio** dentro del círculo dorado de **Tebas**, la nueva capital', place:'tebas', want:{k:'palacio', place:'tebas', r:14}, start(){ dropEnts('nom'); }, why:'Mentuhotep II era de **Tebas**, en el sur, y la convirtió en la capital.'},
+   {t:'Con 〰️ **Canal**, cava desde el Nilo hasta el lago del **Fayum** (toca casilla a casilla, empezando junto al río)', place:'fayum', tool:'canal', start(){ S.tools.canal = 1; S.known.fayum = 1; ui.tools(); },
+    why:'Con **canales** se llevaba el agua de la crecida a tierras que antes eran desierto. Así había más campos y más comida.', check:() => fayumConnected(), done(){ irrigateFayum(); msg('💧 ¡El agua llega al Fayum! La tierra seca se ha vuelto tierra negra: ya se puede cultivar.'); }},
+   {t:'Siembra campos en el **Fayum** (en la época de siembra)', place:'fayum', tool:'mirar', why:'Gracias al canal, el Fayum se convirtió en una de las zonas más fértiles de Egipto.', check:() => Object.keys(S.fields).filter(k => { const [x, z] = k.split(',').map(Number); return inFayum(x, z); }).length >= 9}],
   finish(){ S.capital = 'tebas'; },
   outro:{h:'Imperio Medio (2050-1800 a. C.)', img:'eg_mentuhotep', lines:['**Mentuhotep II** reunifica. Capital: **Tebas**.', 'Obras para controlar la crecida del **Nilo** y cultivar hasta el **Fayum**.']}},
 
  {id:'hicsos', title:'Llegan los hicsos', who:'ipi', place:'delta', sub:'Segundo Periodo Intermedio',
   intro:['¡Malas noticias! Un pueblo del norte, los **hicsos**, ha invadido el **Delta**.', 'Traen algo que nunca habíamos visto en Egipto: **carros tirados por caballos**.', 'Egipto vuelve a estar dividido. Ve al Delta a verlo.'],
-  steps:[{t:'Ve al **Delta** y toca un carro de los **hicsos**', place:'delta', start(d){ spawnHicsos(d, false); }, ev:{hicso:() => true}}],
+  steps:[{t:'Ve al **Delta** y toca un carro de los **hicsos**', place:'delta', tool:'mirar', start(d){ spawnHicsos(d, false); }, why:'Los hicsos entraron por el Delta, que es la parte más cercana a Asia. Sus carros de caballos les daban ventaja en la guerra.', ev:{hicso:() => true}}],
   finish(){ S.capital = null; },
   outro:{h:'2.º Periodo Intermedio', lines:['Después del Imperio Medio, 2.º Periodo Intermedio: invasión de los **hicsos**.', 'Los hicsos, un pueblo del norte, invadieron Egipto.']}},
 
  {id:'amosis', title:'Expulsar a los hicsos', who:'amosis', place:'delta', sub:'Imperio Nuevo',
   intro:['Soy **Amosis**, de **Tebas**. ¡Ya basta! Vamos a **expulsar a los hicsos** del Delta y a reunificar Egipto.', 'Toca sus carros para hacerlos huir.'],
-  steps:[{t:'Expulsa a todos los carros **hicsos** del Delta (tócalos)', place:'delta', start(d){ d.gone = d.gone || 0; spawnHicsos(d, true); }, check:d => d.gone >= 6, prog:d => (d.gone || 0)/6}],
+  steps:[{t:'Expulsa a todos los carros **hicsos** del Delta (tócalos)', place:'delta', tool:'mirar', start(d){ d.gone = d.gone || 0; spawnHicsos(d, true); }, why:'Al expulsar a los hicsos, Egipto vuelve a estar unido bajo un faraón: empieza el **Imperio Nuevo**.', check:d => d.gone >= 6, prog:d => (d.gone || 0)/6, progTxt:d => `${d.gone || 0} de 6 carros`}],
   finish(){ S.capital = 'tebas'; dropEnts('hic'); },
   outro:{h:'Imperio Nuevo (1500-1100 a. C.)', lines:['**Amosis** expulsa a los hicsos. Capital: **Tebas**.', 'Amosis los expulsó del Delta y reunificó Egipto.']}},
 
  {id:'hatshepsut', title:'La primera mujer faraón', who:'hatshepsut', place:'valle', sub:'Imperio Nuevo',
   intro:['Soy **Hatshepsut**. Dicen que el cargo de faraón es de hombres… ¡pero yo soy faraón!', 'Quiero un **templo** cerca del Valle de los Reyes y una **estatua** mía delante, para que todo Egipto me recuerde.'],
   steps:[
-   {t:'Construye un **templo** cerca del Valle de los Reyes', place:'valle', start(d){ d.t0 = d.t0 ?? S.t; S.known.valle = 1; }, check:d => { const t = builtNear('templo', 'valle', 22, d.t0); if (t) d.tid = t.t; return !!t; }},
-   {t:'Pon una **estatua** de Hatshepsut delante de su templo', place:'valle', start(d){ d.t1 = d.t1 ?? S.t; }, check:d => { const t = S.builds.find(b => b.k === 'templo' && b.t === d.tid);
-     const s = S.builds.find(b => b.k === 'estatua' && (b.t ?? 0) >= d.t1 && t && Math.hypot(b.x - t.x, b.z - t.z) < 16); if (s){ s.who = 'hatshepsut'; } return !!s; }}],
+   {t:'Construye un **templo** dentro del círculo dorado, junto al Valle de los Reyes', place:'valle', want:{k:'templo', place:'valle', r:22}, start(){ S.known.valle = 1; }, why:'Los faraones construían **templos** para los dioses y para que el pueblo los recordara.', got(d, b){ d.tid = b.t; }},
+   {t:'Pon una **estatua** de Hatshepsut delante de su templo (en el círculo dorado)', goal:d => { const t = S.builds.find(b => b.k === 'templo' && b.t === d.tid); return t ? {x:t.x, z:t.z, r:14, n:'Templo de Hatshepsut'} : null; },
+    why:'Hatshepsut fue la **primera mujer faraón**. Se dice «mujer faraón» y no «faraona» porque el cargo era masculino.',
+    check:d => { const t = S.builds.find(b => b.k === 'templo' && b.t === d.tid); const s = S.builds.find(b => b.k === 'estatua' && t && Math.hypot(b.x - t.x, b.z - t.z) < 16 && (b.t ?? 0) >= t.t); if (s) s.who = 'hatshepsut'; return !!s; }}],
   outro:{h:'Imperio Nuevo', lines:['**Hatshepsut**: primera **mujer faraón**.', 'Se dice mujer faraón y no faraona porque el cargo era masculino.']}},
 
  {id:'tutmosis', title:'De Nubia al Éufrates', who:'tutmosis', place:'tebas', sub:'Imperio Nuevo',
   intro:['Soy **Tutmosis III**, hijastro de Hatshepsut. Llevaré a Egipto más lejos que ningún faraón.', 'Y otra cosa: no quiero que nadie recuerde a **Hatshepsut**. Que borren su recuerdo.'],
   steps:[
-   {t:'Conquista territorios en el mapa: de **Nubia** al **Éufrates**', btn:{t:'🗺️ Abrir el mapa', fn:() => openMapa(() => emit('panel', 'mapa'))}, ev:{panel:(d, k) => k === 'mapa'}},
-   {t:'Borra el recuerdo de Hatshepsut: toca su **estatua** para picarla', place:'valle', ev:{click:(d, h) => { const s = S.builds.find(b => b.who === 'hatshepsut'); if (!s){ return true; }
-     if (!inBuild(s, h.x, h.z)) return false; for (let x = s.x0; x < s.x0 + s.w; x++) for (let z = s.z0; z < s.z0 + s.d; z++) for (let y = s.base; y < s.base + 8; y++) if (solid(get(x, y, z))) setV(x, y, z, T.CHIP);
-     sfx('dig'); return true; }}}],
+   {t:'Conquista territorios en el mapa: de **Nubia** al **Éufrates**', why:'Con Tutmosis III, Egipto llegó a su **máxima expansión**: de Nubia, al sur, hasta el río Éufrates, en Asia.', btn:{t:'🗺️ Abrir el mapa', fn:() => openMapa(() => emit('panel', 'mapa'))}, ev:{panel:(d, k) => k === 'mapa'}},
+   {t:'Borra el recuerdo de Hatshepsut: toca su **estatua** para picarla', tool:'mirar', goal:() => { const s = S.builds.find(b => b.who === 'hatshepsut'); return s ? {x:s.x, z:s.z, n:'Estatua de Hatshepsut'} : null; },
+    why:'Tutmosis III mandó picar las imágenes y el nombre de Hatshepsut para que nadie la recordara.',
+    ev:{click:(d, h) => { const s = S.builds.find(b => b.who === 'hatshepsut'); if (!s) return true;
+     if (!inBuild(s, h.x, h.z)) return false; for (const [x, y, z] of builtCells(s)) if (solid(get(x, y, z))) setV(x, y, z, T.CHIP); sfx('dig'); return true; }}}],
   finish(){ addRes('oro', 10); S.known.nubia = 1; },
   outro:{h:'Imperio Nuevo', img:'eg_mapa', lines:['**Tutmosis III**: máxima expansión de Egipto, de **Nubia** al **Éufrates**.', 'Tutmosis III, hijastro de Hatshepsut, intentó **borrar su recuerdo**.'], extra:'De las tierras conquistadas llegaban riquezas: ¡tienes 10 de oro 🟡 para construir!'}},
 
@@ -1549,86 +1627,130 @@ const MISSIONS = [
   intro:['Soy **Amenofis IV**, pero desde hoy me llamo **Akenatón**.', 'Solo hay un dios: **Atón**, el disco del Sol. Quitaremos a los demás dioses de los templos.', 'Construiremos una capital nueva, **Amarna**. Y el arte cambiará: el faraón aparecerá como un hombre normal, con su familia.'],
   start(){ S.flags.aton = 1; },
   steps:[
-   {t:'Construye el **palacio** de la nueva capital: **Amarna**', place:'amarna', start(d){ S.flags.aton = 1; d.t0 = d.t0 ?? S.t; }, check:d => !!builtNear('palacio', 'amarna', 14, d.t0)},
-   {t:'En **Amarna**, pon una estela de **Atón** (🪧 Dioses)', place:'amarna', start(){ selGod = 'aton'; }, check:() => S.stelae.some(s => s.god === 'aton' && Math.hypot(s.x - PLACES.amarna.x, s.z - PLACES.amarna.z) < 18)},
-   {t:'En el templo de **Tebas**, quita las estelas de los otros dioses (tócalas)', place:'tebas', start(d){ const t = tebasTemple(true); if (t && !d.filled){ d.filled = 1; const G = ['amonra', 'isis', 'osiris', 'horus'];
+   {t:'Construye el **palacio** de la nueva capital, **Amarna** (en el círculo dorado)', place:'amarna', want:{k:'palacio', place:'amarna', r:14}, start(){ S.flags.aton = 1; }, why:'Akenatón dejó Tebas y fundó una capital nueva para su dios: **Amarna**.'},
+   {t:'En **Amarna**, pon una estela de **Atón** (🪧 Dioses)', place:'amarna', tool:'estela', start(){ selGod = 'aton'; }, why:'**Atón** es el disco del Sol. Akenatón impuso una religión con **un solo dios**: monoteísta.', check:() => S.stelae.some(s => s.god === 'aton' && Math.hypot(s.x - PLACES.amarna.x, s.z - PLACES.amarna.z) < 18)},
+   {t:'En el templo de **Tebas**, quita las estelas de los otros dioses (tócalas y pulsa «Quitar»)', place:'tebas', tool:'mirar', start(d){ const t = tebasTemple(true); if (t && !d.filled){ d.filled = 1; const G = ['amonra', 'isis', 'osiris', 'horus'];
        templeSpots(t).forEach(([x, y, z], i) => { if (!S.stelae.some(s => s.x === x && s.z === z)) S.stelae.push({x, y, z, god:G[i], ry:Math.PI*t.rot/2}); }); } },
+     why:'Para Akenatón solo existía Atón, así que quitó a los demás dioses de los templos.',
      check:() => { const t = tebasTemple(); return t && !S.stelae.some(s => s.god !== 'aton' && inBuild(t, s.x, s.z)); }},
-   {t:'Con 🖌️ **Pintar**, pinta un mural con **arte más humano**: el faraón con su familia', place:'amarna', start(d){ d.t0 = d.t0 ?? Date.now(); }, check:d => S.murals.some(m => m.id >= d.t0 && (m.st.includes('akenaton') || (m.st.includes('faraon') && (m.st.includes('reina') || m.st.includes('nino')))))}],
+   {t:'Con 🖌️ **Pintar**, toca una pared y pinta al faraón con su familia (pegatinas «Familia», o «Faraón» con «Reina» o «Niño»)', tool:'mural', start(d){ d.t0 = d.t0 ?? Date.now(); }, why:'Como solo hay un dios, el faraón deja de ser divino: el arte de Amarna lo muestra como **un hombre normal**, con su familia, en escenas cotidianas.',
+     check:d => S.murals.some(m => m.id >= d.t0 && (m.st.includes('akenaton') || (m.st.includes('faraon') && (m.st.includes('reina') || m.st.includes('nino')))))}],
   finish(){ S.capital = 'amarna'; },
   outro:{h:'Imperio Nuevo', img:'eg_akenaton', lines:['**Akenatón**: un solo dios (**Atón**), capital en **Amarna**, arte más humano.', 'Fue la primera religión **monoteísta** (Atón, el Sol).', 'Como solo hay un dios, el faraón deja de ser divino: aparece como un hombre normal, en escenas cotidianas.']}},
 
  {id:'tutankamon', title:'El faraón niño', who:'tutankamon', place:'valle', sub:'Imperio Nuevo',
   intro:['Soy **Tutankamón**, hijo de Akenatón. Soy muy joven…', 'Los sacerdotes me piden que **deshaga lo que hizo mi padre**: hay que devolver los dioses a los templos.', 'Y como todos los faraones, necesito preparar mi **tumba**.'],
   steps:[
-   {t:'Devuelve los **dioses** al templo de Tebas', place:'tebas', btn:{t:'🪧 Devolver los dioses', fn:() => openDevolver(() => emit('panel', 'devolver'))}, ev:{panel:(d, k) => k === 'devolver'}},
-   {t:'Construye la **entrada de su tumba** en el Valle de los Reyes', place:'valle', start(d){ d.t0 = d.t0 ?? S.t; S.capital = 'tebas'; }, check:d => !!builtNear('tumba', 'valle', 16, d.t0)},
-   {t:'Llena la tumba con sus **tesoros** y séllala', place:'valle', btn:{t:'🏺 Entrar en la tumba', fn:() => openTumba(() => emit('panel', 'tumba'))}, ev:{panel:(d, k) => k === 'tumba'}},
-   {t:'Tutankamón murió muy joven. Acompáñalo en el **Juicio de Osiris**', btn:{t:'⚖️ Juicio de Osiris', fn:() => openJuicio(() => emit('panel', 'juicio'))}, ev:{panel:(d, k) => k === 'juicio'}}],
+   {t:'Devuelve los **dioses** al templo de Tebas', place:'tebas', why:'Tutankamón deshizo lo que hizo su padre: volvieron los dioses de siempre y la religión volvió a ser **politeísta**.', btn:{t:'🪧 Devolver los dioses', fn:() => openDevolver(() => emit('panel', 'devolver'))}, ev:{panel:(d, k) => k === 'devolver'}},
+   {t:'Construye la **entrada de su tumba** dentro del círculo dorado del Valle de los Reyes', place:'valle', want:{k:'tumba', place:'valle', r:16}, start(){ S.capital = 'tebas'; }, why:'En el Imperio Nuevo los faraones ya no hacían pirámides: excavaban su tumba en la roca del **Valle de los Reyes**, escondida de los ladrones.'},
+   {t:'Llena la tumba con sus **tesoros** y séllala', place:'valle', why:'Los egipcios creían que el faraón necesitaría sus cosas en la otra vida.', btn:{t:'🏺 Entrar en la tumba', fn:() => openTumba(() => emit('panel', 'tumba'))}, ev:{panel:(d, k) => k === 'tumba'}},
+   {t:'Tutankamón murió muy joven. Acompáñalo en el **Juicio de Osiris**', why:'Según los egipcios, después de morir el difunto pasaba el **Juicio de Osiris** para conseguir la vida eterna.', btn:{t:'⚖️ Juicio de Osiris', fn:() => openJuicio(() => emit('panel', 'juicio'))}, ev:{panel:(d, k) => k === 'juicio'}}],
   outro:{h:'Imperio Nuevo', lines:['**Tutankamón**: hijo de Akenatón; famoso por su **tumba intacta**, sin saquear.', 'Fue poco importante y murió joven; tuvo que deshacer lo que hizo su padre, Akenatón.', 'En el **Juicio de Osiris** se pesa el **corazón** del difunto contra la **pluma de Maat**. Si pesa igual: **vida eterna**. Si pesa más: lo devora **Ammit**.']}},
 
  {id:'ramses', title:'El gran Ramsés', who:'ramses', place:'abusimbel', sub:'Imperio Nuevo',
   intro:['Soy **Ramsés II**. Reinaré **66 años**, ¡casi toda una vida!', 'Los **hititas**, un pueblo muy poderoso, luchan contra Egipto cerca de **Qadesh**. Tengo que decidir qué hacer.', 'Y quiero un templo que asombre a todos, tallado en la roca: **Abu Simbel**.'],
   steps:[
-   {t:'Decide qué hacer con los **hititas** en Qadesh', btn:{t:'⚔️ Ir a Qadesh', fn:() => openQadesh(() => emit('panel', 'qadesh'))}, ev:{panel:(d, k) => k === 'qadesh'}},
-   {t:'Con 🔨 **Tallar**, talla el templo de **Abu Simbel** en la roca naranja. En la inundación te ayudan', place:'abusimbel', start(){ S.tools.tallar = 1; S.known.abusimbel = 1; obraStart('abusimbel'); ui.tools(); }, check:() => obraProgress('abusimbel') >= 0.97, prog:() => obraProgress('abusimbel'),
+   {t:'Decide qué hacer con los **hititas** en Qadesh', why:'Ramsés II luchó contra los hititas en Qadesh. Al final firmaron la paz.', btn:{t:'⚔️ Ir a Qadesh', fn:() => openQadesh(() => emit('panel', 'qadesh'))}, ev:{panel:(d, k) => k === 'qadesh'}},
+   {t:'Con 🔨 **Tallar**, toca la roca **naranja** de Abu Simbel para tallar el templo. Lo que no es naranja son las estatuas', place:'abusimbel', tool:'tallar', start(){ S.tools.tallar = 1; S.known.abusimbel = 1; obraStart('abusimbel'); ui.tools(); },
+     why:'**Abu Simbel** no se construyó con bloques: se **talló en la roca** de la montaña, con cuatro estatuas gigantes de Ramsés II en la entrada.', check:() => obraProgress('abusimbel') >= 0.97, prog:() => obraProgress('abusimbel'),
      done(){ const o = obraState.abusimbel; if (o) for (const c of o.cells) setV(c[0], c[1], c[2], 0); obraFinish('abusimbel'); paintAbuSimbel(); }}],
   outro:{h:'Imperio Nuevo', img:'eg_abusimbel', lines:['**Ramsés II**: reinó **66 años**; tratado de **Qadesh** con los hititas y templo de **Abu Simbel**.', 'El tratado de Qadesh es el tratado de paz más antiguo.', 'Después, 3.er Periodo Intermedio.']}},
 
  {id:'tercer', title:'Egipto dividido otra vez', who:'ipi', place:'hieracompolis', sub:'Tercer Periodo Intermedio',
   intro:['Tras el Imperio Nuevo, Egipto vuelve a romperse.', 'Hay una **guerra civil**: unos quieren mandar desde **Hieracómpolis** y otros desde **Tebas**.'],
-  steps:[{t:'Habla con un soldado de **Hieracómpolis** y con uno de **Tebas** (tienen ⚔️)', place:'hieracompolis', start(d){ d.war = d.war || {}; spawnWar(d); }, check:d => d.war.h && d.war.t}],
+  steps:[{t:'Habla con un soldado de **Hieracómpolis** y con uno de **Tebas** (tienen ⚔️)', tool:'mirar', start(d){ d.war = d.war || {}; spawnWar(d); }, goal:d => !d.war.h ? {x:PLACES.hieracompolis.x + 3, z:PLACES.hieracompolis.z - 3, n:'Soldados de Hieracómpolis'} : !d.war.t ? {x:PLACES.tebas.x - 3, z:PLACES.tebas.z + 4, n:'Soldados de Tebas'} : null,
+    why:'Sin un faraón que mandara en todo Egipto, dos ciudades luchaban por el poder: es una **guerra civil**.', check:d => d.war.h && d.war.t}],
   finish(){ S.capital = null; dropEnts('war'); },
   outro:{h:'3.er Periodo Intermedio', lines:['Después del Imperio Nuevo, 3.er Periodo Intermedio: **guerra civil entre Hieracómpolis y Tebas**.', 'Egipto quedó dividido en dos.']}},
 
  {id:'alejandro', title:'Llega Alejandro Magno', who:'alejandro', place:'alejandria', sub:'Época helenística · 332 a. C.',
   intro:['Soy **Alejandro Magno**. He conquistado un imperio enorme y en el **332 a. C.** conquisto Egipto y me proclamo **faraón**.', 'Llego por mar, a la costa del Delta.'],
   steps:[
-   {t:'Recibe a **Alejandro Magno**: toca su barco en la costa', place:'alejandria', start(d){ S.known.alejandria = 1; spawnShip(); }, ev:{ship:() => true}},
-   {t:'Alejandro murió y su general **Ptolomeo** se quedó con Egipto. Construye su **palacio** en **Alejandría**, la nueva capital', place:'alejandria', start(d){ dropEnts('ship'); d.t0 = d.t0 ?? S.t; }, check:d => !!builtNear('palacio', 'alejandria', 14, d.t0)}],
+   {t:'Recibe a **Alejandro Magno**: toca su barco en la costa', tool:'mirar', start(){ S.known.alejandria = 1; spawnShip(); }, goal:() => ({x:22, z:3, n:'Barco de Alejandro'}), why:'Alejandro Magno conquistó Egipto en el 332 a. C. y se proclamó faraón.', ev:{ship:() => true}},
+   {t:'Alejandro murió y su general **Ptolomeo** se quedó con Egipto. Construye su **palacio** en **Alejandría** (círculo dorado)', place:'alejandria', want:{k:'palacio', place:'alejandria', r:14}, start(){ dropEnts('ship'); }, why:'Al morir Alejandro, sus generales se repartieron el imperio. **Ptolomeo** se quedó con Egipto y puso la capital en **Alejandría**, junto al mar.'}],
   finish(){ S.capital = 'alejandria'; },
   outro:{h:'Época helenística (332-30 a. C.)', lines:['**Alejandro Magno** conquista Egipto (332 a. C.).', 'Al morir, sus generales se repartieron el imperio.', '**Ptolomeo** funda su dinastía. Capital: **Alejandría**.']}},
 
  {id:'cleopatra', title:'La última faraón', who:'cleopatra', place:'alejandria', sub:'Época helenística',
   intro:['Soy **Cleopatra**, la última gran faraón de la dinastía de Ptolomeo.', 'Roma es cada vez más poderosa y yo sé que Egipto va a cambiar para siempre.', 'Antes de que llegue ese día, quiero que la biblioteca guarde **toda la historia de Egipto, en orden**. ¿Me ayudas?'],
-  steps:[{t:'Ordena la **historia de Egipto** para la biblioteca de Alejandría', btn:{t:'📜 Ordenar la historia', fn:() => openOrden(() => emit('panel', 'orden'))}, ev:{panel:(d, k) => k === 'orden'}}],
+  steps:[{t:'Ordena la **historia de Egipto** para la biblioteca de Alejandría', why:'Después de Cleopatra, Egipto pasó a ser una provincia de Roma.', btn:{t:'📜 Ordenar la historia', fn:() => openOrden(() => emit('panel', 'orden'))}, ev:{panel:(d, k) => k === 'orden'}}],
   finish(){ S.capital = null; S.flags.fin = 1; },
   outro:{h:'Época helenística (332-30 a. C.)', lines:['**Cleopatra**, derrotada por **Octavio Augusto**: Egipto pasa a ser **provincia romana**.', 'Orden: Unificación → Imperio Antiguo → Imperio Medio → Imperio Nuevo → Época helenística. Entre cada Imperio hay un Periodo Intermedio.'],
    extra:'🎉 ¡Has recorrido toda la historia del antiguo Egipto! Puedes seguir construyendo, cuidando tu aldea y ayudando a los aldeanos.'}}
 ];
 const curMission = () => MISSIONS[S.ms.i];
-const curStep = () => { const m = curMission(); return m && m.steps[S.ms.st]; };
-function curGoalPlace(){ const s = curStep(); return s && s.place ? s.place : null; }
-function showIntro(){ const m = curMission(); if (!m) return; modal({who:m.who, sub:m.sub, html:m.intro.map(p => `<p>${md(p)}</p>`).join(''), buttons:[{t:'¡Vamos!', main:1}]}); }
+const curStep = () => { const m = curMission(); return m && S.ms.met !== false ? m.steps[S.ms.st] : null; };
+const isPharaoh = m => m && m.who !== 'nefer' && m.who !== 'ipi';
+// dónde está el faraón: en el trono de su palacio si hay capital, si no, en el sitio del encargo
+function pharaohSpot(m){
+  const pal = S.capital ? S.builds.filter(b => b.k === 'palacio' && near(b, S.capital, 16)).pop() : null;
+  if (pal){ const [rx, , rz] = rotCell([5, 0, 2], PREFABS.palacio.w, PREFABS.palacio.d, pal.rot); return {x:pal.x0 + rx + 0.5, z:pal.z0 + rz + 0.5, ry:Math.PI*pal.rot/2, n:'Palacio de ' + PLACES[S.capital].n}; }
+  const P = PLACES[m.place], [x, z] = spotNear(P.x + 2, P.z + 2, 3); return {x, z, ry:0, n:PLACES[m.place].n};
+}
+function curGoal(){
+  const m = curMission(); if (!m) return null;
+  if (S.ms.met === false){ const e = ENTS.find(e => e.uid === 'far'); return e ? {x:e.x, z:e.z, n:WHO[m.who].n} : null; }
+  const s = curStep(); if (!s || !S.ms.ok) return null;
+  if (s.goal){ const g = s.goal(S.ms.data); if (g) return g; }
+  if (s.want){ const P = PLACES[s.want.place]; return {x:P.x, z:P.z, r:s.want.r, n:P.n}; }
+  if (s.place){ const P = PLACES[s.place]; return {x:P.x, z:P.z, n:P.n, pk:s.place}; }
+  return null;
+}
+function curGoalPlace(){ const g = curGoal(); return g && g.pk ? g.pk : null; }
+function nomGoal(d, key){ for (let i = 0; i < 3; i++) if (!d[key][i]){ const e = ENTS.find(e => e.uid === 'nom' + i); if (e) return {x:e.x, z:e.z, n:'Nomarca'}; } return null; }
+function showIntro(){ const m = curMission(); if (!m) return; const first = S.ms.met === false;
+  modal({who:m.who, sub:m.sub, html:m.intro.map(p => `<p>${md(p)}</p>`).join(''), buttons:[{t:'¡Vamos!', main:1}], onClose(){ if (first){ S.ms.met = true; stepStart(true); } }}); }
 function missionStart(intro){
   const m = curMission(); if (!m){ ui.mission(); return; }
   if (m.start) m.start(); if (m.place) S.known[m.place] = 1;
-  if (WHO[m.who] && m.who !== 'nefer' && m.who !== 'ipi'){ const P = PLACES[m.place], [x, z] = spotNear(P.x + 2, P.z + 2, 3);
-    addEnt({uid:'far', kind:'person', role:'faraon', x, z, fixed:true, icon:'📜', onClick:showIntro}); } else dropEnts('far');
-  if (intro) showIntro(); stepStart(); }
-function stepStart(){ const s = curStep(); S.ms.ok = 1; if (!s){ ui.mission(); return; } if (s.place) S.known[s.place] = 1; if (s.start) s.start(S.ms.data); ui.mission(); }
+  if (isPharaoh(m)){
+    const sp = pharaohSpot(m); addEnt({uid:'far', kind:'person', role:'faraon', x:sp.x, z:sp.z, ry:sp.ry, fixed:true, icon:S.ms.met === false ? '❗' : '📜', onClick(e){ e.icon = '📜'; showIntro(); }});
+    if (intro && S.ms.met === undefined && S.ms.st === 0){ S.ms.met = false; msg('📜 **' + WHO[m.who].n + '** quiere hablar contigo. Sigue la **flecha dorada** y tócalo.'); flyTo(sp.x, sp.z, 30); ui.mission(); return; }
+  } else dropEnts('far');
+  if (S.ms.met === false){ ui.mission(); return; }
+  if (intro) showIntro(); stepStart(intro);
+}
+function stepStart(fly){
+  const s = curStep(); S.ms.ok = 1; if (!s){ ui.mission(); return; }
+  if (s.place) S.known[s.place] = 1; if (s.want){ S.known[s.want.place] = 1; S.ms.data.t0 = S.ms.data.t0 ?? S.t; }
+  if (s.start) s.start(S.ms.data);
+  if (s.want){ selP = s.want.k; setTool('edificio'); } else if (s.tool) setTool(s.tool);
+  ui.mission();
+  if (fly){ const g = curGoal(); if (g && Math.hypot(g.x - cam.tx, g.z - cam.tz) > 20) setTimeout(() => flyTo(g.x, g.z, 34), 400); }
+}
 function stepDone(){
   const m = curMission(), s = curStep(); if (!s) return; if (s.done) s.done(S.ms.data);
-  sfx('ok'); toast('✔ ' + s.t.replace(/\*\*/g, '')); S.ms.st++;
+  sfx('ok'); toast('✔ ¡Hecho! ' + s.t.replace(/\*\*/g, '')); S.ms.st++; S.ms.data.t0 = undefined;
   if (S.ms.st >= m.steps.length) return missionDone();
-  stepStart(); saveAll();
+  setTool('mirar'); stepStart(true); saveAll();
 }
 function missionDone(){
   const m = curMission(); S.done[m.id] = Date.now(); S.log.misiones.push({id:m.id, fecha:new Date().toISOString()}); if (m.finish) m.finish(); dropEnts('far');
-  sfx('win'); confetti(); ui.mission(); ui.res();
+  sfx('win'); confetti(); ui.mission(); ui.res(); setTool('mirar');
   const o = m.outro, img = o.img && IMG[o.img];
   modal({title:'📜 Lo que pasó de verdad', tts:true, wide:!!img, html:`<h3 class="era">${esc(o.h)}</h3><div class="outro">${img ? `<img src="${img}" alt="">` : ''}<ul>${o.lines.map(l => `<li>${md(l)}</li>`).join('')}</ul></div>${o.extra ? `<p class="small">${md(o.extra)}</p>` : ''}<p class="small">Lo tienes en tu 🏺 <b>Historia</b> (arriba a la derecha).</p>`,
     buttons:[{t:'¡Sigamos!', main:1}], onClose(){ S.ms = {i:S.ms.i + 1, st:0, data:{}}; saveAll(); setTimeout(() => missionStart(true), 1200); }});
 }
-function missionTick(){ const s = curStep(); if (!s || modalOpen || !S.ms.ok) return; if (s.check && s.check(S.ms.data)) stepDone(); }
+function missionTick(){ const s = curStep(); if (!s || modalOpen || !S.ms.ok) return;
+  if (s.want){ const b = builtNear(s.want.k, s.want.place, s.want.r, S.ms.data.t0 ?? -1); if (b){ if (s.got) s.got(S.ms.data, b); return stepDone(); } }
+  if (s.check && s.check(S.ms.data)) stepDone(); }
 for (const ev of ['gather', 'sow', 'feed', 'panel', 'hicso', 'ship', 'click', 'harvest']) on(ev, (...a) => { const s = curStep(); if (s && S.ms.ok && s.ev && s.ev[ev] && s.ev[ev](S.ms.data, ...a)) stepDone(); });
+// avisos cuando lo hace bien pero en otro sitio
+on('prefab', (k, rec) => { const s = curStep(); if (!s || !s.want || k !== s.want.k) return; if (near(rec, s.want.place, s.want.r)) return;
+  const P = PLACES[s.want.place]; msg(`Has construido ${PREFABS[k].n.toLowerCase()}, pero el faraón lo quiere **en ${P.n}**, dentro del **círculo dorado**. Te llevo allí. (Este puedes derribarlo tocándolo.)`); flyTo(P.x, P.z, 34); });
+let lastObraHint = 0;
+for (const ev of ['place', 'fill']) on(ev, (t, x, y, z) => { const s = curStep(); if (!s || !s.progTxt || !String(s.t).includes('zona azul')) return; if (performance.now() - lastObraHint < 45000) return;
+  lastObraHint = performance.now(); const g = curGoal(); msg(`💡 La pirámide no se construye bloque a bloque: ve a **${g ? g.n : 'la obra'}** (sigue la flecha) y **toca la zona azul**. Cada toque pone una capa entera.`); });
 ui.mission = function(){
   const el = $('#mission'), m = curMission(); if (!m){ el.innerHTML = S.flags.fin ? '<div class="mh">🏺 Modo libre</div><div class="small">Sigue construyendo y ayudando a tu aldea.</div>' : ''; return; }
-  const s = curStep(), W0 = WHO[m.who];
+  const W0 = WHO[m.who];
+  if (S.ms.met === false){ el.innerHTML = `<div class="mh"><span class="mp">${W0.p()}</span><div><small>Nuevo encargo</small><b>${esc(W0.n)} te llama</b></div></div><ol><li class="cur">Ve a hablar con <b>${esc(W0.n)}</b>: sigue la flecha dorada y tócalo.</li></ol><div class="row"><button class="btn sm" id="msg">📍 Ir allí</button></div>`;
+    $('#msg').onclick = () => { const g = curGoal(); if (g) flyTo(g.x, g.z, 30); }; return; }
+  const s = curStep();
   el.innerHTML = `<div class="mh"><span class="mp">${W0.p()}</span><div><small>Encargo de ${esc(W0.n)}</small><b>${esc(m.title)}</b></div></div>
-    <ol>${m.steps.map((x, i) => i < S.ms.st ? `<li class="ok">${md(x.t)}</li>` : i === S.ms.st ? `<li class="cur">${md(x.t)}${x.prog ? `<i class="bar"><i style="width:${Math.round(clamp(x.prog(S.ms.data), 0, 1)*100)}%"></i></i>` : ''}</li>` : '').join('')}</ol>
-    <div class="row">${s && s.btn ? `<button class="btn main sm" id="msb">${s.btn.t}</button>` : ''}${s && s.place ? `<button class="btn sm" id="msg">📍 Ir allí</button>` : ''}<button class="btn sm" id="msi">📜 Volver a leer</button></div>`;
-  if ($('#msb')) $('#msb').onclick = s.btn.fn; if ($('#msg')) $('#msg').onclick = () => { const P = PLACES[s.place]; flyTo(P.x, P.z, 32); };
+    <ol>${m.steps.map((x, i) => i < S.ms.st ? `<li class="ok">${md(x.t)}</li>` : i === S.ms.st ? `<li class="cur">${md(x.t)}${x.prog ? `<i class="bar"><i style="width:${Math.round(clamp(x.prog(S.ms.data), 0, 1)*100)}%"></i></i>` : ''}${x.progTxt ? `<span class="ptxt">${esc(x.progTxt(S.ms.data))}</span>` : ''}${x.why ? `<div class="why"><b>¿Por qué?</b> ${md(x.why)}</div>` : ''}</li>` : '').join('')}</ol>
+    <div class="row">${s && s.btn ? `<button class="btn main sm" id="msb">${s.btn.t}</button>` : ''}${curGoal() ? `<button class="btn sm" id="msg">📍 Ir allí</button>` : ''}<button class="btn sm" id="msi">📜 Volver a leer</button></div>`;
+  if ($('#msb')) $('#msb').onclick = s.btn.fn; if ($('#msg')) $('#msg').onclick = () => { const g = curGoal(); if (g) flyTo(g.x, g.z, 32); };
   $('#msi').onclick = showIntro;
 };
 function confetti(){ const c = $('#ov'); for (let i = 0; i < 40; i++){ const d = document.createElement('div'); d.className = 'conf'; d.style.left = (Math.random()*100) + 'vw'; d.style.background = ['#e9c043', '#2c5ca8', '#b4392e', '#3d9161'][i % 4];
@@ -1857,6 +1979,111 @@ async function cloudOpen(name, pin){
   catch(e){ return {err:cloudErr(e)}; }
 }
 
+/* ===================== FLECHA DORADA, SHADUF, PASEAR Y PARA PADRES ===================== */
+/* ---------- flecha dorada y círculo del sitio exacto ---------- */
+let arrowMesh = null, ringMesh = null, ringKey = '';
+function initArrow(){ const b = new VB(), g = [0.98, 0.78, 0.18], d = [0.85, 0.55, 0.1];
+  b.box(-0.35, 1.6, -0.35, 0.35, 3.6, 0.35, g);
+  for (let i = 0; i < 6; i++){ const w = 1.4 - i*0.24, y = 1.6 - i*0.27; b.box(-w/2, y - 0.27, -w/2, w/2, y, w/2, i % 2 ? d : g); }
+  arrowMesh = b.mesh(); }
+function drawGoal(time){
+  const g = curGoal(); if (!g || !arrowMesh) return;
+  const gy = groundH(clamp(Math.floor(g.x), 0, W-1), clamp(Math.floor(g.z), 0, D-1));
+  const near = walking && Math.hypot(avatar.x - g.x, avatar.z - g.z) < 3;
+  if (!near){ gl.uniform4f(PV.u.uTint, 1, 1, 1, 0.12 + 0.1*Math.sin(time*0.006));
+    gl.uniformMatrix4fv(PV.u.uM, false, M4.tr(g.x, gy + 3.2 + Math.abs(Math.sin(time*0.003))*1.2, g.z, time*0.0015, 1.5)); arrowMesh.draw(); }
+  if (g.r){ const key = g.x + ',' + g.z + ',' + g.r; if (key !== ringKey){ ringKey = key; const b = new VB();
+      for (let a = 0; a < 96; a++){ const t = a/96*Math.PI*2, x = g.x + Math.cos(t)*g.r, z = g.z + Math.sin(t)*g.r, y = groundH(clamp(Math.floor(x), 0, W-1), clamp(Math.floor(z), 0, D-1));
+        b.box(x - 0.3, y + 0.02, z - 0.3, x + 0.3, y + 0.22, z + 0.3, [1, 0.82, 0.2]); }
+      if (ringMesh) ringMesh.free(); ringMesh = b.mesh(); }
+    gl.uniform4f(PV.u.uTint, 1, 1, 1, 0.1 + 0.08*Math.sin(time*0.005)); gl.uniformMatrix4fv(PV.u.uM, false, M4.tr(0, 0, 0)); ringMesh.draw(); }
+  gl.uniform4f(PV.u.uTint, 1, 1, 1, 0);
+}
+// flecha en el borde de la pantalla cuando el sitio no se ve
+function updateEdge(){
+  const e = $('#edge'), g = curGoal(); if (!g || !S || modalOpen){ e.hidden = true; return; }
+  const gy = groundH(clamp(Math.floor(g.x), 0, W-1), clamp(Math.floor(g.z), 0, D-1)) + 2;
+  const p = M4.xf(VP, [g.x, gy, g.z, 1]); let sx = p[0]/p[3], sy = p[1]/p[3];
+  const behind = p[3] < 0; if (behind){ sx = -sx; sy = -sy; }
+  if (!behind && Math.abs(sx) < 0.92 && Math.abs(sy) < 0.85){ e.hidden = true; return; }
+  const ang = Math.atan2(-sy, sx), m = Math.max(Math.abs(sx)/0.88, Math.abs(sy)/0.78, 0.001);
+  let x = sx/m, y = sy/m; if (behind && Math.hypot(sx, sy) < 0.3){ x = 0; y = -0.78; }
+  e.hidden = false; e.style.left = ((x*0.5 + 0.5)*innerWidth) + 'px'; e.style.top = ((1 - (y*0.5 + 0.5))*innerHeight) + 'px';
+  e.querySelector('i').style.transform = `rotate(${behind && Math.hypot(sx, sy) < 0.3 ? 90 : ang*180/Math.PI}deg)`; e.querySelector('span').textContent = g.n || '';
+}
+$('#edge').onclick = () => { const g = curGoal(); if (!g) return; if (walking) toast('Camina siguiendo la flecha. O sal de 🚶 Pasear y toca «Ir allí».'); else flyTo(g.x, g.z, 32); };
+
+/* ---------- shaduf: regar fuera de la zona que inunda la crecida ---------- */
+on('prefab', (k, rec) => { if (k !== 'shaduf') return; let n = 0;
+  for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++){ if (dx*dx + dz*dz > 10) continue; const x = rec.x + dx, z = rec.z + dz, g = groundH(x, z); if (!g || inBuild(rec, x, z)) continue;
+    const t = get(x, g - 1, z); if (![T.SAND, T.DRY, T.SOIL, T.MUD].includes(t) || solid(get(x, g, z)) || g > 3) continue;
+    if (g === 1){ setV(x, 0, z, T.MUD); setV(x, 1, z, T.SOIL); if (S.fields[x + ',' + z]){ delete S.fields[x + ',' + z]; cropDirty = true; } } // bancal de barro: más alto que la crecida
+    else setV(x, g - 1, z, T.SOIL);
+    S.huertos[x + ',' + z] = 1; n++; }
+  buildWater(); invalidateMinimap(); hint('shaduf', 'Con el shaduf subes agua del Nilo. A su alrededor se han hecho **bancales de barro** más altos que la crecida: siembra ahí y el agua no se llevará la cosecha.', true);
+  if (n) floatText(rec.x + 0.5, groundH(rec.x, rec.z) + 2, rec.z + 0.5, '💧 ' + n + ' huertos'); });
+
+/* ---------- pasear como una persona ---------- */
+let walking = false; const avatar = {x:0, z:0, y:1, ry:0, vy:0}; const keys = {}; let joy = null;
+ROLES.yo = {n:'Tú', kilt:'#2c5ca8', top:'#f2ead6', hair:'#1e1813', long:1};
+function floorAt(x, z, fromY){ const xi = Math.floor(x), zi = Math.floor(z); if (xi < 0 || zi < 0 || xi >= W || zi >= D) return -99;
+  for (let y = Math.min(H - 1, Math.floor(fromY)); y >= 0; y--) if (solid(get(xi, y, zi))) return y + 1; return get(xi, 0, zi) === T.WATER ? -1 : 0; }
+function freeAt(x, z, y){ const xi = Math.floor(x), zi = Math.floor(z); return !solid(get(xi, y, zi)) && !solid(get(xi, y + 1, zi)); }
+function setWalk(on){
+  walking = on; $('#walkb').classList.toggle('on', on); $('#joy').hidden = !on || !matchMedia('(pointer:coarse)').matches && !S.set.joy;
+  if (on){ avatar.x = cam.tx; avatar.z = cam.tz;
+    for (let r = 0; r < 12; r++){ let ok = false; for (let a = 0; a < 12; a++){ const x = cam.tx + Math.cos(a)*r, z = cam.tz + Math.sin(a)*r, f = floorAt(x, z, H - 1); if (f > 0 && freeAt(x, z, f)){ avatar.x = x; avatar.z = z; ok = true; break; } } if (ok) break; }
+    avatar.y = floorAt(avatar.x, avatar.z, H - 1); setTool('mirar');
+    ENTS = ENTS.filter(e => e.uid !== 'yo'); ENTS.push({uid:'yo', kind:'person', role:'yo', skin:2, x:avatar.x, z:avatar.z, y:avatar.y, ry:0, self:true, sp:0});
+    cam.dist = 9; cam.pitch = 0.42; hint('pasear', 'Estás paseando: muévete con las flechas del teclado (o W A S D). Arrastra para girar la vista. Puedes entrar en las casas y en los palacios por la puerta. Toca a la gente para hablar.', true); }
+  else { ENTS = ENTS.filter(e => e.uid !== 'yo'); cam.dist = 30; cam.pitch = 0.82; }
+}
+$('#walkb').onclick = () => setWalk(!walking);
+addEventListener('keydown', e => { if (e.target.closest('input,textarea')) return; keys[e.key.toLowerCase()] = 1; if (walking && ['arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase())) e.preventDefault(); }, true);
+addEventListener('keyup', e => { keys[e.key.toLowerCase()] = 0; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = 0; });
+(() => { const j = $('#joy'), k = j.querySelector('i'); let id = null, c = null;
+  j.addEventListener('pointerdown', e => { id = e.pointerId; j.setPointerCapture(id); const r = j.getBoundingClientRect(); c = [r.left + r.width/2, r.top + r.height/2]; mv(e); });
+  const mv = e => { if (e.pointerId !== id) return; let dx = e.clientX - c[0], dy = e.clientY - c[1]; const l = Math.hypot(dx, dy), R = 46; if (l > R){ dx *= R/l; dy *= R/l; }
+    k.style.transform = `translate(${dx}px,${dy}px)`; joy = [dx/R, dy/R]; };
+  j.addEventListener('pointermove', mv);
+  const up = () => { id = null; joy = null; k.style.transform = ''; }; j.addEventListener('pointerup', up); j.addEventListener('pointercancel', up); })();
+function tickWalk(dt){
+  if (!walking) return; const me = ENTS.find(e => e.uid === 'yo'); if (!me) return;
+  let f = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0), r = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
+  if (joy){ f = -joy[1]; r = joy[0]; }
+  const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw), rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);
+  let vx = fx*f + rx*r, vz = fz*f + rz*r; const l = Math.hypot(vx, vz);
+  if (l > 0.05){ vx /= Math.max(1, l); vz /= Math.max(1, l); const sp = 3.6*dt;
+    for (const [dx, dz] of [[vx*sp, vz*sp], [vx*sp, 0], [0, vz*sp]]){ const nx = avatar.x + dx, nz = avatar.z + dz;
+      const fl = floorAt(nx, nz, avatar.y + 1.2); if (fl < 1 || fl > avatar.y + 1.01 || !freeAt(nx, nz, fl)) continue;
+      if (Math.abs(fl - avatar.y) > 0.01 && !freeAt(nx, nz, Math.max(fl, avatar.y))) continue;
+      avatar.x = clamp(nx, 0.5, W - 0.5); avatar.z = clamp(nz, 0.5, D - 0.5); break; }
+    avatar.ry = Math.atan2(vx, vz); me.moving = true; } else me.moving = false;
+  const fl = floorAt(avatar.x, avatar.z, avatar.y + 0.5); avatar.y = lerp(avatar.y, Math.max(fl, 0), 0.35);
+  me.x = avatar.x; me.z = avatar.z; me.y = avatar.y; me.ry = avatar.ry;
+  cam.tx = lerp(cam.tx, avatar.x, 0.2); cam.tz = lerp(cam.tz, avatar.z, 0.2); cam.fly = null;
+}
+// dentro de una casa: se corta lo que queda por encima de la cabeza para verte
+function walkCut(){ if (!walking) return [0, 0, 0, 0]; const xi = Math.floor(avatar.x), zi = Math.floor(avatar.z), y0 = Math.round(avatar.y);
+  for (let y = y0 + 2; y < Math.min(H, y0 + 7); y++) if (solid(get(xi, y, zi))) return [avatar.x, y0 + 1.9, avatar.z, 9];
+  return [0, 0, 0, 0]; }
+
+/* ---------- guardar en la nube para que papá y mamá vean las ideas ---------- */
+function askCloud(){
+  if (!S || S.cloud || S.flags.nubeNo === new Date().toDateString()) return;
+  modal({title:'☁️ Guarda tu aldea', html:`<p>Ponle un nombre y una clave a tu aldea. Así no se pierde y papá puede ver tus ideas desde su ordenador.</p>
+    <div class="row"><input id="acn" placeholder="Nombre de tu aldea" maxlength="40"><input id="acp" type="password" placeholder="Clave (4 o más)" maxlength="40"></div><p class="fb" id="acf"></p>`,
+    buttons:[{t:'Ahora no', fn(){ S.flags.nubeNo = new Date().toDateString(); }}, {t:'Guardar', main:1, keep:1, async fn(e){ e.disabled = true; $('#acf').textContent = 'Guardando…';
+      const r = await cloudCreate($('#acn').value, $('#acp').value); e.disabled = false; if (r.err){ $('#acf').textContent = r.err; return false; }
+      $('#acf').textContent = '¡Guardada! Apunta el nombre y la clave.'; setTimeout(() => closeModal(), 1400); return false; }}]});
+}
+// vista de solo lectura desde la pantalla de inicio: no abre la partida ni la sobrescribe
+async function parentLookup(){
+  const r = await cloudOpen($('#pvn').value, $('#pvp').value); if (r.err){ $('#pvf').textContent = r.err; return; }
+  $('#title').hidden = true; openParent(r.state, () => openTitle(false));
+}
+
 /* ===================== ARRANQUE Y BUCLE ===================== */
 function logoSVG(){ return `<svg viewBox="0 0 150 96" class="logo"><circle cx="112" cy="26" r="16" fill="#e9b923"/><path d="M8 88 L52 20 L96 88Z" fill="#e7d39b" stroke="#a08850" stroke-width="3"/><path d="M52 20 L58 30 H46Z" fill="#e9b923"/>
   <path d="M70 88 L102 42 L134 88Z" fill="#dcc58a" stroke="#a08850" stroke-width="3"/><path d="M0 90 Q40 82 75 90 T150 90 V96 H0Z" fill="#3f86ad"/></svg>`; }
@@ -1867,20 +2094,28 @@ function openTitle(fromMenu){
     ${fromMenu && S ? '<button class="btn main" id="tback">Volver al juego</button>' : ''}
     <button class="btn${saved ? '' : ' main'}" id="tnew">✨ Nueva aldea</button>
     <details${fromMenu ? ' open' : ''}><summary class="btn">☁️ Abrir mi partida guardada</summary><div class="row"><input id="ton" placeholder="Nombre" maxlength="40"><input id="top2" type="password" placeholder="Clave" maxlength="40"></div>
-      <button class="btn" id="topen">Abrir</button><p class="fb" id="tfb"></p></details></div>`;
+      <button class="btn" id="topen">Abrir</button><p class="fb" id="tfb"></p></details>
+    <details><summary class="small pvs">👪 Para papá o mamá: ver las ideas de una partida</summary><p class="small">Solo se ven las ideas y el registro. No se abre ni se cambia la partida.</p><div class="row"><input id="pvn" placeholder="Nombre de la aldea" maxlength="40"><input id="pvp" type="password" placeholder="Clave" maxlength="40"></div>
+      <button class="btn" id="pvgo">Ver ideas</button><p class="fb" id="pvf"></p></details></div>`;
+  $('#pvgo').onclick = () => { $('#pvf').textContent = 'Buscando…'; parentLookup(); };
   if ($('#tcont')) $('#tcont').onclick = () => { t.hidden = true; startGame(saved); };
   if ($('#tback')) $('#tback').onclick = () => { t.hidden = true; };
   $('#tnew').onclick = () => { if (saved && !confirm('Se empezará una aldea nueva en este ordenador. ¿Seguro?')) return; t.hidden = true; startGame(null); };
   $('#topen').onclick = async () => { $('#tfb').textContent = 'Abriendo…'; const r = await cloudOpen($('#ton').value, $('#top2').value);
     if (r.err) return $('#tfb').textContent = r.err; t.hidden = true; startGame(r.state); };
 }
-let running = false, sessionRec = null;
+let running = false, sessionRec = null, errSeen = {};
+// los errores se apuntan en la partida para poder verlos desde «Ver ideas y registro»
+function noteErr(e){ const m = String(e && (e.stack || e.message) || e).split('\n').slice(0, 2).join(' | ').slice(0, 300); console.error(e); if (errSeen[m]) return; errSeen[m] = 1;
+  if (S && S.log){ (S.log.errores = S.log.errores || []).push({ts:new Date().toISOString(), m}); if (S.log.errores.length > 20) S.log.errores.shift(); } }
+addEventListener('error', e => noteErr(e.error || e.message)); addEventListener('unhandledrejection', e => noteErr(e.reason));
 function startGame(state){
   $('#loading').hidden = false;
   setTimeout(() => {
     genWorld(); BASE = vox.slice();
     const fresh = !state; S = state || newState();
-    S.flood = season() === 0 ? 1 : 0; S.palms = S.palms || []; S.obras = S.obras || {};
+    S.flood = season() === 0 ? 1 : 0; S.palms = S.palms || []; S.obras = S.obras || {}; S.huertos = S.huertos || {};
+    if (state && S.v === 1 && !S.v2){ S.v2 = 1; S.t = Math.floor(S.t/80)*SEASON_LEN + (S.t % 80)*(SEASON_LEN/80); for (const k in S.fields) S.fields[k].t = S.t; for (const a of S.anim) a.fed = S.t - 60; }
     if (state) applyEdits(S.edits); else seedVillage();
     obraState = {}; for (const id in S.obras) if (!S.obras[id].done) obraLoad(id);
     genDecor(); buildWater(); for (let i = 0; i < chunks.length; i++){ chunks[i].dirty = true; } while (updateChunks(10)) {}
@@ -1890,7 +2125,7 @@ function startGame(state){
     setSpeed(S.set.vel ?? 1); setTool('mirar'); ui.res(); ui.season(); $('#loading').hidden = true;
     missionStart(fresh || (S.ms.st === 0 && !Object.keys(S.ms.data).length));
     if (!running){ running = true; requestAnimationFrame(loop); }
-    saveAll();
+    saveAll(); setTimeout(function ask(){ if (modalOpen) return setTimeout(ask, 4000); askCloud(); }, fresh ? 90000 : 2500);
   }, 30);
 }
 function setSpeed(v){ S.set.vel = v; document.querySelectorAll('#speed button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === v)); }
@@ -1903,16 +2138,17 @@ function loop(now){
   requestAnimationFrame(loop); const dt = Math.min(0.1, (now - last)/1000); last = now; if (!S) return;
   const paused = !!modalOpen || !$('#title').hidden || document.hidden;
   if (!paused && S.set.vel){ const k = S.set.vel; tickGame(dt*k); tickEnts(dt*Math.min(k, 2)); }
+  if (!paused) tickWalk(dt);
   else if (!paused) tickEnts(0);
-  updateChunks(2); if (decorDirty || cropDirty) buildDecor();
-  try{ render(now); }catch(e){ console.error(e); }
-  updateOverlay(); updateSays();
+  try{ updateChunks(2); if (decorDirty || cropDirty) buildDecor(); }catch(e){ noteErr(e); decorDirty = cropDirty = false; }
+  try{ render(now); }catch(e){ noteErr(e); }
+  try{ updateOverlay(); updateSays(); updateEdge(); }catch(e){ noteErr(e); }
   acc05 += dt; if (acc05 > 0.5){ acc05 = 0; missionTick(); ui.season(); if (curStep() && curStep().prog) ui.mission(); drawMinimap(); }
   accSave += dt; if (accSave > 20){ accSave = 0; if (sessionRec) sessionRec.min = (Date.now() - Date.parse(sessionRec.ini))/60000; saveAll(); }
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden && S){ if (sessionRec) sessionRec.min = (Date.now() - Date.parse(sessionRec.ini))/60000; saveAll(); } });
 addEventListener('pagehide', () => { if (S) saveAll(); });
-if (gl){ resize(); initModels(); makeBlob(); initHover(); openTitle(false); }
+if (gl){ resize(); initModels(); makeBlob(); initHover(); initArrow(); openTitle(false); }
 
 </script>
 </body>

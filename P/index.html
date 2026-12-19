@@ -1119,7 +1119,7 @@ function viewQuiz(key){
   try{predHook(key,qs)}catch(e){}
   if(!isPureTest()&&!q.retry&&!q.vf&&!state.answered&&(state.stuckN||0)<2&&isStuck(q))return stuckCard(key,D,q);
   calmaApply(q);
-  if(q.wr===undefined){const r0=q.o&&q.o[0]||"";q.wr=key==="biot"&&!isPureTest()&&!!q.o&&!q.retry||(key==="bio1"||key==="bio2")&&!isPureTest()&&!!q.o&&!q.vf&&!q.retry&&!q.gen&&r0.length<=28&&r0.split(" ").length<=3&&!/\d/.test(r0)&&!/^(sí|si|no|verdadero|falso)$/i.test(r0)&&!/^(sí|si|no)\b/i.test(r0)&&state.i%2===0}
+  if(q.wr===undefined)q.wr=wrMore(key,q,D)||undefined;if(q.wr===undefined){const r0=q.o&&q.o[0]||"";q.wr=key==="biot"&&!isPureTest()&&!!q.o&&!q.retry||(key==="bio1"||key==="bio2")&&!isPureTest()&&!!q.o&&!q.vf&&!q.retry&&!q.gen&&r0.length<=28&&r0.split(" ").length<=3&&!/\d/.test(r0)&&!/^(sí|si|no|verdadero|falso)$/i.test(r0)&&!/^(sí|si|no)\b/i.test(r0)&&state.i%2===0}
   const prog=qs.map((x,j)=>`<i class="${j<state.ans.length?state.ans[j]:j===i?"cur":""}${x.retry?" re":""}"></i>`).join("");
   $("#app").innerHTML=`<div data-s="${D.s}" class="wrap" style="gap:16px">
     <div class="qhead"><button class="back" data-go="inicio">← Pausar (se guarda)</button><span class="small muted">${i+1} de ${qs.length}${lessonFor(key)&&!isPureTest()?' · <button class="linkbtn" id="qlesson">📘 Explicación</button>':""}${i>0?` · <button class="linkbtn" id="qrestart">Empezar de nuevo</button>`:""}</span></div>
@@ -1179,7 +1179,7 @@ function viewQuiz(key){
   function autoHelp(){if(isPureTest()||(state.rush||0)>=1)return;state.autoN=state.autoN||0;if(state.autoN>=1)return;const pb=document.getElementById("profe-q");if(!pb||!pb._ask||pb.dataset.auto)return;pb.dataset.auto=1;state.autoN++;pb._open();pb._ask(D.s==="mat"?"Enséñame cómo se hace":"Explícamelo")}
   if(q.vf){$("#opts").querySelectorAll("[data-vf]").forEach(b=>b.addEventListener("click",()=>{const said=b.dataset.vf==="1",truth=q.vf===right;const ok=said===truth;$("#opts").querySelectorAll(".opt").forEach(x=>x.disabled=true);b.classList.add(ok?"right":"wrong");finish(ok?"ok":"ko")}))}
   else if(q.wr&&$("#wf")){const wi=$("#win");wi.focus();$("#wf").addEventListener("submit",e=>{e.preventDefault();const v=wi.value.trim();if(!v)return;wi.disabled=true;state.pick=v;
-      const strip=t=>nrm(t).replace(/^(en |de )?(el |la |los |las |un |una )?/,"");const okW=near(strip(v),[strip(q.o[0])])||nrm(v).includes(strip(q.o[0]))||(D.s!=="ing"&&dysEq(strip(v),strip(q.o[0])));
+      const strip=t=>nrm(t).replace(/^(en |de )?(el |la |los |las |un |una )?/,"");const okW=near(strip(v),[strip(q.o[0])])||nrm(v).includes(strip(q.o[0]))||(D.s!=="ing"&&dysEq(strip(v),strip(q.o[0])))||(()=>{try{return cajaOk(v,{s:D.s,a:[q.o[0]],o:q.o.slice(1)})}catch(e){return false}})();
       finish(okW?"ok":"ko");if(okW&&!exact(strip(v),[strip(q.o[0])])){const f=$("#fb .fb");if(f)f.insertAdjacentHTML("beforeend",`<br><span class="small">Vale. Se escribe así: <b>${esc(q.o[0])}</b></span>`)}})}
   else if(q.opts){$("#opts").querySelectorAll(".opt").forEach(b=>b.addEventListener("click",()=>{
     const val=q.opts[+b.dataset.o];const ok=val===q.o[0];state.pick=val;
@@ -1621,7 +1621,7 @@ function deviceInfo(){let id=LS.get("dev",null);if(!id){id="d"+Math.random().toS
   const ua=navigator.userAgent;const so=/CrOS/.test(ua)?"ChromeOS (Chromebook)":/Android/.test(ua)?"Android":/iPhone|iPad|iPod/.test(ua)?"iOS":/Windows/.test(ua)?"Windows":/Mac OS X/.test(ua)?"macOS":/Linux/.test(ua)?"Linux":"Otro";
   const nav=/Edg\//.test(ua)?"Edge":/OPR\//.test(ua)?"Opera":/Firefox\//.test(ua)?"Firefox":/Chrome\//.test(ua)?"Chrome":/Safari\//.test(ua)?"Safari":"Otro";
   return {id,so,nav,movil:/Mobi|Android|iPhone/.test(ua),pantalla:screen.width+"x"+screen.height,ver:APP_VERSION}}
-const APP_VERSION="2026-12-13.1";
+const APP_VERSION="2026-12-19.1";
 function authFailed(){LS.set("auth",null);showLogin("Tu contraseña ya no es válida. Vuelve a escribirla.")}
 function showLogin(msg){const m=$("#login");m.hidden=false;$("#infbtn").hidden=true;
   m.innerHTML=`<div class="login-box"><h1>Mi práctica diaria</h1><p>Escribe tu contraseña para empezar. Así tu progreso se guarda y puedes seguir en cualquier dispositivo.</p>
@@ -4345,7 +4345,7 @@ const REC_FECHAS=[{id:"rec-bio",fecha:"2026-12-10",s:"bio",tipo:"Recuperación",
  {id:"rec-mat",fecha:"2026-12-15",s:"mat",tipo:"Recuperación",units:["1ev-mat"],nota:"",builtin:true}];
 function fechasVivas(){const own=agenda().fechas.filter(f=>!f.del);const add=REC_FECHAS.filter(r=>r.fecha>=todayStr()&&!own.some(f=>f.s===r.s&&f.fecha===r.fecha));
   return own.concat(add).sort((a,b)=>a.fecha<b.fecha?-1:1)}
-const FESTIVOS=["2026-12-07","2026-12-08","2026-12-10"];
+const FESTIVOS=["2026-12-07","2026-12-08","2026-12-10"];(function(){const d=new Date("2026-12-23T12:00:00");while(d<=new Date("2027-01-11T12:00:00")){FESTIVOS.push(d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"));d.setDate(d.getDate()+1)}})();
 function isWeekend(ds){const w=new Date(ds+"T12:00").getDay();return w===0||w===6||FESTIVOS.includes(ds)}
 
 /* ---------- Plan de cada día hasta las recuperaciones: Bio primero, luego GeH, luego Mates ---------- */
@@ -4378,7 +4378,7 @@ const REC_PLAN={
 function recApply(d){const R=REC_PLAN[d&&d.d];if(!R||!d.cont||d.d<todayStr())return;if(d.b.some(b=>b[5]&&b[5].rec===REC_V))return;
   if(d.b.some((b,i)=>planDone[d.d+"#"+i]||prog[d.d+"#"+i]))return;const act=LS.get("act",null);if(act&&act.d===d.d&&!act.finished)return;
   d.b=R.map(x=>[x[0],x[1],x[2],x[3],1,Object.assign({rec:REC_V},x[5]),x[4]]);saveCont(d)}
-function contDay(ds){const d=contDay0(ds);try{recApply(d)}catch(e){}try{patch1206(d)}catch(e){}try{patch1208(d)}catch(e){}try{recAdaptDay(d)}catch(e){}try{ensureRestas(d)}catch(e){}try{ensureCaja(d)}catch(e){}return d}
+function contDay(ds){const d=contDay0(ds);try{recApply(d)}catch(e){}try{patch1206(d)}catch(e){}try{patch1208(d)}catch(e){}try{recAdaptDay(d)}catch(e){}try{vacApply(d)}catch(e){}try{ensureRestas(d)}catch(e){}try{ensureCaja(d)}catch(e){}return d}
 CAT.push({s:"bio",t:T_BIO3,m:8,g:"diag:bio3"},{s:"bio",t:T_BIOT,m:8,g:"diag:biot",base:1});
 CB_BANK.examen.push("(-5+3)*(-4)-(-8)-12/(-2)*(-3)-2","-1-4*[2+(-3)]+24/[(-8)+2*(-2)]");
 
@@ -4925,7 +4925,7 @@ function exGh(){const it=[];
 try{EXGEN.gh=exGh}catch(e){}
 function chkScore3(k,v){if(k&&k.t==="prov")return Math.max(0,Math.min(10,parseInt(v,10)||0))/10;return chkScore2b(k,v)}
 /* --- respuesta larga: también lo del examen de Geografía e Historia --- */
-let LARGA_CACHE2={};function largaBank(s){if(LARGA_CACHE2[s])return LARGA_CACHE2[s];const out=largaBank0(s).slice();
+let LARGA_CACHE2={};function largaBank1(s){if(LARGA_CACHE2[s])return LARGA_CACHE2[s];const out=largaBank0(s).slice();
   if(s==="gh"){GH_DEF.forEach(c=>out.unshift({id:"exdef:"+c[0],q:"Define: "+c[0],claves:[c[1]],kw:[nrm(c[1]).split(" ").filter(w=>w.length>4).slice(0,4)],def:1,ex:1,kind:"def"}));
     GH_TEXTOS.forEach(T=>T.p.forEach(x=>out.unshift({id:"tx:"+T.k+":"+x[0],q:x[0],texto:T.t,claves:x[1],kw:x[1].map(kwq),ex:1,kind:"texto"})));
     Object.entries(ARTE_EX).forEach(([k,A])=>A.q.forEach(x=>out.unshift({id:"arte:"+k+":"+x[0],q:x[0],claves:x[1],kw:x[1].map(kwq),img:"F:"+k,ex:1,kind:"arte"})))}
@@ -4992,6 +4992,29 @@ function recAdaptDay(d){try{const w=LS.get("matW",null);if(!w||!d||!d.cont)retur
   const tag=LS.get("adaptTs",0);if(d.b.some(b=>b[5]&&b[5].adaptTag===tag))return;if(d.b.some((b,i)=>planDone[d.d+"#"+i]||prog[d.d+"#"+i]))return;const act=LS.get("act",null);if(act&&act.d===d.d&&!act.finished)return;
   let nb;if(d.d==="2026-12-13")nb=matTandas(w,3,1);else nb=[["mat","Signos con enteros (× y :)",5,"diag:ent0",1,{},1],["mat","Examen de práctica de Matemáticas (como el de verdad)",35,"ex-mat",1,{},1]].concat(matTandas(w,1,2));
   nb.forEach(b=>{b[5]=Object.assign({},b[5],{rec:REC_V,adaptTag:tag})});d.b=nb;saveCont(d)}catch(e){}}
+
+
+/* ====================== v28: vacaciones (23 dic – 11 ene): 60 min cada día en 2 sesiones, todo el curso; más preguntas escritas ====================== */
+function wrMore(key,q,D){try{if(isPureTest()||!q.o||!q.o.length||q.vf)return false;const r0=String(q.o[0]);
+  if(/^(sí|si|no|verdadero|falso)$/i.test(r0)||/^(sí|si|no)\b/i.test(r0))return false;
+  if(D.s==="mat")return /^[−-]?\d+$/.test(r0.trim());
+  if(/[⁰¹²³⁴⁵⁶⁷⁸⁹→]/.test(r0))return false;return r0.length<=40&&r0.split(/\s+/).length<=5}catch(e){return false}}
+const VAC_A="2026-12-23",VAC_B="2027-01-11";
+const VAC_SAT={"2026-12-26":["mat","Examen de práctica de Matemáticas",35,"ex-mat"],"2027-01-02":["bio","Examen de práctica de Biología",30,"ex-bio"],"2027-01-09":["gh","Examen de práctica de Geografía e Historia",25,"ex-gh"]};
+function vacGen(ds){const n=Math.round((Date.parse(ds+"T12:00")-Date.parse(VAC_A+"T12:00"))/864e5);const S=["bio","gh","len","ing","mat"];const pool=planItems();const used=new Set();const out=[];
+  const pickS=(s,t)=>{let best=null,bs=-1e9;pool.forEach(it=>{if(it.s!==s||used.has(it.g)||it.kind==="ficha"&&lastOf(it.g))return;const sc=itemScore(it,ds,0);if(sc>bs){bs=sc;best=it}});if(!best)return;used.add(best.g);
+    let tt=best.t,p=best.p||{};if(best.fam){const F=VERBS[Math.floor(Date.parse(ds+"T12:00")/864e5)%VERBS.length];p={fam:F[0]};tt="Verbos irregulares: "+F[1].toLowerCase()}
+    out.push([best.s,tt,Math.min(best.m||8,10),best.g,1,Object.assign({vac:1},p),t])};
+  const MB2=[["mat","Signos con enteros (× y :)",5,"diag:ent0",{}],["mat",T_COMB,6,"combinadas",{modo:"escrito"}],["mat","MCD y mcm paso a paso",6,"mcd",{}]];
+  MB2.forEach(m=>used.add(m[3]));used.add("restas");
+  [1,2].forEach(t=>{const m=MB2[(n*2+t)%3];out.push([m[0],m[1],m[2],m[3],1,Object.assign({vac:1},m[4]),t]);
+    if(t===1&&VAC_SAT[ds]){const e=VAC_SAT[ds];out.push([e[0],e[1],e[2],e[3],1,{vac:1},1]);return}
+    if(t===1){pickS(S[(n*4)%5],1);pickS(S[(n*4+1)%5],1)}
+    else{pickS(S[(n*4+2)%5],2);const L=["bio","gh","len"][n%3];out.push([L,"Respuesta larga: escríbela entera",7,"larga",1,{vac:1,s:L},2]);pickS(S[(n*4+3)%5],2)}});
+  return out}
+function vacApply(d){if(!d||!d.cont||d.d<VAC_A||d.d>VAC_B)return;if(d.b.some(b=>b[5]&&b[5].vac))return;if(d.b.some((b,i)=>planDone[d.d+"#"+i]||prog[d.d+"#"+i]))return;
+  const act=LS.get("act",null);if(act&&act.d===d.d&&!act.finished)return;d.b=vacGen(d.d);saveCont(d)}
+function largaBank(s){const B=largaBank1(s);if(s!=="len"||B.length)return B;const out=[];try{(DECKS.texto.cards||[]).forEach(c=>{if(/^Conectores/.test(c[0]))return;out.push({id:"lendef:"+c[0],q:"Define: "+c[0],claves:[c[1]],kw:[nrm(c[1]).split(" ").filter(w=>w.length>4).slice(0,4)],def:1,ex:1,kind:"def"})})}catch(e){}LARGA_CACHE2.len=out;return out}
 
 bootV9();
 </script>
